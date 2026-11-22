@@ -10,14 +10,16 @@
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
+<body data-panel="admin">
 <div class="wrap">
   <button class="themebtn" id="themeBtn" type="button" title="Сменить тему" aria-label="Сменить тему">☾</button>
   <div class="admin-bar">
-    <h1 class="gothic">Админка</h1>
+    <h1 class="gothic" id="panelTitle">Админка</h1>
     <div class="toolbar"><a class="btn small" href="index.html">← на сайт</a><button class="btn small danger" id="logout" hidden>Выйти</button></div>
   </div>
   <div id="demoBanner" class="banner" hidden>Демо-режим: Supabase не подключён, данные хранятся только в этом браузере.</div>
+
+  <div id="denied" hidden></div>
 
   <!-- вход -->
   <div id="loginBox" class="panel" hidden style="max-width:420px;margin:30px auto">
@@ -33,12 +35,16 @@
   <!-- панель -->
   <div id="app" hidden>
     <nav class="tabs">
-      <button class="on" data-tab="reqs">Заявки</button>
-      <button data-tab="posts">Готовые LoRA (посты)</button>
+      <!-- @admin --><button class="on" data-tab="reqs">Заявки</button><!-- @end -->
+      <button data-tab="posts">Посты</button>
       <button data-tab="galx">Галерея LoRA <span id="galBadge"></span></button>
       <button data-tab="qax">Вопрос-ответ <span id="qaBadge"></span></button>
+      <!-- @admin --><button data-tab="artx">Статьи</button>
+      <button data-tab="linkx">Ссылки</button><!-- @end -->
+      <button data-tab="setx">Настройки</button>
     </nav>
 
+    <!-- @admin -->
     <!-- ЗАЯВКИ -->
     <section id="reqs">
       <div class="panel">
@@ -77,15 +83,18 @@
         <div id="list"></div>
       </div>
     </section>
+    <!-- @end -->
 
 
     <!-- ВОПРОС-ОТВЕТ -->
     <section id="qax" hidden>
+      <!-- @admin -->
       <div class="panel">
         <h3>Настройки</h3>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="qaPremod" style="width:auto"> Сначала проверять сообщения (появляются только после моего «Одобрить»)</label>
         <p class="dim" style="margin:8px 0 0">Без проверки сообщения видны сразу, как на имиджборде. Тогда удаляй лишнее и банить нарушителей можно из списка ниже.</p>
       </div>
+      <!-- @end -->
       <div class="panel">
         <h3>Ответить как автор</h3>
         <form id="fQaReply" class="inline3" style="grid-template-columns:2fr 3fr 2fr">
@@ -108,6 +117,65 @@
         <h3>Все сообщения</h3>
         <div id="qaAll"></div>
       </div>
+    </section>
+
+
+    <!-- @admin -->
+    <!-- СТАТЬИ -->
+    <section id="artx" hidden>
+      <div class="panel" id="artListPanel">
+        <div class="toolbar"><h3 style="margin:0">Статьи</h3><button class="btn red" type="button" id="artNew">+ Новая статья</button></div>
+        <p class="dim" style="margin:6px 0 0">Черновик не виден посетителям. Пока статья в черновике, ничего не теряется: можно закрыть редактор и вернуться позже.</p>
+        <div id="artRows"></div>
+      </div>
+      <div class="panel" id="artEditor" hidden></div>
+    </section>
+
+    <!-- ПОЛЕЗНЫЕ ССЫЛКИ -->
+    <section id="linkx" hidden>
+      <div class="panel">
+        <h3>Новая ссылка</h3>
+        <form id="fLink">
+          <div class="inline3">
+            <div><label>Заголовок *</label><input name="title" required maxlength="120"></div>
+            <div><label>Оригинальный автор</label><input name="author_name" maxlength="80"></div>
+            <div><label>Порядок (меньше = выше)</label><input name="position" type="number" value="0"></div>
+          </div>
+          <div class="inline3" style="grid-template-columns:1fr 1fr">
+            <div><label>Кнопка «Автор этого сайта» (https://…)</label><input name="author_url" placeholder="https://…"></div>
+            <div><label>Кнопка «Перейти на сайт» (https://…)</label><input name="site_url" placeholder="https://…"></div>
+          </div>
+          <label>Пояснение</label>
+          <textarea name="body" maxlength="4000" data-fmt></textarea>
+          <div class="row"><button class="btn red" type="submit">Добавить</button></div>
+        </form>
+        <div id="linkMsg"></div>
+      </div>
+      <div id="linkRows"></div>
+    </section>
+    <!-- @end -->
+
+    <!-- НАСТРОЙКИ -->
+    <section id="setx" hidden>
+      <div class="panel">
+        <h3>Функции сайта</h3>
+        <p class="dim" style="margin:0 0 6px">Включай и выключай. Выключенная функция просто не показывается посетителям, данные не удаляются.</p>
+        <div id="flagBox"></div>
+      </div>
+      <!-- @admin -->
+      <div class="panel">
+        <h3>Модераторы</h3>
+        <p class="dim" style="margin:0 0 6px">Модератор входит на <b>mod.html</b> и не видит админку. Он может создавать свои LoRA-посты (и варианты твоих), проверять галерею и Вопрос-ответ. Сначала создай ему учётную запись в Supabase: Authentication → Users → Add user (отметь Auto Confirm), потом впиши её почту сюда.</p>
+        <form id="fStaff" class="inline3" style="grid-template-columns:2fr 1fr 2fr auto;align-items:end">
+          <div><label>Почта</label><input name="email" type="email" required></div>
+          <div><label>Имя на сайте</label><input name="name" required maxlength="40" placeholder="Буба"></div>
+          <div><label>Тег на её постах</label><input name="tag" maxlength="60" placeholder="Создано Бубой"></div>
+          <button class="btn red" type="submit">Добавить</button>
+        </form>
+        <div id="staffMsg"></div>
+        <div id="staffList"></div>
+      </div>
+      <!-- @end -->
     </section>
 
     <!-- ГАЛЕРЕЯ LoRA -->
@@ -135,6 +203,7 @@
 
     <!-- ПОСТЫ -->
     <section id="posts" hidden>
+      <!-- @admin -->
       <div class="panel">
         <h3>Закрытая версия</h3>
         <p class="dim" style="margin:0 0 6px">Заходят по паролю: нужно нажать на логотип сайта. Чтобы закрыть доступ всем, у кого он есть, просто смени пароль.</p>
@@ -145,6 +214,7 @@
         </form>
         <div id="pwMsg"></div>
       </div>
+      <!-- @end -->
       <div class="panel">
         <h3>Новый пост</h3>
         <form id="fPost">
@@ -152,16 +222,20 @@
             <div><label>Название LoRA *</label><input name="title" required maxlength="120"></div>
             <div><label>Тип</label>
               <select name="lora_type"><option value="character">Персонаж</option><option value="style">Стиль</option><option value="concept">Концепт</option><option value="other">Другое</option></select></div>
-            <div><label>Ссылка на Civitai (https://…)</label><input name="civitai_url" type="url" placeholder="https://civitai.com/models/…"></div>
+            <div><label id="lLink">Ссылка на Civitai (https://…)</label><input name="civitai_url" type="url" placeholder="https://civitai.com/models/…"></div>
           </div>
-          <div class="inline3" style="grid-template-columns:1fr 3fr">
+          <div class="inline3" style="grid-template-columns:1fr 1fr 2fr">
             <div><label>Кто видит пост</label>
               <select name="audience"><option value="all">Все</option><option value="alt">Только для своих</option></select></div>
+            <!-- @admin --><div><label>Раздел</label>
+              <select name="kind" id="pKind"><option value="lora">Готовые LoRA</option><option value="mix">Миксы/Меши</option></select></div><!-- @end -->
+            <div><label>Это вариант чужого поста? (необязательно)</label>
+              <select name="variant_of" id="pVariant"></select></div>
           </div>
           <label>Описание поста</label>
-          <textarea name="description" maxlength="3000" placeholder="триггер-слова, рекомендуемый вес, заметки…"></textarea>
+          <textarea name="description" maxlength="3000" data-fmt placeholder="триггер-слова, рекомендуемый вес, заметки…"></textarea>
           <label>Текст только для своих (необязательно)</label>
-          <textarea name="alt_note" maxlength="3000" placeholder="этот текст увидят только те, кто вошёл по паролю"></textarea>
+          <textarea name="alt_note" maxlength="3000" data-fmt placeholder="этот текст увидят только те, кто вошёл по паролю"></textarea>
           <label>Изображения (у каждого своё описание и своя видимость)</label>
           <div id="newImgs"></div>
           <div class="row" style="justify-content:space-between">
@@ -170,6 +244,9 @@
           </div>
         </form>
         <div id="postMsg"></div>
+      </div>
+      <div class="controls" style="margin:10px 0 0">
+        <select id="postFilter"><option value="">Все посты</option><option value="lora">Готовые LoRA</option><!-- @admin --><option value="mix">Миксы/Меши</option><!-- @end --><option value="mine">Только мои</option></select>
       </div>
       <div id="postList"></div>
     </section>
@@ -198,417 +275,6 @@
 
 <script src="config.js"></script>
 <script src="api.js"></script>
-<script>
-(function () {
-  const api = window.LoraApi, A = api.admin;
-  const $ = (s) => document.querySelector(s);
-  const $$ = (s) => [...document.querySelectorAll(s)];
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const fmt = (d) => new Date(d).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const say = (el, cls, t) => { el.innerHTML = `<div class="msg ${cls}">${esc(t)}</div>`; };
-  const errText = (err) => "Ошибка: " + ((err && err.message) || err);
-  const TYPES = { character: "Персонаж", style: "Стиль", concept: "Концепт", other: "Другое" };
-  const MAX = 5 * 1024 * 1024;
-  const safeUrl = (u) => { u = String(u || "").trim(); return u === "" ? "" : (/^https:\/\//i.test(u) ? u : null); };
-
-  // тема
-  function applyTheme(t) { document.documentElement.dataset.theme = t; $("#themeBtn").textContent = t === "light" ? "☀" : "☾"; }
-  applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  $("#themeBtn").addEventListener("click", () => {
-    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    try { localStorage.setItem("lora_theme", t); } catch (e) {} applyTheme(t);
-  });
-
-  if (!api.live) $("#demoBanner").hidden = false;
-
-  async function boot() {
-    if (await A.session()) { $("#loginBox").hidden = true; $("#app").hidden = false; $("#logout").hidden = !api.live; refresh(); }
-    else { $("#loginBox").hidden = false; $("#app").hidden = true; $("#logout").hidden = true; }
-  }
-  $("#fLogin").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try { await A.login(e.target.email.value, e.target.password.value); boot(); }
-    catch (err) { say($("#loginMsg"), "err", err.message); }
-  });
-  $("#logout").addEventListener("click", async () => { await A.logout(); boot(); });
-
-  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => {
-    $$("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
-    $("#reqs").hidden = b.dataset.tab !== "reqs";
-    $("#posts").hidden = b.dataset.tab !== "posts";
-    $("#galx").hidden = b.dataset.tab !== "galx";
-    $("#qax").hidden = b.dataset.tab !== "qax";
-  }));
-
-  let rows = [], posts = [], gallery = [], qa = [], bans = [];
-  async function refresh() {
-    try { rows = await A.list(); drawList(); posts = await A.posts(); drawPosts(); loadPwState(); gallery = await A.galleryList(); drawGallery(); await loadQa(); }
-    catch (err) { say($("#globalMsg"), "err", "Ошибка загрузки: " + ((err && err.message) || err)); }
-  }
-  const opt = (v, cur, t) => `<option value="${v}" ${v === cur ? "selected" : ""}>${t}</option>`;
-  const audOpts = (cur) => opt("all", cur, "Всем") + opt("alt", cur, "Только для своих");
-  const typeOpts = (cur) => Object.entries(TYPES).map(([k, v]) => opt(k, cur, v)).join("");
-
-  // ---------------- ЗАЯВКИ ----------------
-  function drawList() {
-    const f = $("#filter").value;
-    const list = rows.filter((r) => !f || r.status === f);
-    $("#list").innerHTML = list.length ? list.map((r) => `
-      <div class="req" data-id="${esc(r.id)}">
-        <div class="who"><b>${esc(r.character_name)}</b>
-          <small>${esc(TYPES[r.lora_type] || "")}${r.source ? " · " + esc(r.source) : ""}</small>
-          <small>${esc(r.code)} · ${fmt(r.created_at)}${r.requester ? " · " + esc(r.requester) : ""}${r.audience === "alt" ? " · 🔒 секретная" : ""}</small></div>
-        <div><select class="st">
-          ${opt("requested", r.status, "Заявлено")}${opt("in_progress", r.status, "В процессе")}
-          ${opt("done", r.status, "Готово")}${opt("cancelled", r.status, "Отменено")}</select>
-          <select class="ty" style="margin-top:6px">${typeOpts(r.lora_type)}</select>
-          <select class="rau" style="margin-top:6px">${audOpts(r.audience)}</select></div>
-        <div><input class="nt" placeholder="заметка / причина задержки" value="${esc(r.note || "")}"></div>
-        <div class="btns"><button class="btn small save">Сохранить</button><button class="btn small danger del">Удалить</button></div>
-      </div>`).join("") : `<p class="empty">заявок нет</p>`;
-  }
-  $("#filter").addEventListener("change", drawList);
-
-  $("#list").addEventListener("click", async (e) => {
-    const row = e.target.closest(".req"); if (!row) return;
-    const id = row.dataset.id;
-    try {
-      if (e.target.classList.contains("save")) {
-        await A.update(id, { status: row.querySelector(".st").value, lora_type: row.querySelector(".ty").value, audience: row.querySelector(".rau").value, note: row.querySelector(".nt").value.trim() || null });
-        e.target.textContent = "Готово ✓"; setTimeout(() => (e.target.textContent = "Сохранить"), 1200);
-        rows = await A.list();
-      } else if (e.target.classList.contains("del")) {
-        if (!confirm("Удалить заявку насовсем?")) return;
-        await A.remove(id); refresh();
-      }
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
-  });
-
-  $("#fAdd").addEventListener("submit", async (e) => {
-    e.preventDefault(); const f = e.target;
-    try {
-      await A.add({ lora_type: f.lora_type.value, character_name: f.character_name.value.trim(), source: f.source.value.trim(), status: f.status.value, audience: f.audience.value, note: f.note.value.trim() });
-      f.reset(); refresh();
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
-  });
-
-  // ---------------- ПОСТЫ ----------------
-  function imgRow() {
-    const d = document.createElement("div");
-    d.className = "imgrow";
-    d.innerHTML = `<input type="file" accept="image/*"><input class="cap" maxlength="1000" placeholder="описание этого изображения"><select class="aud"><option value="all">Всем</option><option value="alt">Только для своих</option></select><button type="button" class="btn small danger rm">×</button>`;
-    d.querySelector(".rm").addEventListener("click", () => d.remove());
-    return d;
-  }
-  $("#newImgs").appendChild(imgRow());
-  $("#addImgRow").addEventListener("click", () => $("#newImgs").appendChild(imgRow()));
-
-  $("#fPost").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, btn = f.querySelector("button.red"), out = $("#postMsg");
-    const civ = safeUrl(f.civitai_url.value);
-    if (civ === null) return say(out, "err", "Ссылка на Civitai должна начинаться с https://");
-    const items = [];
-    for (const row of $$("#newImgs .imgrow")) {
-      const file = row.querySelector('input[type="file"]').files[0];
-      if (!file) continue;
-      if (file.size > MAX) return say(out, "err", `Файл «${file.name}» больше 5 МБ — сожми картинку.`);
-      items.push({ file, caption: row.querySelector(".cap").value.trim(), audience: row.querySelector(".aud").value });
-    }
-    btn.disabled = true; say(out, "ok", "Загружаю…");
-    try {
-      await A.postCreate({ title: f.title.value.trim(), lora_type: f.lora_type.value, audience: f.audience.value, description: f.description.value.trim(), alt_note: f.alt_note.value.trim(), civitai_url: civ }, items);
-      f.reset(); $("#newImgs").innerHTML = ""; $("#newImgs").appendChild(imgRow());
-      say(out, "ok", "Пост опубликован."); refresh();
-    } catch (err) { say(out, "err", errText(err)); }
-    finally { btn.disabled = false; }
-  });
-
-
-  async function loadPwState() {
-    try { $("#pwState").textContent = (await A.altPasswordSet()) ? "Пароль задан. Сам пароль не хранится в открытом виде, его можно только заменить." : "Пароль ещё не задан: войти в закрытую версию пока никто не может."; }
-    catch (e) { $("#pwState").textContent = ""; }
-  }
-  $("#fPw").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, out = $("#pwMsg");
-    try { await A.setAltPassword(f.pw.value); f.reset(); say(out, "ok", "Пароль сохранён. Старый больше не работает."); loadPwState(); }
-    catch (err) { say(out, "err", errText(err)); }
-  });
-
-  function drawPosts() {
-    $("#postList").innerHTML = posts.length ? posts.map((p) => `
-      <div class="panel post" data-id="${esc(p.id)}">
-        <div class="inline3">
-          <div><label>Название</label><input class="pt" value="${esc(p.title)}" maxlength="120"></div>
-          <div><label>Тип</label><select class="ptype">${typeOpts(p.lora_type)}</select></div>
-          <div><label>Civitai</label><input class="pciv" value="${esc(p.civitai_url || "")}" placeholder="https://civitai.com/…"></div>
-        </div>
-        <div class="inline3" style="grid-template-columns:1fr 3fr">
-          <div><label>Кто видит пост</label><select class="paud">${audOpts(p.audience)}</select></div>
-        </div>
-        <label>Описание</label>
-        <textarea class="pdesc" maxlength="3000">${esc(p.description || "")}</textarea>
-        <label>Текст только для своих</label>
-        <textarea class="pnote" maxlength="3000" placeholder="виден только тем, кто вошёл по паролю">${esc(p.alt_note || "")}</textarea>
-        <div class="pimgs">${p.images.map((im) => `
-          <div class="pimg" data-iid="${esc(im.id)}">
-            <img src="${esc(im.image_url)}" alt="">
-            <input class="icap" value="${esc(im.caption || "")}" placeholder="описание изображения" maxlength="1000">
-            <select class="iaud">${audOpts(im.audience)}</select>
-            <button class="btn small isave" type="button">✓</button>
-            <button class="btn small danger idel" type="button">×</button>
-          </div>`).join("")}</div>
-        <div class="imgrow">
-          <input type="file" class="afile" accept="image/*">
-          <input class="acap" placeholder="описание нового изображения" maxlength="1000">
-          <select class="aaud"><option value="all">Всем</option><option value="alt">Только для своих</option></select>
-          <button class="btn small aadd" type="button">+ добавить</button>
-        </div>
-        <div class="row" style="justify-content:space-between;align-items:center">
-          <span style="color:var(--dim)">♥ ${p.hearts || 0}</span>
-          <span><button class="btn small danger pdel" type="button">Удалить пост</button>
-          <button class="btn small red psave" type="button">Сохранить</button></span>
-        </div>
-      </div>`).join("") : `<p class="empty">постов пока нет</p>`;
-  }
-
-  $("#postList").addEventListener("click", async (e) => {
-    const box = e.target.closest(".post"); if (!box) return;
-    const p = posts.find((x) => x.id === box.dataset.id); if (!p) return;
-    const t = e.target;
-    try {
-      if (t.classList.contains("psave")) {
-        const civ = safeUrl(box.querySelector(".pciv").value);
-        if (civ === null) return say($("#globalMsg"), "err", "Ссылка на Civitai должна начинаться с https://");
-        const title = box.querySelector(".pt").value.trim();
-        if (!title) return say($("#globalMsg"), "err", "У поста должно быть название.");
-        await A.postUpdate(p.id, { title, lora_type: box.querySelector(".ptype").value, audience: box.querySelector(".paud").value, civitai_url: civ || null, description: box.querySelector(".pdesc").value.trim() || null, alt_note: box.querySelector(".pnote").value.trim() || null });
-        t.textContent = "Готово ✓"; setTimeout(() => (t.textContent = "Сохранить"), 1200);
-        posts = await A.posts();
-      } else if (t.classList.contains("pdel")) {
-        if (!confirm("Удалить пост вместе с картинками и сердечками?")) return;
-        await A.postDelete(p); refresh();
-      } else if (t.classList.contains("isave")) {
-        const row = t.closest(".pimg");
-        await A.imageUpdate(row.dataset.iid, { caption: row.querySelector(".icap").value.trim(), audience: row.querySelector(".iaud").value });
-        t.textContent = "✓✓"; setTimeout(() => (t.textContent = "✓"), 1000);
-        posts = await A.posts();
-      } else if (t.classList.contains("idel")) {
-        if (!confirm("Удалить это изображение?")) return;
-        const im = p.images.find((x) => x.id === t.closest(".pimg").dataset.iid);
-        await A.imageRemove(im); refresh();
-      } else if (t.classList.contains("aadd")) {
-        const file = box.querySelector(".afile").files[0];
-        if (!file) return say($("#globalMsg"), "err", "Выбери файл картинки.");
-        if (file.size > MAX) return say($("#globalMsg"), "err", "Файл больше 5 МБ — сожми картинку.");
-        t.disabled = true;
-        try {
-          const pos = p.images.length ? Math.max(...p.images.map((i) => i.position)) + 1 : 0;
-          await A.imageAdd(p.id, file, box.querySelector(".acap").value.trim(), pos, box.querySelector(".aaud").value);
-        } finally { t.disabled = false; }
-        refresh();
-      }
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
-  });
-
-  // ---------------- ГАЛЕРЕЯ LoRA ----------------
-  const postTitle = (id) => { const p = posts.find((x) => x.id === id); return p ? p.title : "(пост удалён)"; };
-  function drawGallery() {
-    const pending = gallery.filter((g) => g.status === "pending");
-    const approved = gallery.filter((g) => g.status === "approved");
-    $("#galBadge").textContent = pending.length ? "(" + pending.length + ")" : "";
-    $("#galPending").innerHTML = pending.length ? pending.map((g) => `
-      <div class="gitem" data-id="${esc(g.id)}">
-        <img src="${esc(g.image_url)}" alt="">
-        <div class="ginfo"><b>${esc(postTitle(g.post_id))}</b>
-          <small>${fmt(g.created_at)}${g.uploader ? " · " + esc(g.uploader) : ""}</small>
-          <input class="gcap" value="${esc(g.caption || "")}" placeholder="подпись" maxlength="300"></div>
-        <div class="btns"><button class="btn small red gok" type="button">Одобрить</button><button class="btn small danger gno" type="button">Отклонить</button></div>
-      </div>`).join("") : `<p class="empty">ничего не ждёт проверки</p>`;
-
-    const by = {};
-    approved.forEach((g) => { (by[g.post_id] = by[g.post_id] || []).push(g); });
-    $("#galApproved").innerHTML = approved.length ? Object.keys(by).map((pid) =>
-      `<h3 style="margin-top:12px">${esc(postTitle(pid))}</h3>` + by[pid].map((g) => `
-      <div class="gitem" data-id="${esc(g.id)}">
-        <img src="${esc(g.image_url)}" alt="">
-        <div class="ginfo"><small>${fmt(g.created_at)} · ♥ ${g.hearts || 0}${g.uploader ? " · " + esc(g.uploader) : ""}</small>
-          <input class="gcap" value="${esc(g.caption || "")}" placeholder="подпись" maxlength="300"></div>
-        <div class="btns"><button class="btn small gsave" type="button">Сохранить</button><button class="btn small danger gdel" type="button">Удалить</button></div>
-      </div>`).join("")).join("") : `<p class="empty">опубликованных картинок пока нет</p>`;
-
-    const sel = $("#galPostSel"), cur = sel.value;
-    sel.innerHTML = posts.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}${p.audience === "alt" ? " (скрытый)" : ""}</option>`).join("");
-    if (cur) sel.value = cur;
-  }
-
-  $("#galx").addEventListener("click", async (e) => {
-    const item = e.target.closest(".gitem"); if (!item) return;
-    const g = gallery.find((x) => x.id === item.dataset.id); if (!g) return;
-    const t = e.target, cap = item.querySelector(".gcap").value.trim();
-    try {
-      if (t.classList.contains("gok")) {
-        if (cap !== (g.caption || "")) await A.galleryUpdate(g.id, cap);
-        await A.galleryApprove(g.id);
-      } else if (t.classList.contains("gno")) {
-        if (!confirm("Отклонить и удалить эту картинку?")) return;
-        await A.galleryDelete(g);
-      } else if (t.classList.contains("gsave")) {
-        await A.galleryUpdate(g.id, cap);
-        t.textContent = "Готово ✓"; setTimeout(() => (t.textContent = "Сохранить"), 1200);
-        gallery = await A.galleryList(); return;
-      } else if (t.classList.contains("gdel")) {
-        if (!confirm("Удалить картинку из галереи?")) return;
-        await A.galleryDelete(g);
-      } else return;
-      gallery = await A.galleryList(); drawGallery();
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
-  });
-
-  $("#fGalAdmin").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, btn = f.querySelector("button.red"), out = $("#galAdminMsg");
-    const files = [...f.files.files];
-    if (!files.length) return;
-    btn.disabled = true;
-    try {
-      let n = 0;
-      for (const file of files) {
-        say(out, "ok", "Загружаю " + (n + 1) + " из " + files.length + "…");
-        await A.galleryAdd(f.post.value, file, f.caption.value.trim()); n++;
-      }
-      say(out, "ok", "Загружено: " + n + ".");
-      f.files.value = ""; f.caption.value = "";
-      gallery = await A.galleryList(); drawGallery();
-    } catch (err) { say(out, "err", errText(err)); }
-    finally { btn.disabled = false; }
-  });
-
-  // ---------------- ЛИМИТ ЗАЯВОК ----------------
-  async function loadLimit() {
-    try { $("#fLimit").limit.value = await A.settingGet("request_weekly_limit"); } catch (e) {}
-  }
-  $("#fLimit").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const out = $("#limitMsg");
-    try { await A.settingSet("request_weekly_limit", String(parseInt(e.target.limit.value, 10) || 0)); out.textContent = "Сохранено ✓"; }
-    catch (err) { out.textContent = errText(err); }
-    setTimeout(() => (out.textContent = ""), 2500);
-  });
-
-  // ---------------- ВОПРОС-ОТВЕТ ----------------
-  async function loadQa() {
-    loadLimit();
-    try { $("#qaPremod").checked = (await A.settingGet("qa_premod")) === "1"; } catch (e) {}
-    qa = await A.qaList(); bans = await A.qaBans(); drawQa();
-  }
-  const shortV = (v) => String(v || "").slice(0, 8);
-  function qaItem(p, byId) {
-    const op = p.thread_id ? byId[p.thread_id] : p;
-    const title = op && op.subject ? op.subject : "";
-    return `<div class="qitem ${p.status === "pending" ? "pending" : ""}" data-id="${esc(p.id)}">
-      <div class="qinfo">
-        <b>№${p.num}</b>${p.audience === "alt" ? " · 🔒 скрыто" : ""} · ${p.thread_id ? "ответ в «" + esc(title) + "»" : "<b>вопрос: " + esc(p.subject || "") + "</b>"}
-        <small>· ${esc(p.name || "Anonymous")}${p.is_admin ? " ★ автор" : " · ID " + esc(p.poster_id) + " · устройство " + esc(shortV(p.voter_id))}${p.ip_hash ? " · адрес " + esc(shortV(p.ip_hash)) : ""} · ${fmt(p.created_at)}${p.status === "pending" ? " · ⏳ ждёт проверки" : ""}</small>
-        ${p.body ? `<div class="qtext">${esc(p.body)}</div>` : ""}
-        ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : ""}
-      </div>
-      <div class="btns">
-        ${p.status === "pending" ? `<button class="btn red qok">Одобрить</button>` : ""}
-        ${p.is_admin ? "" : `<button class="btn qwarn">Варн</button><button class="btn qban">Бан</button>`}
-        <button class="btn qdel">Удалить</button>
-        ${p.is_admin ? "" : `<button class="btn qall" title="Удалить все сообщения этого устройства">Все с этого ID</button>`}
-      </div>
-    </div>`;
-  }
-  function drawQa() {
-    const byId = {}; qa.forEach((p) => (byId[p.id] = p));
-    const pend = qa.filter((p) => p.status === "pending");
-    $("#qaBadge").textContent = pend.length ? "(" + pend.length + ")" : "";
-    $("#qaPendingPanel").hidden = !pend.length;
-    $("#qaPending").innerHTML = pend.map((p) => qaItem(p, byId)).join("");
-    const approved = qa.filter((p) => p.status === "approved");
-    $("#qaAll").innerHTML = approved.length ? approved.map((p) => qaItem(p, byId)).join("") : `<p class="dim">Пока нет сообщений.</p>`;
-    const cur = $("#qaThreadSel").value;
-    const ops = qa.filter((p) => !p.thread_id && p.status === "approved");
-    $("#qaThreadSel").innerHTML = ops.map((p) => `<option value="${esc(p.id)}">№${p.num} ${esc(p.subject || "")}</option>`).join("") || `<option value="">нет вопросов</option>`;
-    if (cur) $("#qaThreadSel").value = cur;
-    $("#qaBans").innerHTML = bans.length ? bans.map((b) => `<div class="qitem" data-ban="${esc(b.id)}">
-        <div class="qinfo"><b>${b.kind === "ip" ? "Адрес" : "Устройство"}</b> ${esc(shortV(b.value))}
-          <small>· ${b.until ? "до " + fmt(b.until) : "навсегда"}${b.reason ? " · " + esc(b.reason) : ""}${b.until && new Date(b.until) < new Date() ? " · истёк" : ""}</small></div>
-        <div class="btns"><button class="btn qunban">Снять бан</button></div></div>`).join("")
-      : `<p class="dim">Нет блокировок.</p>`;
-  }
-
-  $("#qaPremod").addEventListener("change", async (e) => {
-    try { await A.settingSet("qa_premod", e.target.checked ? "1" : "0"); } catch (err) { say($("#globalMsg"), "err", errText(err)); e.target.checked = !e.target.checked; }
-  });
-
-  $("#fQaReply").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, out = $("#qaReplyMsg"), btn = f.querySelector("button.red");
-    if (!f.thread.value) return say(out, "err", "Сначала нужен вопрос.");
-    btn.disabled = true;
-    try {
-      await A.qaReply(f.thread.value, f.body.value, f.file.files[0] || null);
-      f.body.value = ""; f.file.value = "";
-      say(out, "ok", "Ответ опубликован.");
-      qa = await A.qaList(); drawQa();
-    } catch (err) { say(out, "err", errText(err)); }
-    finally { btn.disabled = false; }
-  });
-
-  // модерация: диалог варна / бана
-  let modTarget = null;
-  function openMod(p) {
-    modTarget = p;
-    $("#modWho").textContent = `Сообщение №${p.num}, ID ${p.poster_id}, устройство ${shortV(p.voter_id)}`;
-    $("#fMod").reset(); $("#modMsg").innerHTML = "";
-    $("#dlgMod").showModal();
-  }
-  $("#modCancel").addEventListener("click", () => $("#dlgMod").close());
-  $("#modWarn").addEventListener("click", async () => {
-    try {
-      await A.qaWarn(modTarget.voter_id, $("#fMod").text.value, modTarget.num);
-      $("#dlgMod").close(); say($("#globalMsg"), "ok", "Предупреждение отправлено: оно появится у пользователя при следующем заходе во вкладку.");
-    } catch (err) { say($("#modMsg"), "err", errText(err)); }
-  });
-  $("#modBan").addEventListener("click", async () => {
-    const f = $("#fMod");
-    try {
-      await A.qaBan({ voter: modTarget.voter_id, ipHash: modTarget.ip_hash, reason: f.text.value.trim(), days: parseInt(f.days.value, 10), byIp: f.byIp.checked });
-      $("#dlgMod").close(); bans = await A.qaBans(); drawQa();
-      say($("#globalMsg"), "ok", "Заблокировано.");
-    } catch (err) { say($("#modMsg"), "err", errText(err)); }
-  });
-
-  $("#qax").addEventListener("click", async (e) => {
-    const t = e.target;
-    const ban = t.closest("[data-ban]");
-    try {
-      if (ban && t.classList.contains("qunban")) {
-        const b = bans.find((x) => String(x.id) === ban.dataset.ban);
-        if (b) { await A.qaUnban(b.id); bans = await A.qaBans(); drawQa(); }
-        return;
-      }
-      const item = t.closest(".qitem[data-id]"); if (!item) return;
-      const p = qa.find((x) => x.id === item.dataset.id); if (!p) return;
-      if (t.classList.contains("qok")) { await A.qaApprove(p.id); }
-      else if (t.classList.contains("qwarn") || t.classList.contains("qban")) { openMod(p); return; }
-      else if (t.classList.contains("qdel")) {
-        if (!confirm(p.thread_id ? "Удалить это сообщение?" : "Удалить вопрос вместе со всеми ответами?")) return;
-        await A.qaDelete(p);
-      } else if (t.classList.contains("qall")) {
-        if (!confirm("Удалить ВСЕ сообщения с этого устройства?")) return;
-        await A.qaDeleteByVoter(p.voter_id);
-      } else return;
-      qa = await A.qaList(); drawQa();
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
-  });
-
-  boot();
-})();
-</script>
+<script src="panel.js"></script>
 </body>
 </html>

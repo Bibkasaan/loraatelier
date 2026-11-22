@@ -366,3 +366,60 @@ body::before, body::after { display: none; }
 .qitem .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 260px; }
 .qitem.pending { background: var(--note-bg); }
 @media (max-width: 700px) { .qitem { grid-template-columns: 1fr; } .qitem .btns { justify-content: flex-start; max-width: none; } }
+
+/* ===== форматирование текста ===== */
+.fmt-bar { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 4px; }
+.fmt-btn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line2); border-radius: 3px; padding: 2px 8px; min-width: 30px; font: inherit; font-size: .9rem; cursor: pointer; }
+.fmt-btn:hover { border-color: var(--red2); color: var(--hover); }
+.fmt-btn.f-b { font-weight: 700; } .fmt-btn.f-i { font-style: italic; } .fmt-btn.f-u { text-decoration: underline; } .fmt-btn.f-s { text-decoration: line-through; } .fmt-btn.f-m { font-family: ui-monospace, Menlo, monospace; }
+.fmt-hint { color: var(--faint); font-size: .85rem; margin: 2px 0 0; }
+.fmt code, code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; background: var(--panel2); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+.fmt pre { background: var(--input); border: 1px solid var(--line); border-radius: 3px; padding: 8px 10px; overflow-x: auto; margin: 6px 0; }
+.fmt pre code { background: none; border: 0; padding: 0; }
+.fmt blockquote.fq, blockquote.fq { margin: 6px 0; padding: 2px 0 2px 10px; border-left: 3px solid var(--red2); color: var(--green, var(--dim)); font-style: italic; }
+.fmt a { color: var(--accent-text); }
+.fmt div + div, .fmt blockquote + div, .fmt div + blockquote { margin-top: 4px; }
+.sp { background: var(--ink); color: transparent; border-radius: 3px; padding: 0 3px; cursor: pointer; }
+.sp.show { background: var(--panel2); color: inherit; }
+
+/* ===== варианты поста и тег автора ===== */
+.vswitch { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
+.vswitch button { background: var(--panel2); color: var(--dim); border: 1px solid var(--line2); border-radius: 3px; padding: 5px 16px; font: inherit; letter-spacing: .06em; cursor: pointer; }
+.vswitch button.on { color: var(--ink); border-color: var(--red2); box-shadow: 0 0 0 1px var(--red2) inset; }
+.tag-made { display: inline-block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); border: 1px solid var(--ok-line); background: var(--ok-bg); border-radius: 10px; padding: 1px 8px; margin-right: 4px; vertical-align: middle; }
+
+/* ===== Вопрос-ответ: закреп и сердечки ===== */
+.qpinned { display: inline-block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--note-ink); background: var(--note-bg); border: 1px solid var(--note-line); border-radius: 10px; padding: 1px 8px; }
+.qthread.pinned { border-color: var(--note-line); }
+.qfoot .qacts { display: flex; gap: 8px; align-items: center; }
+.qpost .qrate { margin-top: 6px; }
+
+/* ===== Полезные ссылки ===== */
+.linkcard { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 14px 16px; margin: 0 0 12px; display: flex; gap: 14px; }
+.linkcard img { width: 110px; height: 110px; object-fit: cover; border: 1px solid var(--line); flex: none; }
+.linkcard h3 { margin: 0 0 6px; font-family: var(--serif); font-size: 1.3rem; }
+.linkcard .by { color: var(--dim); font-style: italic; margin: 0 0 6px; }
+.linkcard .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+@media (max-width: 600px) { .linkcard { flex-direction: column; } .linkcard img { width: 100%; height: auto; max-height: 200px; } }
+
+/* ===== Статьи ===== */
+.artlist { display: grid; gap: 12px; }
+.artcard { display: grid; grid-template-columns: 280px 1fr; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.artcard:hover { border-color: var(--red2); box-shadow: 0 0 18px var(--glow); }
+.artcard .cv { min-height: 160px; aspect-ratio: 16 / 9; background: var(--panel2) center/cover no-repeat; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 2rem; }
+.artcard .tx { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.artcard h3 { margin: 0; font-family: var(--serif); font-size: 1.35rem; }
+.artcard .ds { color: var(--dim); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.artcard .ft { margin-top: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.artcard .tg { font-size: .78rem; color: var(--dim); border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; }
+@media (max-width: 640px) { .artcard { grid-template-columns: 1fr; } }
+.artview h2 { margin: 6px 0 4px; }
+.art-block { margin: 0 0 6px; }
+.art-block img { max-width: 100%; display: block; margin: 8px auto; border: 1px solid var(--line); cursor: zoom-in; }
+.art-block .cap { text-align: center; font-style: italic; color: var(--dim); }
+.art-block .nt { margin: 6px 0; }
+.art-div { height: 30px; margin: 10px auto; max-width: 560px; background: var(--lace); opacity: .8;
+  -webkit-mask: url("divider.png") center / contain no-repeat; mask: url("divider.png") center / contain no-repeat; }
+
+/* ===== страница бана ===== */
+.banpage { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 20px; }

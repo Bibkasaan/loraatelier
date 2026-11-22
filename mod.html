@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Панель модератора — LoRA Atelier</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body data-panel="mod">
+<div class="wrap">
+  <button class="themebtn" id="themeBtn" type="button" title="Сменить тему" aria-label="Сменить тему">☾</button>
+  <div class="admin-bar">
+    <h1 class="gothic" id="panelTitle">Панель модератора</h1>
+    <div class="toolbar"><a class="btn small" href="index.html">← на сайт</a><button class="btn small danger" id="logout" hidden>Выйти</button></div>
+  </div>
+  <div id="demoBanner" class="banner" hidden>Демо-режим: Supabase не подключён, данные хранятся только в этом браузере.</div>
+
+  <div id="denied" hidden></div>
+
+  <!-- вход -->
+  <div id="loginBox" class="panel" hidden style="max-width:420px;margin:30px auto">
+    <h3>Вход</h3>
+    <form id="fLogin">
+      <label>Почта</label><input name="email" type="email" required autocomplete="username">
+      <label>Пароль</label><input name="password" type="password" required autocomplete="current-password">
+      <div id="loginMsg"></div>
+      <div class="row"><button class="btn red" type="submit">Войти</button></div>
+    </form>
+  </div>
+
+  <!-- панель -->
+  <div id="app" hidden>
+    <nav class="tabs">
+      
+      <button class="on" data-tab="posts">Посты</button>
+      <button data-tab="galx">Галерея LoRA <span id="galBadge"></span></button>
+      <button data-tab="qax">Вопрос-ответ <span id="qaBadge"></span></button>
+      
+      <button data-tab="setx">Настройки</button>
+    </nav>
+
+    
+
+
+    <!-- ВОПРОС-ОТВЕТ -->
+    <section id="qax" hidden>
+      
+      <div class="panel">
+        <h3>Ответить как автор</h3>
+        <form id="fQaReply" class="inline3" style="grid-template-columns:2fr 3fr 2fr">
+          <div><label>Вопрос</label><select name="thread" id="qaThreadSel"></select></div>
+          <div><label>Ответ</label><textarea name="body" rows="3" maxlength="3000"></textarea></div>
+          <div><label>Картинка (необязательно)</label><input type="file" name="file" accept="image/*"></div>
+          <button class="btn red" type="submit">Ответить</button>
+        </form>
+        <div id="qaReplyMsg"></div>
+      </div>
+      <div class="panel" id="qaPendingPanel">
+        <h3>Ждут проверки</h3>
+        <div id="qaPending"></div>
+      </div>
+      <div class="panel">
+        <h3>Блокировки</h3>
+        <div id="qaBans"></div>
+      </div>
+      <div class="panel">
+        <h3>Все сообщения</h3>
+        <div id="qaAll"></div>
+      </div>
+    </section>
+
+
+    
+
+    <!-- НАСТРОЙКИ -->
+    <section id="setx" hidden>
+      <div class="panel">
+        <h3>Функции сайта</h3>
+        <p class="dim" style="margin:0 0 6px">Включай и выключай. Выключенная функция просто не показывается посетителям, данные не удаляются.</p>
+        <div id="flagBox"></div>
+      </div>
+      
+    </section>
+
+    <!-- ГАЛЕРЕЯ LoRA -->
+    <section id="galx" hidden>
+      <div class="panel">
+        <h3>На проверке</h3>
+        <p class="dim" style="margin:0 0 6px">Картинки, которые предложили посетители. Одобренные появятся в галерее поста, отклонённые удаляются.</p>
+        <div id="galPending"></div>
+      </div>
+      <div class="panel">
+        <h3>Загрузить в галерею</h3>
+        <form id="fGalAdmin" class="inline3" style="grid-template-columns:2fr 2fr 2fr">
+          <div><label>Пост</label><select name="post" id="galPostSel" required></select></div>
+          <div><label>Картинки (можно несколько)</label><input name="files" type="file" accept="image/*" multiple required></div>
+          <div><label>Подпись (необязательно)</label><input name="caption" maxlength="300"></div>
+          <div style="grid-column:1/-1"><button class="btn red" type="submit">Загрузить в галерею</button></div>
+        </form>
+        <div id="galAdminMsg"></div>
+      </div>
+      <div class="panel">
+        <h3>Опубликованные</h3>
+        <div id="galApproved"></div>
+      </div>
+    </section>
+
+    <!-- ПОСТЫ -->
+    <section id="posts">
+      
+      <div class="panel">
+        <h3>Новый пост</h3>
+        <form id="fPost">
+          <div class="inline3">
+            <div><label>Название LoRA *</label><input name="title" required maxlength="120"></div>
+            <div><label>Тип</label>
+              <select name="lora_type"><option value="character">Персонаж</option><option value="style">Стиль</option><option value="concept">Концепт</option><option value="other">Другое</option></select></div>
+            <div><label id="lLink">Ссылка на Civitai (https://…)</label><input name="civitai_url" type="url" placeholder="https://civitai.com/models/…"></div>
+          </div>
+          <div class="inline3" style="grid-template-columns:1fr 1fr 2fr">
+            <div><label>Кто видит пост</label>
+              <select name="audience"><option value="all">Все</option><option value="alt">Только для своих</option></select></div>
+            
+            <div><label>Это вариант чужого поста? (необязательно)</label>
+              <select name="variant_of" id="pVariant"></select></div>
+          </div>
+          <label>Описание поста</label>
+          <textarea name="description" maxlength="3000" data-fmt placeholder="триггер-слова, рекомендуемый вес, заметки…"></textarea>
+          <label>Текст только для своих (необязательно)</label>
+          <textarea name="alt_note" maxlength="3000" data-fmt placeholder="этот текст увидят только те, кто вошёл по паролю"></textarea>
+          <label>Изображения (у каждого своё описание и своя видимость)</label>
+          <div id="newImgs"></div>
+          <div class="row" style="justify-content:space-between">
+            <button type="button" class="btn small" id="addImgRow">+ ещё изображение</button>
+            <button class="btn red" type="submit">Опубликовать</button>
+          </div>
+        </form>
+        <div id="postMsg"></div>
+      </div>
+      <div class="controls" style="margin:10px 0 0">
+        <select id="postFilter"><option value="">Все посты</option><option value="lora">Готовые LoRA</option><option value="mine">Только мои</option></select>
+      </div>
+      <div id="postList"></div>
+    </section>
+  </div>
+  <div id="globalMsg"></div>
+</div>
+
+
+<dialog id="dlgMod">
+  <h2 id="modTitle">Модерация</h2>
+  <form id="fMod" autocomplete="off">
+    <p class="dim" id="modWho"></p>
+    <label>Текст (предупреждение для пользователя или причина бана)</label>
+    <textarea name="text" rows="3" maxlength="500"></textarea>
+    <label>Срок бана</label>
+    <select name="days"><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="0">навсегда</option></select>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="byIp" checked style="width:auto"> Блокировать и по адресу (IP), чтобы нельзя было обойти очисткой браузера</label>
+    <div id="modMsg"></div>
+    <div class="row">
+      <button type="button" class="btn" id="modCancel">Отмена</button>
+      <button type="button" class="btn" id="modWarn">Предупредить</button>
+      <button type="button" class="btn red" id="modBan">Забанить</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

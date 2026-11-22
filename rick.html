@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Вы были забанены :)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050505; color: #ece8e4; font-family: "Cormorant Garamond", Georgia, serif; }
+  .wrap { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; box-sizing: border-box; text-align: center; }
+  h1 { margin: 0; font-weight: 500; font-size: clamp(2rem, 6vw, 3.6rem); letter-spacing: .04em; }
+  video { max-width: min(92vw, 640px); max-height: 60vh; border: 1px solid #2b2b30; border-radius: 4px; background: #000; }
+  #go { display: none; background: #a21e35; color: #fff; border: 1px solid #c0324b; padding: 10px 22px; font: inherit; font-size: 1.1rem; cursor: pointer; border-radius: 3px; }
+  #back { color: #8f8b88; font-size: .95rem; opacity: 0; transition: opacity 1.2s; text-decoration: none; }
+  #back.show { opacity: 1; }
+  #back:hover { color: #ece8e4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Вы были забанены :)</h1>
+  <video id="v" src="rickroll-roll.mp4" autoplay loop muted playsinline></video>
+  <button id="go" type="button">▶ нажми, чтобы включить звук</button>
+  <a id="back" href="index.html">← вернуться на сайт</a>
+</div>
+<audio id="a" src="never-gonna-give-you-up.mp3" loop preload="auto"></audio>
+<script>
+(function () {
+  var v = document.getElementById("v"), a = document.getElementById("a"), go = document.getElementById("go");
+  v.addEventListener("error", function () { v.style.display = "none"; });
+  var started = false;
+  function start() {
+    if (started) return;
+    var p = a.play();
+    if (p && p.then) {
+      p.then(function () { started = true; go.style.display = "none"; v.muted = true; v.play().catch(function () {}); })
+       .catch(function () { go.style.display = "inline-block"; });
+    } else { started = true; }
+  }
+  // браузер может не дать включить звук без нажатия: тогда звук начнётся при первом касании
+  start();
+  ["pointerdown", "keydown", "touchstart", "click"].forEach(function (ev) { window.addEventListener(ev, start, { once: false }); });
+  go.addEventListener("click", start);
+  v.play().catch(function () {});
+  setTimeout(function () { document.getElementById("back").classList.add("show"); }, 6000);
+})();
+</script>
+</body>
+</html>

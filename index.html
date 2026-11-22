@@ -49,8 +49,11 @@
   <nav class="tabs">
     <button class="on" data-tab="board">Таблица</button>
     <button data-tab="gallery">Готовые LoRA</button>
+    <button data-tab="mixes">Миксы/Меши</button>
     <button data-tab="top">Топ ♥</button>
+    <button data-tab="articles">Статьи</button>
     <button data-tab="qa">Вопрос-ответ</button>
+    <button data-tab="links">Полезные ссылки</button>
   </nav>
 
   <!-- Таблица заявок -->
@@ -75,6 +78,39 @@
       <button type="button" class="chip" id="gFav">☆ Избранное</button>
     </div>
     <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- Миксы / Меши -->
+  <section id="mixes" hidden>
+    <div class="controls">
+      <input type="search" id="mSearch" placeholder="Найти микс по названию…" autocomplete="off">
+      <select id="mType"></select>
+      <select id="mSort">
+        <option value="new">Сначала новые</option>
+        <option value="hearts">По сердечкам</option>
+      </select>
+      <button type="button" class="chip" id="mFav">☆ Избранное</button>
+    </div>
+    <div class="grid" id="mgrid"></div>
+  </section>
+
+  <!-- Статьи -->
+  <section id="articles" hidden>
+    <div id="artListView">
+      <div class="controls">
+        <input type="search" id="aSearch" placeholder="Найти статью по названию…" autocomplete="off">
+        <button type="button" class="chip" id="aFav">☆ Избранное</button>
+      </div>
+      <div class="chips" id="aTags"></div>
+      <div class="artlist" id="artList"></div>
+    </div>
+    <div id="artReader" hidden></div>
+  </section>
+
+  <!-- Полезные ссылки -->
+  <section id="links" hidden>
+    <p class="sub" style="text-align:center;margin-top:0">пояснительные посты и полезные материалы</p>
+    <div id="linksList"></div>
   </section>
 
   <!-- Топ -->
@@ -116,7 +152,7 @@
     <label id="lName">Имя персонажа *</label>
     <input name="character" required maxlength="100" id="iName">
     <label id="lSrc">Источник</label>
-    <textarea name="source" maxlength="500" id="iSrc" rows="3"></textarea>
+    <textarea name="source" maxlength="500" id="iSrc" rows="3" data-fmt></textarea>
     <label>Твой ник в Telegram (необязательно)</label>
     <input name="requester" maxlength="80" placeholder="@nick — видно только автору">
     <div id="secretBox"></div>
@@ -197,12 +233,12 @@
       <input name="subject" maxlength="100">
     </div>
     <label>Сообщение</label>
-    <textarea name="body" maxlength="3000" rows="6"></textarea>
+    <textarea name="body" maxlength="3000" rows="6" data-fmt></textarea>
     <label>Картинка (необязательно)</label>
     <input type="file" name="file" accept="image/*">
     <div id="qaSecretRow"></div>
     <div class="hp"><label>Не заполнять</label><input name="website" tabindex="-1" autocomplete="off"></div>
-    <p class="dim" style="font-size:.9em;margin:10px 0 0">Регистрация не нужна. К сообщению привязывается анонимный ID устройства: автор может выдать предупреждение или заблокировать его. Строка с «&gt;» в начале станет зелёной, «&gt;&gt;12» ссылается на сообщение №12.</p>
+    <p class="dim" style="font-size:.9em;margin:10px 0 0">Регистрация не нужна. К сообщению привязывается анонимный ID устройства: автор может выдать предупреждение или заблокировать его. Можно **жирный**, *курсив*, `моно`, ~~зачёркнутый~~, ||спойлер||, строки с «&gt;» в начале станут цитатой, «&gt;&gt;12» ссылается на сообщение №12.</p>
     <div id="qaFormMsg"></div>
     <div class="row">
       <button type="button" class="btn" data-close>Отмена</button>
@@ -238,8 +274,12 @@
     get: (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
   };
+  const F = window.LoraFmt;
+  let flags = { variants: true, creator_tag: true, qa_rating: true, qa_pin: true };
+  const madeTag = (p) => (flags.creator_tag && p && p.author_tag ? `<span class="tag-made">${esc(p.author_tag)}</span>` : "");
+  const safeHttp = (u) => (/^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "");
   const badge = (t) => `<span class="badge ${esc(t)}">${esc(TYPES[t] || TYPES.other)}</span>`;
-  const typeBadges = (p) => badge(p.lora_type) + (p.audience === "alt" ? `<span class="badge alt">скрыто</span>` : "");
+  const typeBadges = (p) => madeTag(p) + badge(p.lora_type) + (p.audience === "alt" ? `<span class="badge alt">скрыто</span>` : "");
 
   $("#author").textContent = C.AUTHOR || "CatatonicPsychosis";
   $("#tg").href = C.TELEGRAM_URL || "#";
@@ -339,8 +379,10 @@
   // ---- вкладки ----
   $$("[data-tab]").forEach((b) => b.addEventListener("click", () => {
     $$("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
-    ["board", "gallery", "top", "qa"].forEach((id) => ($("#" + id).hidden = b.dataset.tab !== id));
+    ["board", "gallery", "mixes", "top", "articles", "qa", "links"].forEach((id) => ($("#" + id).hidden = b.dataset.tab !== id));
     if (b.dataset.tab === "qa") loadQa();
+    if (b.dataset.tab === "articles") loadArticles();
+    if (b.dataset.tab === "links") loadLinks();
   }));
 
   // ---- таблица ----
@@ -359,64 +401,76 @@
         `<article class="card">
           ${badge(r.lora_type || "character")}${r.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}
           <h3>${esc(r.character_name)}</h3>
-          ${r.source ? `<p class="src">${esc(r.source)}</p>` : ""}
-          ${r.note ? `<p class="note">⚠ ${esc(r.note)}</p>` : ""}
+          ${r.source ? `<p class="src fmt">${F.line(r.source)}</p>` : ""}
+          ${r.note ? `<p class="note fmt">⚠ ${F.line(r.note)}</p>` : ""}
           <time>обновлено ${fmt(r.updated_at)}</time>
         </article>`).join("") : `<p class="empty">пока пусто</p>`;
     });
   }
 
-  // ---- готовые LoRA ----
+  // ---- готовые LoRA и миксы (один и тот же каталог, разные вкладки) ----
   let posts = [], mine = new Set(), openId = null;
-  $("#gType").innerHTML = [["", "Все типы"], ...Object.entries(TYPES)].map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
-  $("#gType").addEventListener("change", renderGallery);
-  $("#gSort").addEventListener("change", renderGallery);
-  $("#gSearch").addEventListener("input", renderGallery);
+  const CATS = {
+    lora: { type: "#gType", sort: "#gSort", search: "#gSearch", fav: "#gFav", grid: "#grid", favOnly: false, noun: "LoRA" },
+    mix:  { type: "#mType", sort: "#mSort", search: "#mSearch", fav: "#mFav", grid: "#mgrid", favOnly: false, noun: "микс" }
+  };
+  Object.values(CATS).forEach((c) => {
+    $(c.type).innerHTML = [["", "Все типы"], ...Object.entries(TYPES)].map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+    $(c.type).addEventListener("change", renderGallery);
+    $(c.sort).addEventListener("change", renderGallery);
+    $(c.search).addEventListener("input", renderGallery);
+    $(c.fav).addEventListener("click", () => { c.favOnly = !c.favOnly; renderGallery(); });
+  });
 
   // избранное хранится в этом браузере
   const FAV_KEY = "lora_favs";
   let favs = new Set();
   try { favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); } catch (e) {}
-  let favOnly = false;
   const saveFavs = () => store.set(FAV_KEY, JSON.stringify([...favs]));
   const favBtn = (p) => `<button class="fav-btn ${favs.has(p.id) ? "on" : ""}" data-fav="${esc(p.id)}" type="button" title="${favs.has(p.id) ? "Убрать из избранного" : "В избранное"}">${favs.has(p.id) ? "★" : "☆"}</button>`;
-  $("#gFav").addEventListener("click", () => { favOnly = !favOnly; renderGallery(); });
 
   const cover = (p) => (p.images && p.images[0] ? p.images[0].image_url : "");
   const heartBtn = (p) => `<button class="heart-btn ${mine.has(p.id) ? "on" : ""}" data-heart="${esc(p.id)}" type="button" title="Поставить сердечко"><span class="h">${mine.has(p.id) ? "♥" : "♡"}</span><span>${p.hearts || 0}</span></button>`;
-  const civBtn = (p) => (safeUrl(p.civitai_url) ? `<a class="btn small ghost" href="${esc(safeUrl(p.civitai_url))}" target="_blank" rel="noopener noreferrer">Civitai ↗</a>` : "");
+  const linkBtn = (p) => {
+    const u = safeUrl(p.civitai_url);
+    if (!u) return "";
+    return `<a class="btn small ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${p.kind === "mix" ? "Пост в ТГ" : "Civitai"} ↗</a>`;
+  };
+  const mainPosts = (kind) => posts.filter((p) => !p.variant_of && (p.kind || "lora") === kind);
 
-  function renderGallery() {
-    const type = $("#gType").value, sort = $("#gSort").value;
-    const q = $("#gSearch").value.trim().toLowerCase();
-    const favCount = posts.filter((p) => favs.has(p.id)).length;
-    $("#gFav").textContent = (favOnly ? "★" : "☆") + " Избранное" + (favCount ? " (" + favCount + ")" : "");
-    $("#gFav").classList.toggle("on", favOnly);
-    let list = posts.filter((p) => (!type || p.lora_type === type) && (!q || p.title.toLowerCase().includes(q)) && (!favOnly || favs.has(p.id)));
+  function renderCatalog(kind) {
+    const c = CATS[kind];
+    const type = $(c.type).value, sort = $(c.sort).value;
+    const q = $(c.search).value.trim().toLowerCase();
+    const all = mainPosts(kind);
+    const favCount = all.filter((p) => favs.has(p.id)).length;
+    $(c.fav).textContent = (c.favOnly ? "★" : "☆") + " Избранное" + (favCount ? " (" + favCount + ")" : "");
+    $(c.fav).classList.toggle("on", c.favOnly);
+    let list = all.filter((p) => (!type || p.lora_type === type) && (!q || p.title.toLowerCase().includes(q)) && (!c.favOnly || favs.has(p.id)));
     list = list.slice().sort(sort === "hearts"
       ? (a, b) => (b.hearts - a.hearts) || (new Date(b.created_at) - new Date(a.created_at))
       : (a, b) => new Date(b.created_at) - new Date(a.created_at));
-    $("#grid").innerHTML = list.length ? list.map((p) =>
+    $(c.grid).innerHTML = list.length ? list.map((p) =>
       `<div class="tile" data-id="${esc(p.id)}">
         <div class="ph" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}">${cover(p) ? "" : "✝"}${p.images.length > 1 ? `<span class="cnt">${p.images.length} фото</span>` : ""}</div>
         <div class="meta">${typeBadges(p)}<b>${esc(p.title)}</b>
-          <div class="foot">${heartBtn(p)}${favBtn(p)}${civBtn(p)}</div></div>
-      </div>`).join("") : `<p class="empty" style="grid-column:1/-1">${q ? "Ничего не нашлось по такому названию" : favOnly ? "В избранном пока пусто: нажми ☆ на карточке LoRA" : "пока ничего нет"}</p>`;
-    $$("#grid .tile").forEach((t) => t.addEventListener("click", (e) => {
+          <div class="foot">${heartBtn(p)}${favBtn(p)}${linkBtn(p)}</div></div>
+      </div>`).join("") : `<p class="empty" style="grid-column:1/-1">${q ? "Ничего не нашлось по такому названию" : c.favOnly ? "В избранном пока пусто: нажми ☆ на карточке" : "пока ничего нет"}</p>`;
+    $$(c.grid + " .tile").forEach((t) => t.addEventListener("click", (e) => {
       if (e.target.closest("[data-heart], [data-fav], a")) return;
       openPost(t.dataset.id);
     }));
-    renderTop();
   }
+  function renderGallery() { renderCatalog("lora"); renderCatalog("mix"); renderTop(); }
 
   function renderTop() {
-    const list = posts.filter((p) => p.hearts > 0)
+    const list = posts.filter((p) => !p.variant_of && p.hearts > 0)
       .sort((a, b) => (b.hearts - a.hearts) || (new Date(b.created_at) - new Date(a.created_at))).slice(0, 10);
     $("#toplist").innerHTML = list.length ? list.map((p, i) =>
       `<div class="toprow" data-id="${esc(p.id)}">
         <div class="rank">${i + 1}</div>
         <div class="th" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}">${cover(p) ? "" : "✝"}</div>
-        <div>${typeBadges(p)}<b>${esc(p.title)}</b></div>
+        <div>${p.kind === "mix" ? `<span class="badge">микс</span>` : ""}${typeBadges(p)}<b>${esc(p.title)}</b></div>
         ${heartBtn(p)}
       </div>`).join("") : `<p class="empty">Пока никто не поставил сердечко. Будь первой(ым) ♡</p>`;
     $$("#toplist .toprow").forEach((r) => r.addEventListener("click", (e) => {
@@ -426,9 +480,9 @@
   }
 
   // ---- пост: вкладки «Описание» и «Галерея» ----
-  let postTab = "info", gal = [], galMine = new Set(), galState = "loading";
+  let postTab = "info", gal = [], galMine = new Set(), galState = "loading", varSel = null;
   function openPost(id) {
-    openId = id; postTab = "info"; gal = []; galMine = new Set(); galState = "loading";
+    openId = id; postTab = "info"; varSel = null; gal = []; galMine = new Set(); galState = "loading";
     renderPost(); $("#dlgPost").showModal(); loadGal(id);
   }
   async function loadGal(id) {
@@ -445,7 +499,7 @@
     if (galState === "error") return `<p class="empty" style="grid-column:1/-1">Не удалось загрузить галерею.</p>`;
     return gal.length ? gal.map((g, i) =>
       `<figure class="gcard"><img src="${esc(g.image_url)}" alt="${esc(g.caption || "")}" loading="lazy" data-zoom="${i}">
-        ${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}<div class="gfoot">${gHeartBtn(g)}</div></figure>`).join("")
+        ${g.caption ? `<figcaption class="fmt">${F.line(g.caption)}</figcaption>` : ""}<div class="gfoot">${gHeartBtn(g)}</div></figure>`).join("")
       : `<p class="empty" style="grid-column:1/-1">Галерея пока пуста. Станешь первой(ым)?</p>`;
   }
   const galCountText = () => (galState === "ready" ? "(" + gal.length + ")" : "");
@@ -457,18 +511,22 @@
   function renderPost() {
     const p = posts.find((x) => x.id === openId);
     if (!p) return;
+    const vs = flags.variants ? posts.filter((v) => v.variant_of === p.id) : [];
+    const cur = (varSel && vs.find((v) => v.id === varSel)) || p;
+    const vsw = vs.length ? `<div class="vswitch">${[p, ...vs].map((v) => `<button type="button" data-var="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.author_name || (v === p ? "Тоня" : "Вариант"))}</button>`).join("")}</div>` : "";
     $("#postBox").innerHTML =
-      `${typeBadges(p)}<h2>${esc(p.title)}</h2>
-       <div class="post-acts">${heartBtn(p)}${favBtn(p)}${civBtn(p)}</div>
+      `${typeBadges(cur)}<h2>${esc(p.title)}</h2>
+       <div class="post-acts">${heartBtn(p)}${favBtn(p)}${linkBtn(cur)}</div>
+       ${vsw}
        <div class="ptabs">
          <button type="button" data-ptab="info" class="${postTab === "info" ? "on" : ""}">Описание</button>
          <button type="button" data-ptab="gal" class="${postTab === "gal" ? "on" : ""}">Галерея <span id="galTabCount">${galCountText()}</span></button>
        </div>
        <div id="pInfo" ${postTab === "info" ? "" : "hidden"}>
-         ${p.description ? `<p class="post-desc">${esc(p.description)}</p>` : ""}
-         ${alt && p.alt_note ? `<div class="alt-note"><b>Только для своих</b><p>${esc(p.alt_note)}</p></div>` : ""}
-         <div class="shots">${p.images.map((im) =>
-           `<figure>${im.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" loading="lazy">${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ""}</figure>`).join("")}</div>
+         ${cur.description ? `<div class="post-desc fmt">${F.block(cur.description)}</div>` : ""}
+         ${alt && cur.alt_note ? `<div class="alt-note"><b>Только для своих</b><div class="fmt">${F.block(cur.alt_note)}</div></div>` : ""}
+         <div class="shots">${cur.images.map((im) =>
+           `<figure>${im.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" loading="lazy">${im.caption ? `<figcaption class="fmt">${F.line(im.caption)}</figcaption>` : ""}</figure>`).join("")}</div>
        </div>
        <div id="pGal" ${postTab === "gal" ? "" : "hidden"}>
          <details class="gal-up"><summary class="btn small">＋ Предложить своё изображение</summary>
@@ -491,6 +549,8 @@
 
   // вкладки поста, увеличение картинки, загрузка в галерею
   $("#postBox").addEventListener("click", (e) => {
+    const vb = e.target.closest("[data-var]");
+    if (vb) { varSel = vb.dataset.var; renderPost(); return; }
     const t = e.target.closest("[data-ptab]");
     if (t) {
       postTab = t.dataset.ptab;
@@ -502,7 +562,7 @@
     if (z) {
       const g = gal[+z.dataset.zoom];
       if (!g) return;
-      $("#zoomBox").innerHTML = `<img src="${esc(g.image_url)}" alt="${esc(g.caption || "")}">${g.caption ? `<p class="dim" style="text-align:center;margin:8px 0 0">${esc(g.caption)}</p>` : ""}`;
+      $("#zoomBox").innerHTML = `<img src="${esc(g.image_url)}" alt="${esc(g.caption || "")}">${g.caption ? `<p class="dim fmt" style="text-align:center;margin:8px 0 0">${F.line(g.caption)}</p>` : ""}`;
       $("#dlgZoom").showModal();
     }
   });
@@ -588,6 +648,7 @@
   async function load() {
     try { boardRows = await loadBoard(); renderBoard(); }
     catch (e) { $("#c-requested").innerHTML = `<p class="empty">Не удалось загрузить данные. Обнови страницу.</p>`; }
+    api.flags().then((f) => { flags = f; renderGallery(); }).catch(() => {});
     try {
       const [p, m] = await Promise.all([loadPosts(), api.myHearts().catch(() => [])]);
       posts = p; mine = new Set(m); renderGallery();
@@ -656,10 +717,10 @@
       if (!r) return msg(out, "err", "Заявка с таким кодом не найдена.");
       store.set("lora_last_code", e.target.code.value.trim().toUpperCase());
       msg(out, "ok",
-        `${esc(TYPES[r.lora_type] || "")} · <b>${esc(r.character_name)}</b>${r.source ? `<br><i>${esc(r.source)}</i>` : ""}<br>` +
+        `${esc(TYPES[r.lora_type] || "")} · <b>${esc(r.character_name)}</b>${r.source ? `<br><i class="fmt">${F.line(r.source)}</i>` : ""}<br>` +
         `Статус: <span class="pill ${esc(r.status)}">${esc(ST[r.status] || r.status)}</span><br>` +
         `Подана: ${fmt(r.created_at)} · обновлена: ${fmt(r.updated_at)}` +
-        (r.note ? `<br>⚠ ${esc(r.note)}` : ""));
+        (r.note ? `<br>⚠ <span class="fmt">${F.line(r.note)}</span>` : ""));
     } catch (err) { msg(out, "err", "Не удалось проверить статус. Попробуй позже."); }
   });
 
@@ -692,26 +753,28 @@
   const qaDT = (d) => new Date(d).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const mineGet = () => { try { return new Set(JSON.parse(store.get("lora_qa_mine") || "[]")); } catch (e) { return new Set(); } };
   const mineAdd = (n) => { const m = mineGet(); m.add(n); store.set("lora_qa_mine", JSON.stringify([...m].slice(-300))); };
-  const qaBody = (t) => esc(t).split("\n").map((line) => {
-    const l = line.replace(/&gt;&gt;(\d+)/g, '<a href="#" class="qref" data-ref="$1">&gt;&gt;$1</a>');
-    return /^&gt;(?!&gt;)/.test(line) ? `<span class="green">${l}</span>` : l;
-  }).join("\n");
-  let qaOpen = null, qaThreadId = null;
+  const qaBody = (t) => F.block(t, { refs: true });
+  let qaOpen = null, qaThreadId = null, qaMine = new Set();
+  const qaHeart = (p) => (flags.qa_rating
+    ? `<button class="heart-btn small qrate ${qaMine.has(p.id) ? "on" : ""}" data-qheart="${esc(p.id)}" type="button" title="Оценить"><span class="h">${qaMine.has(p.id) ? "♥" : "♡"}</span><span>${p.hearts || 0}</span></button>` : "");
 
   function qaPostHtml(p, mine, inList) {
+    const staff = p.is_admin ? (p.staff_role === "mod" ? "★ модератор" : "★ автор") : "";
     return `<article class="qpost ${p.is_admin ? "adm" : ""}" data-num="${p.num}">
       <div class="qhead">
+        ${flags.qa_pin && p.pinned ? `<span class="qpinned">📌 закреплено</span>` : ""}
         ${p.subject ? `<b class="qsub">${esc(p.subject)}</b>` : ""}
         ${p.audience === "alt" && !p.thread_id ? `<span class="badge alt">скрыто</span>` : ""}
         <span class="qname">${esc(p.name || "Anonymous")}</span>
-        ${p.is_admin ? `<span class="qstar">★ автор</span>` : `<span class="qid" title="Анонимный ID в этом вопросе">ID: ${esc(p.poster_id)}</span>`}
+        ${p.is_admin ? `<span class="qstar">${staff}</span>` : `<span class="qid" title="Анонимный ID в этом вопросе">ID: ${esc(p.poster_id)}</span>`}
         ${mine.has(p.num) ? `<span class="qyou">(ты)</span>` : ""}
         <span class="dim">${esc(qaDT(p.created_at))}</span>
         ${inList ? `<span class="dim">№${p.num}</span>` : `<a href="#" class="qnum" data-reply="${p.num}" title="Ответить на это сообщение">№${p.num}</a>`}
+        ${qaHeart(p)}
       </div>
       <div class="qmain">
         ${p.image_url ? `<img class="qimg" src="${esc(p.image_url)}" alt="" loading="lazy" data-qzoom>` : ""}
-        <div class="qbody ${inList ? "clamp" : ""}">${qaBody(p.body || "")}</div>
+        <div class="qbody fmt ${inList ? "clamp" : ""}">${qaBody(p.body || "")}</div>
       </div>
     </article>`;
   }
@@ -721,7 +784,7 @@
     try {
       const st = await api.qaStatus();
       let h = "";
-      if (st.banned) h += `<div class="msg err">Ты заблокирован(а) ${st.until === "forever" ? "навсегда" : "до " + esc(api.fmtWhen(st.until))}.${st.reason ? " Причина: " + esc(st.reason) : ""}</div>`;
+      if (st.banned) { location.href = "rick.html"; return; }
       (st.warnings || []).forEach((w) => { h += `<div class="msg err">⚠ Предупреждение от автора${w.post_num ? " (к сообщению №" + w.post_num + ")" : ""}: ${esc(w.text)}</div>`; });
       if ((st.warnings || []).length) h += `<div class="row" style="justify-content:flex-start;margin:0 0 10px"><button type="button" class="btn" id="qaAck">Понятно</button></div>`;
       box.innerHTML = h;
@@ -741,8 +804,10 @@
     try {
       let list = alt ? await api.altQaThreads(altPw).catch(() => null) : null;
       if (!list) list = await api.qaThreads();
+      qaMine = new Set(await api.qaMyHearts().catch(() => []));
+      if (flags.qa_pin) list = list.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
       const mine = mineGet();
-      box.innerHTML = list.length ? list.map((p) => `<div class="qthread">${qaPostHtml(p, mine, true)}
+      box.innerHTML = list.length ? list.map((p) => `<div class="qthread ${p.pinned && flags.qa_pin ? "pinned" : ""}">${qaPostHtml(p, mine, true)}
         <div class="qfoot"><span class="dim">ответов: ${p.reply_count || 0} · последнее: ${esc(qaDT(p.bumped_at))}</span>
           <button type="button" class="btn" data-thread="${esc(p.id)}">Открыть</button></div></div>`).join("")
         : `<div class="empty">Пока вопросов нет. Задай первый!</div>`;
@@ -755,6 +820,7 @@
       if (!t || !t.op) t = await api.qaThread(id);
       if (!t) { qaThreadId = null; toast("Этот вопрос больше не существует."); return loadQa(); }
       qaThreadId = id;
+      qaMine = new Set(await api.qaMyHearts().catch(() => []));
       const mine = mineGet();
       $("#qaListView").hidden = true;
       const v = $("#qaThreadView"); v.hidden = false;
@@ -780,6 +846,20 @@
     $("#dlgQa").showModal();
     (prefill ? f.body : (threadId ? f.body : f.subject)).focus();
   }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-qheart]");
+    if (!b) return;
+    e.stopPropagation();
+    b.disabled = true;
+    try {
+      const r = await api.toggleQaHeart(b.dataset.qheart, alt ? altPw : "");
+      r.hearted ? qaMine.add(b.dataset.qheart) : qaMine.delete(b.dataset.qheart);
+      b.classList.toggle("on", r.hearted);
+      b.querySelector(".h").textContent = r.hearted ? "♥" : "♡";
+      b.lastElementChild.textContent = r.hearts;
+    } catch (err) { toast("Не удалось поставить оценку. Попробуй позже."); }
+    finally { b.disabled = false; }
+  }, true);
   $("#qaNew").addEventListener("click", () => openQaForm(null, ""));
   document.addEventListener("skinchange", () => { if (!$("#qa").hidden) { qaThreadId = null; loadQa(); } });
 
@@ -818,9 +898,117 @@
       loadQa();
     } catch (err) {
       msg(out, "err", esc(err.message || "Не удалось отправить"));
-      if (err.banned) qaStatusNote();
+      if (err.banned) { location.href = "rick.html"; return; }
     } finally { btn.disabled = false; }
   });
+
+  // ---- Полезные ссылки ----
+  async function loadLinks() {
+    const box = $("#linksList");
+    try {
+      const list = await api.links();
+      box.innerHTML = list.length ? list.map((l) => {
+        const au = safeHttp(l.author_url), su = safeHttp(l.site_url);
+        return `<article class="linkcard">
+          ${l.image_url ? `<img src="${esc(l.image_url)}" alt="" loading="lazy">` : ""}
+          <div>
+            <h3>${esc(l.title)}</h3>
+            ${l.author_name ? `<p class="by">Автор: ${esc(l.author_name)}</p>` : ""}
+            ${l.body ? `<div class="fmt">${F.block(l.body)}</div>` : ""}
+            <div class="btns">
+              ${au ? `<a class="btn small ghost" href="${esc(au)}" target="_blank" rel="noopener noreferrer nofollow">Автор этого сайта ↗</a>` : ""}
+              ${su ? `<a class="btn small" href="${esc(su)}" target="_blank" rel="noopener noreferrer nofollow">Перейти на сайт ↗</a>` : ""}
+            </div>
+          </div></article>`;
+      }).join("") : `<div class="empty">Пока ничего нет.</div>`;
+    } catch (e) { box.innerHTML = `<div class="empty">Не удалось загрузить ссылки. Попробуй позже.</div>`; }
+  }
+
+  // ---- Статьи ----
+  let arts = [], artMine = new Set(), artTag = "", artFavOnly = false, artOpen = null, artTabIdx = 0, artLoaded = false;
+  const AFAV_KEY = "lora_art_favs";
+  let artFavs = new Set();
+  try { artFavs = new Set(JSON.parse(localStorage.getItem(AFAV_KEY) || "[]")); } catch (e) {}
+  const saveArtFavs = () => store.set(AFAV_KEY, JSON.stringify([...artFavs]));
+  const aHeart = (a) => `<button class="heart-btn ${artMine.has(a.id) ? "on" : ""}" data-aheart="${esc(a.id)}" type="button" title="Поставить сердечко"><span class="h">${artMine.has(a.id) ? "♥" : "♡"}</span><span>${a.hearts || 0}</span></button>`;
+  const aFavBtn = (a) => `<button class="fav-btn ${artFavs.has(a.id) ? "on" : ""}" data-afav="${esc(a.id)}" type="button" title="${artFavs.has(a.id) ? "Убрать из избранного" : "В избранное"}">${artFavs.has(a.id) ? "★" : "☆"}</button>`;
+
+  async function loadArticles() {
+    if (artOpen) return;
+    try {
+      const [list, m] = await Promise.all([api.articles(), api.myArticleHearts().catch(() => [])]);
+      arts = list; artMine = new Set(m); artLoaded = true; renderArticles();
+    } catch (e) { $("#artList").innerHTML = `<div class="empty">Не удалось загрузить статьи. Попробуй позже.</div>`; }
+  }
+  function renderArticles() {
+    const q = $("#aSearch").value.trim().toLowerCase();
+    const tags = [...new Set(arts.flatMap((a) => a.tags))].sort();
+    if (artTag && !tags.includes(artTag)) artTag = "";
+    $("#aTags").innerHTML = tags.length ? [["", "Все темы"], ...tags.map((t) => [t, t])].map(([k, v]) => `<button class="chip ${artTag === k ? "on" : ""}" data-atag="${esc(k)}">${esc(v)}</button>`).join("") : "";
+    const favCount = arts.filter((a) => artFavs.has(a.id)).length;
+    $("#aFav").textContent = (artFavOnly ? "★" : "☆") + " Избранное" + (favCount ? " (" + favCount + ")" : "");
+    $("#aFav").classList.toggle("on", artFavOnly);
+    const list = arts.filter((a) => (!artTag || a.tags.includes(artTag)) && (!q || a.title.toLowerCase().includes(q)) && (!artFavOnly || artFavs.has(a.id)));
+    $("#artList").innerHTML = list.length ? list.map((a) => `<article class="artcard" data-art="${esc(a.id)}">
+        <div class="cv" style="${a.cover_url ? `background-image:url('${esc(a.cover_url)}')` : ""}">${a.cover_url ? "" : "✝"}</div>
+        <div class="tx">
+          <h3>${esc(a.title)}</h3>
+          ${a.description ? `<p class="ds">${F.inline(a.description)}</p>` : ""}
+          <div class="ft">${a.tags.map((t) => `<span class="tg">${esc(t)}</span>`).join("")}<span style="flex:1"></span>${aHeart(a)}${aFavBtn(a)}</div>
+        </div></article>`).join("")
+      : `<div class="empty">${q ? "Ничего не нашлось по такому названию" : artFavOnly ? "В избранном пока пусто: нажми ☆ на статье" : artTag ? "В этой теме пока нет статей" : "Статей пока нет."}</div>`;
+  }
+  $("#aSearch").addEventListener("input", renderArticles);
+  $("#aFav").addEventListener("click", () => { artFavOnly = !artFavOnly; renderArticles(); });
+  $("#aTags").addEventListener("click", (e) => { const b = e.target.closest("[data-atag]"); if (b) { artTag = b.dataset.atag; renderArticles(); } });
+
+  function renderReader() {
+    const a = arts.find((x) => x.id === artOpen);
+    if (!a) { artOpen = null; $("#artListView").hidden = false; $("#artReader").hidden = true; return; }
+    const tabs = a.content.tabs;
+    if (artTabIdx >= tabs.length) artTabIdx = 0;
+    const t = tabs[artTabIdx];
+    $("#artListView").hidden = true;
+    const r = $("#artReader"); r.hidden = false;
+    r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">← ко всем статьям</button><span style="display:flex;gap:8px">${aHeart(a)}${aFavBtn(a)}</span></div>
+      <div class="artview qthread">
+        <h2>${esc(a.title)}</h2>
+        ${a.description ? `<p class="dim">${F.inline(a.description)}</p>` : ""}
+        ${a.tags.length ? `<p>${a.tags.map((x) => `<span class="tg badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
+        ${tabs.length > 1 ? `<div class="ptabs">${tabs.map((x, i) => `<button type="button" data-atab="${i}" class="${i === artTabIdx ? "on" : ""}">${esc(x.title || "Вкладка " + (i + 1))}</button>`).join("")}</div>` : ""}
+        ${t ? t.blocks.map((b) => `<div class="art-block">
+            ${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.caption || "")}" loading="lazy" data-azoom>` : ""}
+            ${b.caption ? `<div class="cap fmt">${F.line(b.caption)}</div>` : ""}
+            ${b.note ? `<div class="nt fmt">${F.block(b.note)}</div>` : ""}
+          </div>${b.divider ? `<div class="art-div"></div>` : ""}`).join("") || `<p class="empty">В этой вкладке пока пусто.</p>` : `<p class="empty">В статье пока нет содержимого.</p>`}
+      </div>`;
+    window.scrollTo({ top: 0 });
+  }
+  $("#articles").addEventListener("click", (e) => {
+    const t = e.target;
+    const card = t.closest("[data-art]");
+    if (card && !t.closest("[data-aheart], [data-afav]")) { artOpen = card.dataset.art; artTabIdx = 0; renderReader(); return; }
+    if (t.id === "artBack") { artOpen = null; $("#artReader").hidden = true; $("#artListView").hidden = false; renderArticles(); return; }
+    const tb = t.closest("[data-atab]");
+    if (tb) { artTabIdx = +tb.dataset.atab; renderReader(); return; }
+    const z = t.closest("[data-azoom]");
+    if (z) { $("#zoomBox").innerHTML = `<img src="${esc(z.getAttribute("src"))}" alt="">`; $("#dlgZoom").showModal(); }
+  });
+  document.addEventListener("click", async (e) => {
+    const h = e.target.closest("[data-aheart]"), f = e.target.closest("[data-afav]");
+    if (!h && !f) return;
+    e.stopPropagation();
+    if (f) {
+      const id = f.dataset.afav; artFavs.has(id) ? artFavs.delete(id) : artFavs.add(id); saveArtFavs();
+    } else {
+      const id = h.dataset.aheart, a = arts.find((x) => x.id === id);
+      h.disabled = true;
+      try { const r = await api.toggleArticleHeart(id); a.hearts = r.hearts; r.hearted ? artMine.add(id) : artMine.delete(id); }
+      catch (err) { toast("Не удалось поставить сердечко. Попробуй позже."); h.disabled = false; return; }
+    }
+    artOpen ? renderReader() : renderArticles();
+  }, true);
+  F.attachAll(document);
 })();
 </script>
 </body>

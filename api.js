@@ -13,7 +13,7 @@
   const live = !!(SB_URL && SB_KEY && window.supabase);
   const sb = live ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 
-  const DEMO_KEY = "lora_demo_db_v8";
+  const DEMO_KEY = "lora_demo_db_v9";
   const TYPES = ["character", "style", "concept", "other"];
   const AUD = ["all", "alt"];
   const norm = (c) => String(c || "").trim().toUpperCase();
@@ -108,16 +108,47 @@
         { id: "p1", title: "Linnea", lora_type: "character", audience: "all", description: "Персонаж из Genshin Impact.\nТриггер: linneagenshin, вес 0.8–1.0.", alt_note: "Для своих: рекомендую Euler a, 28 шагов, CFG 5.", civitai_url: "https://civitai.com/", created_at: t(120) },
         { id: "p2", title: "Odette", lora_type: "character", audience: "all", description: "Хорошо работает в портретах и в полный рост.", alt_note: "", civitai_url: "https://civitai.com/", created_at: t(60) },
         { id: "p3", title: "Мягкий свет и тени", lora_type: "concept", audience: "all", description: "Концепт: объёмный свет и глубина кадра.", alt_note: "", civitai_url: "", created_at: t(30) },
+        { id: "p5", kind: "mix", title: "Dark Lace Mix", lora_type: "style", audience: "all", description: "Микс стилей: **готика** и кружево.\nТриггер: `darklace`, вес 0.7.", alt_note: "", civitai_url: "https://t.me/", created_at: t(15), author_name: "Тоня", author_role: "admin", created_by: "demo-admin" },
+        { id: "p6", kind: "lora", variant_of: "p1", title: "Linnea", lora_type: "character", audience: "all", description: "Мой вариант: другая сила эффекта и другие промпты.\n> совет: пробуй вес 0.6", alt_note: "", civitai_url: "https://civitai.com/", created_at: t(100), author_name: "Буба", author_role: "mod", author_tag: "Создано Бубой", created_by: "demo-mod" },
+        { id: "p7", kind: "lora", title: "Rosalind", lora_type: "character", audience: "all", description: "Первый пост от модератора.", alt_note: "", civitai_url: "https://civitai.com/", created_at: t(8), author_name: "Буба", author_role: "mod", author_tag: "Создано Бубой", created_by: "demo-mod" },
         { id: "p4", title: "Бета: ранний чекпойнт Mitya", lora_type: "character", audience: "alt", description: "Закрытый пост: ранний тест, до публичного релиза.", alt_note: "", civitai_url: "", created_at: t(10) }
       ],
       post_images: [
         im("i1", "p1", "Linnea · портрет", "#46506b", "#1c2236", "Портрет", "all", 0),
         im("i2", "p1", "только для своих", "#1d4fcf", "#0b1f55", "Промпт и настройки (видно только своим)", "alt", 1),
         im("i3", "p2", "Odette", "#6b4650", "#2a1620", "В полный рост", "all", 0),
-        im("i4", "p4", "Mitya · бета", "#2f6fe0", "#0a1a40", "Ранний тест", "alt", 0)
+        im("i4", "p4", "Mitya · бета", "#2f6fe0", "#0a1a40", "Ранний тест", "alt", 0),
+        im("i5", "p5", "Dark Lace Mix", "#3a3a44", "#101018", "Пример микса", "all", 0),
+        im("i6", "p6", "Linnea · вариант Бубы", "#2f6e6b", "#10252a", "Другой стиль", "all", 0),
+        im("i7", "p7", "Rosalind", "#6b4670", "#25162a", "Портрет", "all", 0)
       ],
-      hearts: { p1: fake(12), p2: fake(5), p3: fake(8), p4: fake(3) },
+      hearts: { p1: fake(12), p2: fake(5), p3: fake(8), p4: fake(3), p5: fake(4), p7: fake(1) },
       settings: { alt_password: "secret1", request_limit: 3, qa_premod: false },
+      flags: { variants: true, creator_tag: true, qa_rating: true, qa_pin: true },
+      staff: [
+        { user_id: "demo-admin", role: "admin", name: "Тоня", email: "", tag: null },
+        { user_id: "demo-mod", role: "mod", name: "Буба", email: "buba@example.com", tag: "Создано Бубой" }
+      ],
+      qaHeartsBy: {},
+      links: [
+        { id: "l1", title: "Гайд по обучению LoRA", body: "Подробный разбор настроек: **rank**, `alpha`, learning rate.\n> читать с начала, потом возвращаться к настройкам", author_name: "Оригинальный автор", author_url: "https://example.com/author", site_url: "https://example.com/guide", image_url: null, position: 0, created_at: t(60) },
+        { id: "l2", title: "Словарь терминов", body: "Короткие пояснения: чекпойнт, VAE, сэмплер.", author_name: "", author_url: "", site_url: "https://example.com/dict", image_url: null, position: 1, created_at: t(40) }
+      ],
+      articles: (() => {
+        const blk = (img, cap, note, div) => ({ image: placeholder(img, "#46506b", "#1c2236"), caption: cap, note, divider: !!div });
+        return [
+          { id: "a1", title: "Как я обучаю LoRA на Kaggle", description: "Пошаговый разбор: подготовка датасета, настройки и типичные ошибки.", cover: placeholder("статья 1", "#6b4650", "#2a1620"), tags: ["обучение", "kaggle"], status: "published", created_at: t(90), published_at: t(90), hearts: 6,
+            content: { tabs: [
+              { title: "Датасет", blocks: [blk("датасет 1", "Пример хорошего кадра", "Лицо в фокусе, **чистый** фон", true), blk("датасет 2", "Плохой пример", "", false)] },
+              { title: "Настройки", blocks: [blk("настройки", "Основные параметры", "`rank 16`, `alpha 8`", true)] }
+            ] } },
+          { id: "a2", title: "Подбор тегов для стилей", description: "Как описывать стиль так, чтобы он не «перебивал» персонажей.", cover: placeholder("статья 2", "#2f6e6b", "#10252a"), tags: ["теги"], status: "published", created_at: t(30), published_at: t(30), hearts: 2,
+            content: { tabs: [ { title: "Основа", blocks: [blk("теги", "Список тегов", "Короткие и конкретные", false)] } ] } },
+          { id: "a3", title: "Черновик: про миксы", description: "Пока не опубликовано.", cover: "", tags: ["миксы"], status: "draft", created_at: t(5), published_at: null, hearts: 0,
+            content: { tabs: [ { title: "Вводная", blocks: [] } ] } }
+        ];
+      })(),
+      artHeartsBy: {},
       gallery: [
         { id: "g1", post_id: "p1", image_url: placeholder("Linnea · фан-арт 1", "#46506b", "#1c2236"), caption: "Первый тест от подписчицы", uploader: "", status: "approved", created_at: t(40) },
         { id: "g2", post_id: "p1", image_url: placeholder("Linnea · фан-арт 2", "#6b4650", "#2a1620"), caption: "С другим костюмом", uploader: "", status: "approved", created_at: t(30) },
@@ -129,7 +160,7 @@
       qa: (() => {
         const mkq = (num, thread, name, subject, body, img, voter, h, admin) => ({
           id: "q" + num, num, thread_id: thread, name, subject, body, image_url: img, voter_id: voter, ip_hash: "",
-          poster_id: demoPid(voter, thread || ("q" + num)), is_admin: !!admin, status: "approved", audience: "all",
+          poster_id: demoPid(voter, thread || ("q" + num)), is_admin: !!admin, staff_role: admin ? "admin" : null, pinned: false, hearts: 0, status: "approved", audience: "all",
           bumped_at: t(h), created_at: t(h)
         });
         return [
@@ -139,10 +170,11 @@
           mkq(4, null, "", "Какой вес ставить для стилей?", "Стили сильно «перебивают» персонажей. С какого веса начинать?", null, "seed-d", 8),
           mkq(5, "q4", "CatatonicPsychosis", null, "Для стилей обычно хватает 0.5–0.7.", null, "admin", 5, true),
           { ...mkq(6, null, "", "Секретный вопрос (бета)", "Этот вопрос видят только свои.", null, "seed-e", 3), audience: "alt" },
-          { ...mkq(7, "q6", "", null, "И ответ тоже только для своих.", null, "seed-f", 2), audience: "alt" }
+          { ...mkq(7, "q6", "", null, "И ответ тоже только для своих.", null, "seed-f", 2), audience: "alt" },
+          { ...mkq(8, null, "Тоня", "Правила вкладки: прочитай перед вопросом", "Будь вежлив(а). Один вопрос на тему.\n> спам и оскорбления удаляются\nПишите **по делу** и прикладывайте скриншоты.", null, "admin", 200, true), pinned: true, hearts: 3 }
         ];
       })(),
-      qaNum: 7,
+      qaNum: 8,
       qaBans: [],
       qaWarn: []
     };
@@ -184,10 +216,22 @@
   }
   const galUrl = (path) => sb.storage.from("gallery").getPublicUrl(path).data.publicUrl;
   const mapGal = (g) => ({ ...g, image_url: g.image_url || galUrl(g.image_path), hearts: g.hearts || 0 });
+  const artUrl = (path) => (!path ? "" : /^(data:|https?:)/.test(path) ? path : sb.storage.from("articles").getPublicUrl(path).data.publicUrl);
+  function resolveArt(a) {
+    const c = a.content && Array.isArray(a.content.tabs) ? a.content : { tabs: [] };
+    return { ...a, tags: a.tags || [], hearts: a.hearts || 0,
+      cover_url: artUrl(a.cover_path || a.cover || ""),
+      content: { tabs: c.tabs.map((t) => ({ title: t.title || "", blocks: (t.blocks || []).map((b) => ({ ...b, image_url: artUrl(b.image) })) })) } };
+  }
+  const demoMe = () => {
+    const d = demoDb();
+    const role = lsGet("lora_demo_role") === "mod" ? "mod" : "admin";
+    return (d.staff || []).find((x) => x.role === role) || { user_id: "demo-admin", role: "admin", name: "Тоня", tag: null };
+  };
   const qaUrl = (path) => sb.storage.from("qa").getPublicUrl(path).data.publicUrl;
   const mapQa = (p) => ({ ...p, image_url: p.image_path ? qaUrl(p.image_path) : null });
   const qaPublic = (p) => ({ id: p.id, num: p.num, thread_id: p.thread_id, name: p.name, subject: p.subject, body: p.body, image_url: p.image_url || null,
-    poster_id: p.poster_id, is_admin: p.is_admin, created_at: p.created_at, bumped_at: p.bumped_at, audience: p.audience === "alt" ? "alt" : "all" });
+    poster_id: p.poster_id, is_admin: p.is_admin, staff_role: p.staff_role || null, pinned: !!p.pinned, hearts: p.hearts || 0, created_at: p.created_at, bumped_at: p.bumped_at, audience: p.audience === "alt" ? "alt" : "all" });
   const newest = (a, b) => new Date(b.created_at) - new Date(a.created_at);
 
   // загрузка файла: Supabase Storage (длинное случайное имя) или data-URL в демо-режиме
@@ -211,6 +255,8 @@
     images.forEach((im) => { (by[im.post_id] = by[im.post_id] || []).push(im); });
     return posts.map((p) => ({
       ...p,
+      kind: p.kind || "lora",
+      variant_of: p.variant_of || null,
       audience: aud(p.audience),
       hearts: p.hearts || 0,
       images: (by[p.id] || []).map((i) => ({ ...i, audience: aud(i.audience) })).sort((a, b) => a.position - b.position)
@@ -245,9 +291,10 @@
     async posts() {
       if (!live) {
         const d = demoDb();
-        const posts = d.posts.filter((p) => aud(p.audience) === "all").map((p) => ({
+        const posts = d.posts.filter((p) => aud(p.audience) === "all" && (!p.variant_of || aud((d.posts.find((m) => m.id === p.variant_of) || {}).audience) === "all")).map((p) => ({
           id: p.id, title: p.title, lora_type: p.lora_type, description: p.description,
-          civitai_url: p.civitai_url, created_at: p.created_at, hearts: (d.hearts[p.id] || []).length
+          civitai_url: p.civitai_url, created_at: p.created_at, hearts: (d.hearts[p.id] || []).length,
+          kind: p.kind || "lora", variant_of: p.variant_of || null, author_name: p.author_name || null, author_role: p.author_role || null, author_tag: p.author_tag || null
         }));
         const imgs = d.post_images.filter((i) => aud(i.audience) === "all");
         return assemble(posts, imgs).sort(byCreated);
@@ -473,6 +520,77 @@
       if (r.error) throw r.error;
       return o.data ? { op: mapQa(o.data), replies: (r.data || []).map(mapQa) } : null;
     },
+
+    // ---------- переключатели функций ----------
+    async flags() {
+      const def = { variants: true, creator_tag: true, qa_rating: true, qa_pin: true };
+      if (!live) return { ...def, ...(demoDb().flags || {}) };
+      const { data, error } = await sb.rpc("site_flags");
+      if (error) return def;
+      return { ...def, ...data };
+    },
+
+    // ---------- Полезные ссылки ----------
+    async links() {
+      if (!live) return demoDb().links.slice().sort((a, b) => (a.position - b.position) || byCreated(a, b)).map((l) => ({ ...l }));
+      const { data, error } = await sb.from("links").select("*").order("position", { ascending: true }).order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data || []).map((l) => ({ ...l, image_url: l.image_path ? artUrl(l.image_path) : null }));
+    },
+
+    // ---------- Статьи ----------
+    async articles() {
+      if (!live) return demoDb().articles.filter((a) => a.status === "published").map((a) => resolveArt({ ...a, hearts: (demoDb().artHeartsBy[a.id] || []).length + (a.hearts || 0) })).sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+      const { data, error } = await sb.from("articles_public").select("*").order("published_at", { ascending: false });
+      if (error) throw error;
+      return (data || []).map(resolveArt);
+    },
+    async myArticleHearts() {
+      const v = voterId();
+      if (!live) return Object.keys(demoDb().artHeartsBy).filter((id) => demoDb().artHeartsBy[id].includes(v));
+      const { data, error } = await sb.rpc("my_article_hearts", { p_voter: v });
+      if (error) throw error;
+      return data || [];
+    },
+    async toggleArticleHeart(id) {
+      const v = voterId();
+      if (!live) {
+        const d = demoDb(); const arr = (d.artHeartsBy[id] = d.artHeartsBy[id] || []);
+        const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v);
+        demoSave(d);
+        const a = d.articles.find((x) => x.id === id);
+        return { hearted: i < 0, hearts: arr.length + ((a && a.hearts) || 0) };
+      }
+      const { data, error } = await sb.rpc("toggle_article_heart", { p_article: id, p_voter: v });
+      if (error) throw error;
+      const r = Array.isArray(data) ? data[0] : data;
+      return { hearted: !!r.hearted, hearts: r.hearts };
+    },
+
+    // ---------- Вопрос-ответ: сердечки ----------
+    async qaMyHearts() {
+      const v = voterId();
+      if (!live) return Object.keys(demoDb().qaHeartsBy).filter((id) => demoDb().qaHeartsBy[id].includes(v));
+      const { data, error } = await sb.rpc("my_qa_hearts", { p_voter: v });
+      if (error) throw error;
+      return data || [];
+    },
+    async toggleQaHeart(id, password) {
+      const v = voterId();
+      if (!live) {
+        const d = demoDb(); const p = d.qa.find((x) => x.id === id);
+        if (!p) throw new Error("not_found");
+        if (p.audience === "alt" && password !== (d.settings && d.settings.alt_password)) throw new Error("not_allowed");
+        const arr = (d.qaHeartsBy[id] = d.qaHeartsBy[id] || []);
+        const i = arr.indexOf(v); if (i >= 0) { arr.splice(i, 1); p.hearts = Math.max(0, (p.hearts || 0) - 1); } else { arr.push(v); p.hearts = (p.hearts || 0) + 1; }
+        demoSave(d);
+        return { hearted: i < 0, hearts: p.hearts };
+      }
+      const { data, error } = await sb.rpc("toggle_qa_heart", { p_post: id, p_voter: v, p_password: password || null });
+      if (error) throw error;
+      const r = Array.isArray(data) ? data[0] : data;
+      return { hearted: !!r.hearted, hearts: r.hearts };
+    },
     // закрытая версия: все вопросы, включая секретные. Неверный пароль -> null
     async altQaThreads(password) {
       if (!live) {
@@ -569,6 +687,7 @@
 
     // ---------- админка ----------
     admin: {
+      articleUrl: artUrl,
       async session() {
         if (!live) return true;
         const { data } = await sb.auth.getSession();
@@ -641,12 +760,17 @@
         // post: {title, lora_type, description, civitai_url, audience, alt_note}; items: [{file, caption, audience}]
         const row = {
           title: post.title, lora_type: post.lora_type, audience: aud(post.audience),
-          description: post.description || null, alt_note: post.alt_note || null, civitai_url: post.civitai_url || null
+          description: post.description || null, alt_note: post.alt_note || null, civitai_url: post.civitai_url || null,
+          kind: post.kind === "mix" ? "mix" : "lora"
         };
+        if (post.variant_of) row.variant_of = post.variant_of;
         if (!live) {
           const d = demoDb();
           const id = uuid();
-          d.posts.push({ id, created_at: new Date().toISOString(), ...row });
+          const me = demoMe();
+          if (me.role === "mod" && row.kind === "mix") throw new Error("Миксы может создавать только админ.");
+          if (row.variant_of && d.posts.some((x) => x.variant_of === row.variant_of && x.created_by === me.user_id)) throw new Error("У тебя уже есть вариант этого поста.");
+          d.posts.push({ id, created_at: new Date().toISOString(), ...row, created_by: me.user_id, author_name: me.name, author_role: me.role, author_tag: me.role === "mod" ? (me.tag || "Создано: " + me.name) : null });
           for (let i = 0; i < items.length; i++) {
             d.post_images.push({ id: uuid(), post_id: id, image_url: await fileToDataUrl(items[i].file), caption: items[i].caption || null, position: i, audience: aud(items[i].audience) });
           }
@@ -672,7 +796,9 @@
       async postUpdate(id, patch) {
         if (!live) {
           const d = demoDb();
-          Object.assign(d.posts.find((p) => p.id === id), patch);
+          const tp = d.posts.find((p) => p.id === id), me = demoMe();
+          if (me.role === "mod" && tp.created_by !== me.user_id) throw new Error("Можно менять только свои посты.");
+          Object.assign(tp, patch);
           return demoSave(d);
         }
         const { error } = await sb.from("posts").update(patch).eq("id", id);
@@ -680,8 +806,10 @@
       },
       async postDelete(post) {
         if (!live) {
-          const d = demoDb();
-          d.posts = d.posts.filter((p) => p.id !== post.id);
+          const d = demoDb(), me = demoMe();
+          const tp = d.posts.find((p) => p.id === post.id);
+          if (me.role === "mod" && tp && tp.created_by !== me.user_id) throw new Error("Можно удалять только свои посты.");
+          d.posts = d.posts.filter((p) => p.id !== post.id && p.variant_of !== post.id);
           d.post_images = d.post_images.filter((i) => i.post_id !== post.id);
           delete d.hearts[post.id];
           return demoSave(d);
@@ -782,6 +910,113 @@
         if (error) { try { await sb.storage.from("gallery").remove([path]); } catch (e) {} throw error; }
       },
 
+      // ---------- роли ----------
+      async me() {
+        if (!live) { const m = demoMe(); return { id: m.user_id, role: m.role, name: m.name, tag: m.tag || null }; }
+        const { data, error } = await sb.rpc("staff_me");
+        if (error) throw error;
+        return data;   // null = не персонал
+      },
+      async staffList() {
+        if (!live) return (demoDb().staff || []).map((x) => ({ ...x }));
+        const { data, error } = await sb.rpc("staff_list");
+        if (error) throw error;
+        return data || [];
+      },
+      async staffAdd(email, name, tag) {
+        if (!live) {
+          const d = demoDb();
+          d.staff = (d.staff || []).filter((x) => x.role === "admin" || x.email !== String(email).toLowerCase());
+          d.staff.push({ user_id: "demo-" + uuid().slice(0, 8), role: "mod", name, email: String(email).toLowerCase(), tag: tag || null });
+          return demoSave(d);
+        }
+        const { error } = await sb.rpc("staff_add", { p_email: email, p_name: name, p_tag: tag || null });
+        if (error) {
+          if (/user_not_found/.test(error.message)) throw new Error("Пользователь с такой почтой не найден: сначала создай его в Supabase (Authentication → Users).");
+          throw error;
+        }
+      },
+      async staffRemove(id) {
+        if (!live) { const d = demoDb(); d.staff = d.staff.filter((x) => x.user_id !== id || x.role === "admin"); return demoSave(d); }
+        const { error } = await sb.rpc("staff_remove", { p_user: id });
+        if (error) throw error;
+      },
+      async flagSet(key, on) {
+        if (!live) { const d = demoDb(); d.flags = { ...(d.flags || {}), [key]: !!on }; return demoSave(d); }
+        const { error } = await sb.rpc("flag_set", { p_key: key, p_on: !!on });
+        if (error) throw error;
+      },
+      async qaPin(id, on) {
+        if (!live) { const d = demoDb(); d.qa.find((x) => x.id === id).pinned = !!on; return demoSave(d); }
+        const { error } = await sb.from("qa_posts").update({ pinned: !!on }).eq("id", id);
+        if (error) throw error;
+      },
+
+      // ---------- Полезные ссылки ----------
+      async linkSave(l) {
+        const row = { title: l.title, body: l.body || null, author_name: l.author_name || null, author_url: l.author_url || null, site_url: l.site_url || null, position: l.position || 0 };
+        if (!live) {
+          const d = demoDb();
+          if (l.id) Object.assign(d.links.find((x) => x.id === l.id), row);
+          else d.links.push({ id: uuid(), image_url: null, created_at: new Date().toISOString(), ...row });
+          return demoSave(d);
+        }
+        const q = l.id ? sb.from("links").update(row).eq("id", l.id) : sb.from("links").insert(row);
+        const { error } = await q;
+        if (error) throw error;
+      },
+      async linkDelete(id) {
+        if (!live) { const d = demoDb(); d.links = d.links.filter((x) => x.id !== id); return demoSave(d); }
+        const { error } = await sb.from("links").delete().eq("id", id);
+        if (error) throw error;
+      },
+
+      // ---------- Статьи (черновики и опубликованные; всё хранится одним JSON) ----------
+      async articleList() {
+        if (!live) return demoDb().articles.map(resolveArt).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const { data, error } = await sb.from("articles").select("*").order("created_at", { ascending: false });
+        if (error) throw error;
+        return (data || []).map(resolveArt);
+      },
+      // загрузить картинку статьи; возвращает путь (в демо-режиме: сама картинка)
+      async articleImage(file) {
+        if (!live) return fileToDataUrl(await prepareImage(file, 1400, 0.85));
+        const blob = await prepareImage(file, 1800, 0.88);
+        const path = uuid() + ".jpg";
+        const up = await sb.storage.from("articles").upload(path, blob, { contentType: "image/jpeg" });
+        if (up.error) throw up.error;
+        return path;
+      },
+      // a: {id?, title, description, cover (путь), tags[], content{tabs}, status}
+      async articleSave(a) {
+        const row = { title: a.title, description: a.description || null, tags: a.tags || [], content: a.content || { tabs: [] }, status: a.status === "published" ? "published" : "draft" };
+        if (!live) {
+          const d = demoDb();
+          const cur = a.id ? d.articles.find((x) => x.id === a.id) : null;
+          const now = new Date().toISOString();
+          const rec = { ...(cur || { id: uuid(), created_at: now, hearts: 0 }), ...row, cover: a.cover || "",
+            published_at: row.status === "published" ? ((cur && cur.published_at) || now) : (cur ? cur.published_at : null) };
+          if (cur) Object.assign(cur, rec); else d.articles.push(rec);
+          demoSave(d);
+          return rec.id;
+        }
+        row.cover_path = a.cover || null;
+        if (row.status === "published") row.published_at = a.published_at || new Date().toISOString();
+        if (a.id) {
+          const { error } = await sb.from("articles").update(row).eq("id", a.id);
+          if (error) throw error;
+          return a.id;
+        }
+        const { data, error } = await sb.from("articles").insert(row).select("id").single();
+        if (error) throw error;
+        return data.id;
+      },
+      async articleDelete(a) {
+        if (!live) { const d = demoDb(); d.articles = d.articles.filter((x) => x.id !== a.id); return demoSave(d); }
+        const { error } = await sb.from("articles").delete().eq("id", a.id);
+        if (error) throw error;
+      },
+
       // ---------- Вопрос-ответ: модерация ----------
       async qaList() {
         if (!live) return demoDb().qa.slice().sort((a, b) => b.num - a.num);
@@ -832,7 +1067,7 @@
           const d = demoDb();
           const num = (d.qaNum = (d.qaNum || 0) + 1);
           const now = new Date().toISOString();
-          d.qa.push({ id: uuid(), num, thread_id: threadId, audience: (d.qa.find((x) => x.id === threadId) || {}).audience === "alt" ? "alt" : "all", name: C.AUTHOR || "Автор", subject: null, body,
+          d.qa.push({ id: uuid(), num, thread_id: threadId, staff_role: demoMe().role, hearts: 0, pinned: false, audience: (d.qa.find((x) => x.id === threadId) || {}).audience === "alt" ? "alt" : "all", name: demoMe().name, subject: null, body,
             image_url: file ? await fileToDataUrl(await prepareImage(file, 1000, 0.85)) : null,
             voter_id: "admin", ip_hash: "", poster_id: "admin", is_admin: true, status: "approved", bumped_at: now, created_at: now });
           d.qa.find((x) => x.id === threadId).bumped_at = now;
@@ -846,7 +1081,8 @@
           if (up.error) throw up.error;
         }
         const par = await sb.from("qa_posts").select("audience").eq("id", threadId).maybeSingle();
-        const { error } = await sb.from("qa_posts").insert({ thread_id: threadId, name: C.AUTHOR || "Автор", body, image_path: path,
+        const meRes = await sb.rpc("staff_me");
+        const { error } = await sb.from("qa_posts").insert({ thread_id: threadId, name: (meRes.data && meRes.data.name) || C.AUTHOR || "Автор", body, image_path: path,
           voter_id: "admin", is_admin: true, status: "approved", audience: par.data && par.data.audience === "alt" ? "alt" : "all" });
         if (error) { if (path) { try { await sb.storage.from("qa").remove([path]); } catch (e) {} } throw error; }
       },
@@ -929,6 +1165,98 @@
       }
     }
   };
+
+
+  // ---------- Форматирование текста (безопасное: сначала экранируем, потом размечаем) ----------
+  // **жирный**  *курсив*  __подчёркнутый__  ~~зачёркнутый~~  `моно`  ```блок кода```  > цитата  ||спойлер||  [текст](https://ссылка)
+  const Fmt = (function () {
+    const E = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    function inline(t, opts) {
+      const stash = [];
+      t = t.replace(/`([^`\n]+)`/g, (m, c) => { stash.push("<code>" + c + "</code>"); return "\u0001" + (stash.length - 1) + "\u0001"; });
+      t = t.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, u) => { stash.push('<a href="' + u + '" target="_blank" rel="noopener noreferrer nofollow">' + a + "</a>"); return "\u0001" + (stash.length - 1) + "\u0001"; });
+      if (opts && opts.refs) t = t.replace(/&gt;&gt;(\d+)/g, '<a href="#" class="qref" data-ref="$1">&gt;&gt;$1</a>');
+      t = t.replace(/\|\|(.+?)\|\|/g, '<span class="sp" title="нажми, чтобы показать">$1</span>');
+      t = t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+      t = t.replace(/__(.+?)__/g, "<u>$1</u>");
+      t = t.replace(/~~(.+?)~~/g, "<s>$1</s>");
+      t = t.replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?![*\w])/g, "$1<i>$2</i>");
+      return t.replace(/\u0001(\d+)\u0001/g, (m, i) => stash[+i]);
+    }
+    // для длинных текстов: абзацы, цитаты, блоки кода
+    function block(text, opts) {
+      const lines = E(text).replace(/\r/g, "").split("\n");
+      const out = [];
+      let i = 0;
+      while (i < lines.length) {
+        const ln = lines[i];
+        if (/^```/.test(ln)) {
+          const buf = []; i++;
+          while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+          i++;
+          out.push("<pre><code>" + buf.join("\n") + "</code></pre>");
+        } else if (/^&gt;(?!&gt;)/.test(ln)) {
+          const buf = [];
+          while (i < lines.length && /^&gt;(?!&gt;)/.test(lines[i])) buf.push(inline(lines[i++].replace(/^&gt;\s?/, ""), opts));
+          out.push('<blockquote class="fq">' + buf.join("<br>") + "</blockquote>");
+        } else {
+          const buf = [];
+          while (i < lines.length && !/^```/.test(lines[i]) && !/^&gt;(?!&gt;)/.test(lines[i])) buf.push(inline(lines[i++], opts));
+          out.push("<div>" + buf.join("<br>") + "</div>");
+        }
+      }
+      return out.join("");
+    }
+    // для коротких подписей и заметок (одна строка, без цитат)
+    const line = (text) => inline(E(text), null).replace(/\n/g, "<br>");
+
+    // панель кнопок над полем ввода
+    function wrap(ta, open, close) {
+      const s = ta.selectionStart, e = ta.selectionEnd, v = ta.value, sel = v.slice(s, e);
+      ta.value = v.slice(0, s) + open + sel + close + v.slice(e);
+      ta.focus(); ta.setSelectionRange(s + open.length, s + open.length + sel.length);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    function quote(ta) {
+      const s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
+      const a = v.lastIndexOf("\n", s - 1) + 1;
+      let b = v.indexOf("\n", e); if (b < 0) b = v.length;
+      const mid = v.slice(a, b).split("\n").map((l) => "> " + l).join("\n");
+      ta.value = v.slice(0, a) + mid + v.slice(b);
+      ta.focus(); ta.setSelectionRange(a, a + mid.length);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    const BTN = [
+      ["Ж", "жирный", (t) => wrap(t, "**", "**"), "b"],
+      ["К", "курсив", (t) => wrap(t, "*", "*"), "i"],
+      ["П", "подчёркнутый", (t) => wrap(t, "__", "__"), "u"],
+      ["З", "зачёркнутый", (t) => wrap(t, "~~", "~~"), "s"],
+      ["M", "моно", (t) => wrap(t, "`", "`"), "m"],
+      ["❝", "цитата", quote, "q"],
+      ["{ }", "блок кода", (t) => wrap(t, "```\n", "\n```"), "c"],
+      ["▮", "спойлер", (t) => wrap(t, "||", "||"), "sp"],
+      ["🔗", "ссылка", (t) => wrap(t, "[", "](https://)"), "l"]
+    ];
+    function attach(ta) {
+      if (!ta || ta.dataset.fmtOn) return;
+      ta.dataset.fmtOn = "1";
+      const bar = document.createElement("div");
+      bar.className = "fmt-bar";
+      BTN.forEach(([label, title, fn, cls]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "fmt-btn f-" + cls; b.title = title; b.textContent = label;
+        b.addEventListener("mousedown", (e) => e.preventDefault());
+        b.addEventListener("click", () => fn(ta));
+        bar.appendChild(b);
+      });
+      ta.parentNode.insertBefore(bar, ta);
+    }
+    function attachAll(root) { (root || document).querySelectorAll("textarea[data-fmt]").forEach(attach); }
+    // спойлеры раскрываются по нажатию
+    document.addEventListener("click", (e) => { const sp = e.target.closest && e.target.closest(".sp"); if (sp) sp.classList.toggle("show"); });
+    return { block, line, inline: (t) => inline(E(t), null), attach, attachAll };
+  })();
+  window.LoraFmt = Fmt;
 
   window.LoraApi = api;
 })();
