@@ -543,3 +543,9 @@ html[data-design="v2"] .lace { margin: 16px 0 6px; }
   html[data-design="v2"] .views { background: var(--pane); border: 1px solid var(--pane-line); padding: 14px 12px 24px; }
   html[data-design="v2"] .sidepane { padding-top: 34px; }
 }
+
+/* «Классика 2.0» с русскими подписями: шрифт вкладок как в старой версии */
+html[data-design="v2"][data-labels="ru"] .tabs button {
+  font-family: var(--serif); font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+  font-size: clamp(1.05rem, 1.35vw, 1.4rem); padding: 9px 12px;
+}
