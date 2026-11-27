@@ -263,12 +263,17 @@
     }));
   }
 
+  // в публичной таблице нет отменённых, отклонённых и архивных заявок
+  const visibleReq = (r) => r.status !== "cancelled" && r.status !== "rejected" && !r.archived;
+  const normTxt = (t) => String(t || "").toLowerCase().replace(/[\s\-_.,:;!?()\[\]{}'"`~@#$%^&*+=\/\\|<>«»]+/g, "");
+  const urlKey = (u) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[\/#?]+$/, "");
+
   const api = {
     live, TYPES, voterId,
 
     // ---------- публичная часть ----------
     async board() {
-      if (!live) return demoDb().requests.filter((r) => r.status !== "cancelled" && aud(r.audience) === "all").map(boardRow).sort(byUpdated);
+      if (!live) return demoDb().requests.filter((r) => visibleReq(r) && aud(r.audience) === "all").map(boardRow).sort(byUpdated);
       const { data, error } = await sb.from("board").select("*").order("updated_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -278,7 +283,7 @@
       if (!live) {
         const d = demoDb();
         if (!password || password !== (d.settings && d.settings.alt_password)) return null;
-        return d.requests.filter((r) => r.status !== "cancelled").map(boardRow).sort(byUpdated);
+        return d.requests.filter(visibleReq).map(boardRow).sort(byUpdated);
       }
       const { data, error } = await sb.rpc("alt_board", { p_password: password });
       if (error) {
@@ -424,6 +429,42 @@
         throw error;
       }
       return !!data;
+    },
+
+    // похожие заявки и готовые посты: [{kind:'request'|'post', id, title, status, why:'exact'|'similar'|'same_link'}]
+    async dupes(type, name, source, altPassword) {
+      if (!live) {
+        const d = demoDb(), n = normTxt(name);
+        const okAlt = !!altPassword && altPassword === (d.settings && d.settings.alt_password);
+        const urls = [...new Set((String(source || "").match(/https?:\/\/[^\s,;]+/g) || []).map(urlKey))].filter((u) => u.length > 6);
+        const why = (t, allowUrl, src) => {
+          const m = normTxt(t);
+          if (n.length >= 3 && m === n) return "exact";
+          if (n.length >= 5 && m.length >= 5 && (m.includes(n) || n.includes(m))) return "similar";
+          if (allowUrl && urls.some((u) => String(src || "").toLowerCase().includes(u))) return "same_link";
+          return null;
+        };
+        if (n.length < 3 && String(source || "").length < 8) return [];
+        const out = [];
+        d.requests.filter((r) => r.status !== "cancelled" && r.status !== "rejected" && (aud(r.audience) === "all" || okAlt)).forEach((r) => {
+          const w = why(r.character_name, true, r.source); if (w) out.push({ kind: "request", id: r.id, title: r.character_name, status: r.status, type: r.lora_type, why: w, rank: 0 });
+        });
+        d.posts.filter((p) => !p.variant_of && (aud(p.audience) === "all" || okAlt)).forEach((p) => {
+          const w = why(p.title, false); if (w) out.push({ kind: "post", id: p.id, title: p.title, status: null, type: p.lora_type, why: w, rank: 1 });
+        });
+        return out.sort((a, b) => (a.rank - b.rank) || (a.why < b.why ? -1 : 1)).slice(0, 6);
+      }
+      const { data, error } = await sb.rpc("request_dupes", { p_type: type, p_name: name, p_source: source || "", p_password: altPassword || null });
+      if (error) return [];
+      return data || [];
+    },
+    // баннер: { on, image_url, link, alt } или null
+    async banner() {
+      let b = null;
+      if (!live) b = demoDb().banner || null;
+      else { const { data, error } = await sb.rpc("site_banner"); if (!error) b = data; }
+      if (!b || !b.on || !b.image) return null;
+      return { on: true, image_url: artUrl(b.image), link: b.link || "", alt: b.alt || "", image: b.image };
     },
 
     // altPassword: если передан, заявка отправляется как секретная (видна только закрытой версии); неверный пароль -> null
@@ -939,6 +980,17 @@
       async staffRemove(id) {
         if (!live) { const d = demoDb(); d.staff = d.staff.filter((x) => x.user_id !== id || x.role === "admin"); return demoSave(d); }
         const { error } = await sb.rpc("staff_remove", { p_user: id });
+        if (error) throw error;
+      },
+      async bannerGet() {
+        if (!live) return demoDb().banner || { on: false, image: "", link: "", alt: "" };
+        const { data } = await sb.rpc("site_banner");
+        return data || { on: false, image: "", link: "", alt: "" };
+      },
+      async bannerSet(b) {
+        const v = { on: !!b.on, image: b.image || "", link: b.link || "", alt: b.alt || "" };
+        if (!live) { const d = demoDb(); d.banner = v; return demoSave(d); }
+        const { error } = await sb.rpc("banner_set", { p_banner: v });
         if (error) throw error;
       },
       async flagSet(key, on) {

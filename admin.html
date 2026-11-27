@@ -75,11 +75,18 @@
       <div class="panel">
         <div class="toolbar">
           <h3 style="margin:0">Заявки</h3>
+          <span>
+          <select id="reqView">
+            <option value="active">Активные</option><option value="archive">Архив (скрыты с сайта)</option><option value="all">Все</option>
+          </select>
           <select id="filter">
             <option value="">все статусы</option><option value="requested">Заявлено</option><option value="in_progress">В процессе</option>
-            <option value="done">Готово</option><option value="cancelled">Отменено</option>
+            <option value="done">Готово</option><option value="cancelled">Отменено</option><option value="rejected">Отклонено</option>
           </select>
+          </span>
         </div>
+        <p class="dim" style="margin:0 0 8px">Отменённые, отклонённые и отправленные в архив заявки пропадают с сайта, но остаются здесь. В любой момент их можно вернуть.
+          <button class="btn small" type="button" id="archDone">В архив: все «Готово»</button></p>
         <div id="list"></div>
       </div>
     </section>
@@ -163,6 +170,17 @@
         <div id="flagBox"></div>
       </div>
       <!-- @admin -->
+      <div class="panel">
+        <h3>Баннер</h3>
+        <p class="dim" style="margin:0 0 6px">Кликабельная картинка на сайте (в «Классике 2.0» под вкладками, в «Классике» под меню). Подойдёт горизонтальная картинка, например 468×120.</p>
+        <label class="check"><input type="checkbox" id="bnOn" style="width:auto;margin-right:8px"> Показывать баннер</label>
+        <div id="bnPrev"></div>
+        <label>Картинка</label><input type="file" id="bnFile" accept="image/*">
+        <label>Ссылка при нажатии (https://…)</label><input id="bnLink" maxlength="500" placeholder="https://…">
+        <label>Подпись для скринридеров (необязательно)</label><input id="bnAlt" maxlength="150">
+        <div id="bnMsg"></div>
+        <div class="row" style="justify-content:flex-start"><button class="btn red" type="button" id="bnSave">Сохранить баннер</button> <button class="btn danger" type="button" id="bnDel">Убрать картинку</button></div>
+      </div>
       <div class="panel">
         <h3>Модераторы</h3>
         <p class="dim" style="margin:0 0 6px">Модератор входит на <b>mod.html</b> и не видит админку. Он может создавать свои LoRA-посты (и варианты твоих), проверять галерею и Вопрос-ответ. Сначала создай ему учётную запись в Supabase: Authentication → Users → Add user (отметь Auto Confirm), потом впиши её почту сюда.</p>

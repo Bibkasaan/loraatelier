@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoRA Atelier — таблица заявок</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';}catch(e){}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';document.documentElement.dataset.design=localStorage.getItem('lora_design')||'v2';if(localStorage.getItem('lora_side')==='0')document.documentElement.dataset.side='off';}catch(e){document.documentElement.dataset.design='v2';}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
@@ -12,10 +12,23 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+<div class="bg2" aria-hidden="true"></div>
 <div class="wrap">
 
-  <button class="themebtn" id="themeBtn" type="button" title="Сменить тему" aria-label="Сменить тему">☾</button>
+  <div class="themewrap">
+    <button class="themebtn" id="themeBtn" type="button" title="Оформление" aria-label="Оформление" aria-haspopup="true" aria-expanded="false">☾</button>
+    <div class="themepop" id="themePop" hidden>
+      <div class="tp-h">Оформление</div>
+      <button type="button" class="tp-opt" data-design="v1">Классика</button>
+      <button type="button" class="tp-opt" data-design="v2">Классика 2.0</button>
+      <div class="tp-h">Тема</div>
+      <button type="button" class="tp-opt" data-mode="dark">☾ Тёмная</button>
+      <button type="button" class="tp-opt" data-mode="light">☀ Светлая</button>
+    </div>
+  </div>
 
+  <div class="layout" id="layout">
+  <aside class="sidepane" id="sidepane">
   <header class="hero">
     <div class="logobox" id="logoBox">
       <svg class="heart" viewBox="0 0 200 100" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
@@ -46,15 +59,27 @@
 
   <div class="lace"></div>
 
-  <nav class="tabs">
-    <button class="on" data-tab="board">Таблица</button>
-    <button data-tab="gallery">Готовые LoRA</button>
-    <button data-tab="mixes">Миксы/Меши</button>
-    <button data-tab="top">Топ ♥</button>
-    <button data-tab="articles">Статьи</button>
-    <button data-tab="qa">Вопрос-ответ</button>
-    <button data-tab="links">Полезные ссылки</button>
+  <nav class="tabs" id="tabsNav">
+    <button class="on" data-tab="board"><span class="l1">Таблица</span><span class="l2">Requests</span></button>
+    <button data-tab="gallery"><span class="l1">Готовые LoRA</span><span class="l2">Ready LoRA</span></button>
+    <button data-tab="mixes"><span class="l1">Миксы/Меши</span><span class="l2">Style mixes</span></button>
+    <button data-tab="top"><span class="l1">Топ ♥</span><span class="l2">LoRA rating ♡</span></button>
+    <button data-tab="articles"><span class="l1">Статьи</span><span class="l2">Articles</span></button>
+    <button data-tab="qa"><span class="l1">Вопрос-ответ</span><span class="l2">Q-A</span></button>
+    <button data-tab="links"><span class="l1">Полезные ссылки</span><span class="l2">Useful links</span></button>
   </nav>
+  <div class="sitebanner" id="bannerSlot" hidden></div>
+  </aside>
+
+  <div class="splitter" id="splitter"><button type="button" id="sideToggle" title="Скрыть правую панель" aria-label="Скрыть или показать правую панель" aria-expanded="true"><span>›</span></button></div>
+
+  <div class="mainpane" id="mainpane">
+  <div class="actions actions2">
+    <button class="btn red" data-open="dlgSubmit">Отправить заявку</button>
+    <button class="btn" data-open="dlgCheck">Проверить статус заявки</button>
+    <button class="btn" data-open="dlgCancel">Отменить предыдущую заявку</button>
+  </div>
+  <div class="views" id="views">
 
   <!-- Таблица заявок -->
   <section id="board">
@@ -135,6 +160,9 @@
     <span class="gothic">CatatonicPsychosis</span><br>
     заявки принимаются без регистрации · сохрани код заявки, он нужен для проверки и отмены
   </footer>
+  </div>
+  </div>
+  </div>
 </div>
 <div id="toast"></div>
 
@@ -153,6 +181,7 @@
     <input name="character" required maxlength="100" id="iName">
     <label id="lSrc">Источник</label>
     <textarea name="source" maxlength="500" id="iSrc" rows="3" data-fmt></textarea>
+    <div id="dupBox" hidden></div>
     <label>Твой ник в Telegram (необязательно)</label>
     <input name="requester" maxlength="80" placeholder="@nick — видно только автору">
     <div id="secretBox"></div>
@@ -261,7 +290,7 @@
   const $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => (/^https:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "");
-  const ST = { requested: "Заявлено", in_progress: "В процессе", done: "Готово", cancelled: "Отменено" };
+  const ST = { requested: "Заявлено", in_progress: "В процессе", done: "Готово", cancelled: "Отменено", rejected: "Отклонено" };
   const TYPES = { character: "Персонаж", style: "Стиль", concept: "Концепт", other: "Другое" };
   const FORM = {
     character: { name: "Имя персонажа *", ph: "например: Linnea", src: "Источник (игра, аниме и т.п.)", sph: "например: Genshin Impact" },
@@ -343,10 +372,51 @@
     document.dispatchEvent(new Event("skinchange"));
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  $("#themeBtn").addEventListener("click", () => {
-    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    store.set("lora_theme", t); applyTheme(t);
+  // меню оформления: «Классика» / «Классика 2.0» и тёмная / светлая тема
+  const root = document.documentElement;
+  root.dataset.labels = C.TAB_LABELS_V2 === "ru" ? "ru" : "en";
+  function syncPop() {
+    $$("#themePop [data-design]").forEach((b) => b.classList.toggle("on", b.dataset.design === root.dataset.design));
+    $$("#themePop [data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === (root.dataset.theme === "light" ? "light" : "dark")));
+  }
+  function setPop(open) { $("#themePop").hidden = !open; $("#themeBtn").setAttribute("aria-expanded", open ? "true" : "false"); if (open) syncPop(); }
+  function applyDesign(d) {
+    root.dataset.design = d === "v1" ? "v1" : "v2";
+    store.set("lora_design", root.dataset.design);
+    syncPop();
+  }
+  if (!["v1", "v2"].includes(root.dataset.design)) root.dataset.design = C.DEFAULT_DESIGN === "v1" ? "v1" : "v2";
+  if (!store.get("lora_design") && C.DEFAULT_DESIGN === "v1") root.dataset.design = "v1";
+  $("#themeBtn").addEventListener("click", (e) => { e.stopPropagation(); setPop($("#themePop").hidden); });
+  $("#themePop").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const b = e.target.closest(".tp-opt"); if (!b) return;
+    if (b.dataset.design) applyDesign(b.dataset.design);
+    if (b.dataset.mode) { store.set("lora_theme", b.dataset.mode); applyTheme(b.dataset.mode); syncPop(); }
   });
+  document.addEventListener("click", () => setPop(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setPop(false); });
+
+  // правая панель можно скрыть стрелкой (только в «Классике 2.0» на широком экране)
+  function applySide(off) {
+    if (off) root.dataset.side = "off"; else delete root.dataset.side;
+    const b = $("#sideToggle");
+    b.setAttribute("aria-expanded", off ? "false" : "true");
+    b.title = off ? "Показать правую панель" : "Скрыть правую панель";
+    store.set("lora_side", off ? "0" : "1");
+  }
+  applySide(root.dataset.side === "off");
+  $("#sideToggle").addEventListener("click", () => applySide(root.dataset.side !== "off"));
+
+  // баннер
+  api.banner().then((b) => {
+    const slot = $("#bannerSlot");
+    if (!b) return;
+    const link = safeHttp(b.link);
+    const img = `<img src="${esc(b.image_url)}" alt="${esc(b.alt || "")}" loading="lazy">`;
+    slot.innerHTML = link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer sponsored">${img}</a>` : `<span>${img}</span>`;
+    slot.hidden = false;
+  }).catch(() => {});
 
   // клик по логотипу
   const dlgAlt = $("#dlgAlt");
@@ -359,8 +429,8 @@
   logoBox.addEventListener("click", openAlt);
 
   let toastTimer;
-  function toast(text) {
-    $("#toast").innerHTML = `<div class="msg err">${esc(text)}</div>`;
+  function toast(text, ok) {
+    $("#toast").innerHTML = `<div class="msg ${ok ? "ok" : "err"}">${esc(text)}</div>`;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => ($("#toast").innerHTML = ""), 3500);
   }
 
@@ -377,13 +447,54 @@
   });
 
   // ---- вкладки ----
-  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => {
-    $$("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
-    ["board", "gallery", "mixes", "top", "articles", "qa", "links"].forEach((id) => ($("#" + id).hidden = b.dataset.tab !== id));
-    if (b.dataset.tab === "qa") loadQa();
-    if (b.dataset.tab === "articles") loadArticles();
-    if (b.dataset.tab === "links") loadLinks();
-  }));
+  const TABS = ["board", "gallery", "mixes", "top", "articles", "qa", "links"];
+  function toTop() { window.scrollTo({ top: 0 }); const v = $("#views"); if (v) v.scrollTop = 0; }
+  function showTab(name, keepHash) {
+    $$("[data-tab]").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
+    TABS.forEach((id) => ($("#" + id).hidden = name !== id));
+    if (!keepHash) setHash("");
+    if (name === "qa") loadQa();
+    if (name === "articles") loadArticles();
+    if (name === "links") loadLinks();
+  }
+  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => { showTab(b.dataset.tab); const v = $("#views"); if (v) v.scrollTop = 0; }));
+
+  // ---- ссылки на конкретные записи: #lora=ID, #mix=ID, #article=ID, #qa=ID ----
+  const baseUrl = () => location.href.split("#")[0];
+  const linkTo = (kind, id) => baseUrl() + "#" + kind + "=" + encodeURIComponent(id);
+  function setHash(hh) { try { history.replaceState(null, "", baseUrl() + (hh ? "#" + hh : "")); } catch (e) {} }
+  async function copyLink(kind, id) {
+    const url = linkTo(kind, id);
+    try { await navigator.clipboard.writeText(url); toast("Ссылка скопирована", true); return; } catch (e) {}
+    try {
+      const ta = document.createElement("textarea"); ta.value = url; ta.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove();
+      if (ok) { toast("Ссылка скопирована", true); return; }
+    } catch (e) {}
+    window.prompt("Скопируй ссылку:", url);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-copylink]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const [k, ...rest] = b.dataset.copylink.split(":"); copyLink(k, rest.join(":"));
+  });
+  const parseHash = () => { const m = location.hash.match(/^#(lora|mix|article|qa)=([\w%-]+)$/); return m ? { kind: m[1], id: decodeURIComponent(m[2]) } : null; };
+  async function applyHash() {
+    const h = parseHash(); if (!h) return;
+    if (h.kind === "lora" || h.kind === "mix") {
+      showTab(h.kind === "mix" ? "mixes" : "gallery", true);
+      const p = posts.find((x) => x.id === h.id);
+      if (p) openPost(p.variant_of || p.id); else toast("Этот пост не найден: возможно, он удалён или закрыт.");
+    } else if (h.kind === "article") {
+      showTab("articles", true); artOpen = null;
+      await loadArticles();
+      if (arts.find((x) => x.id === h.id)) { artOpen = h.id; artTabIdx = 0; renderReader(); } else toast("Эта статья не найдена: возможно, она удалена или ещё не опубликована.");
+    } else if (h.kind === "qa") {
+      qaThreadId = h.id; showTab("qa", true);
+    }
+  }
+  window.addEventListener("hashchange", applyHash);
+  $("#dlgPost").addEventListener("close", () => { if (/^#(lora|mix)=/.test(location.hash)) setHash(""); });
 
   // ---- таблица ----
   let boardRows = [], boardType = "";
@@ -483,6 +594,7 @@
   let postTab = "info", gal = [], galMine = new Set(), galState = "loading", varSel = null;
   function openPost(id) {
     openId = id; postTab = "info"; varSel = null; gal = []; galMine = new Set(); galState = "loading";
+    { const mp = posts.find((x) => x.id === id); if (mp) setHash(((mp.kind || "lora") === "mix" ? "mix" : "lora") + "=" + id); }
     renderPost(); $("#dlgPost").showModal(); loadGal(id);
   }
   async function loadGal(id) {
@@ -516,7 +628,7 @@
     const vsw = vs.length ? `<div class="vswitch">${[p, ...vs].map((v) => `<button type="button" data-var="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.author_name || (v === p ? "Тоня" : "Вариант"))}</button>`).join("")}</div>` : "";
     $("#postBox").innerHTML =
       `${typeBadges(cur)}<h2>${esc(p.title)}</h2>
-       <div class="post-acts">${heartBtn(p)}${favBtn(p)}${linkBtn(cur)}</div>
+       <div class="post-acts">${heartBtn(p)}${favBtn(p)}${linkBtn(cur)}<button class="linkbtn" type="button" data-copylink="${(p.kind || "lora") === "mix" ? "mix" : "lora"}:${esc(p.id)}" title="Скопировать ссылку на этот пост">🔗 Ссылка</button></div>
        ${vsw}
        <div class="ptabs">
          <button type="button" data-ptab="info" class="${postTab === "info" ? "on" : ""}">Описание</button>
@@ -655,7 +767,7 @@
     } catch (e) { $("#grid").innerHTML = `<p class="empty" style="grid-column:1/-1">Не удалось загрузить посты.</p>`; }
   }
   renderChips();
-  load();
+  load().then(applyHash);
 
   const msg = (el, cls, html) => { el.innerHTML = `<div class="msg ${cls}">${html}</div>`; };
 
@@ -692,18 +804,55 @@
   $("#sType").addEventListener("change", applyType);
   applyType();
 
+  // ---- проверка дублей ----
+  let dupList = [], dupAck = false, dupTimer = 0, dupSeq = 0;
+  const strongDupe = (l) => l.some((d) => d.why === "exact" || d.why === "same_link");
+  function renderDupes() {
+    const box = $("#dupBox");
+    if (!dupList.length) { box.hidden = true; box.innerHTML = ""; return; }
+    const WHY = { exact: "то же название", similar: "похожее название", same_link: "та же ссылка" };
+    box.hidden = false;
+    box.innerHTML = `<b>Похоже, это уже есть:</b><ul>${dupList.map((d) => d.kind === "post"
+      ? `<li>«${esc(d.title)}» — ${WHY[d.why]}, уже готов пост. <button type="button" class="lnk" data-dupopen="${esc(d.id)}">Открыть</button></li>`
+      : `<li>«${esc(d.title)}» — ${WHY[d.why]}, заявка${d.status ? " (" + esc((ST[d.status] || d.status).toLowerCase()) + ")" : ""}.</li>`).join("")}</ul>`
+      + (strongDupe(dupList) ? `<label class="check"><input type="checkbox" id="dupAck" ${dupAck ? "checked" : ""}> Всё равно отправить: моя заявка другая (например, другой персонаж с тем же именем)</label>` : "");
+  }
+  async function checkDupes() {
+    const f = $("#fSubmit"), my = ++dupSeq;
+    const name = f.character.value.trim(), src = f.source.value.trim();
+    if (name.length < 3 && src.length < 8) { dupList = []; renderDupes(); return dupList; }
+    const list = await api.dupes(f.type.value, name, src, alt ? altPw : "");
+    if (my !== dupSeq) return dupList;
+    dupList = list; if (!strongDupe(list)) dupAck = false;
+    renderDupes(); return list;
+  }
+  const queueDupes = () => { clearTimeout(dupTimer); dupTimer = setTimeout(checkDupes, 450); };
+  ["#iName", "#iSrc", "#sType"].forEach((s) => $(s).addEventListener(s === "#sType" ? "change" : "input", queueDupes));
+  $("#dupBox").addEventListener("change", (e) => { if (e.target.id === "dupAck") dupAck = e.target.checked; });
+  $("#dupBox").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dupopen]"); if (!b) return;
+    const id = b.dataset.dupopen, p = posts.find((x) => x.id === id);
+    $("#dlgSubmit").close();
+    showTab(p && p.kind === "mix" ? "mixes" : "gallery"); openPost(id);
+  });
+
   $("#fSubmit").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target, out = $("#submitMsg"), btn = f.querySelector("button.red");
     if (f.website.value) return; // ловушка для ботов
     btn.disabled = true;
     try {
+      if (!dupAck) {
+        clearTimeout(dupTimer);
+        const l = await checkDupes();
+        if (strongDupe(l)) { msg(out, "err", "Такая заявка или готовый пост уже есть (см. выше). Если твоя заявка другая, отметь «Всё равно отправить»."); return; }
+      }
       const secret = !!(alt && f.elements.secret && f.elements.secret.checked);
       const code = await api.submit(f.type.value, f.character.value.trim(), f.source.value.trim(), f.requester.value.trim(), secret ? altPw : "");
       if (!code) { msg(out, "err", "Не узнаю тебя. Войди заново, нажав на логотип."); return; }
       store.set("lora_last_code", code);
       msg(out, "ok", `Заявка принята! Сохрани код:<span class="code">${esc(code)}</span>Он нужен, чтобы проверить статус или отменить заявку.${secret ? `<br>🔒 Реквест секретный: его увидят только пользователи ${WHO}.` : ""}`);
-      f.reset(); applyType(); load(); updateQuota();
+      f.reset(); applyType(); dupList = []; dupAck = false; renderDupes(); load(); updateQuota();
     } catch (err) {
       msg(out, "err", esc(err.message || "Не удалось отправить заявку"));
     } finally { btn.disabled = false; }
@@ -818,18 +967,18 @@
     try {
       let t = alt ? await api.altQaThread(altPw, id).catch(() => null) : null;
       if (!t || !t.op) t = await api.qaThread(id);
-      if (!t) { qaThreadId = null; toast("Этот вопрос больше не существует."); return loadQa(); }
-      qaThreadId = id;
+      if (!t) { qaThreadId = null; setHash(""); toast("Этот вопрос больше не существует."); return loadQa(); }
+      qaThreadId = id; setHash("qa=" + id);
       qaMine = new Set(await api.qaMyHearts().catch(() => []));
       const mine = mineGet();
       $("#qaListView").hidden = true;
       const v = $("#qaThreadView"); v.hidden = false;
       v.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px">
           <button type="button" class="btn" id="qaBack">← ко всем вопросам</button>
-          <button type="button" class="btn red" data-reply="">Ответить</button></div>
+          <span style="display:flex;gap:8px"><button type="button" class="linkbtn" data-copylink="qa:${esc(id)}" title="Скопировать ссылку на это обсуждение">🔗 Ссылка</button><button type="button" class="btn red" data-reply="">Ответить</button></span></div>
         <div class="qthread">${qaPostHtml(t.op, mine, false)}</div>
         <div class="qreplies">${t.replies.map((r) => qaPostHtml(r, mine, false)).join("") || `<div class="empty">Ответов пока нет.</div>`}</div>`;
-      window.scrollTo({ top: 0 });
+      toTop();
     } catch (err) { toast("Не удалось открыть вопрос."); }
   }
 
@@ -867,7 +1016,7 @@
     const t = e.target;
     const th = t.closest("[data-thread]");
     if (th) { openQaThread(th.dataset.thread); return; }
-    if (t.id === "qaBack") { qaThreadId = null; loadQa(); return; }
+    if (t.id === "qaBack") { qaThreadId = null; setHash(""); loadQa(); return; }
     const rp = t.closest("[data-reply]");
     if (rp) { e.preventDefault(); openQaForm(qaThreadId, rp.dataset.reply ? ">>" + rp.dataset.reply + "\n" : ""); return; }
     const ref = t.closest(".qref");
@@ -969,8 +1118,8 @@
     if (artTabIdx >= tabs.length) artTabIdx = 0;
     const t = tabs[artTabIdx];
     $("#artListView").hidden = true;
-    const r = $("#artReader"); r.hidden = false;
-    r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">← ко всем статьям</button><span style="display:flex;gap:8px">${aHeart(a)}${aFavBtn(a)}</span></div>
+    const r = $("#artReader"); r.hidden = false; setHash("article=" + a.id);
+    r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">← ко всем статьям</button><span style="display:flex;gap:8px"><button class="linkbtn" type="button" data-copylink="article:${esc(a.id)}" title="Скопировать ссылку на эту статью">🔗 Ссылка</button>${aHeart(a)}${aFavBtn(a)}</span></div>
       <div class="artview qthread">
         <h2>${esc(a.title)}</h2>
         ${a.description ? `<p class="dim">${F.inline(a.description)}</p>` : ""}
@@ -982,13 +1131,13 @@
             ${b.note ? `<div class="nt fmt">${F.block(b.note)}</div>` : ""}
           </div>${b.divider ? `<div class="art-div"></div>` : ""}`).join("") || `<p class="empty">В этой вкладке пока пусто.</p>` : `<p class="empty">В статье пока нет содержимого.</p>`}
       </div>`;
-    window.scrollTo({ top: 0 });
+    toTop();
   }
   $("#articles").addEventListener("click", (e) => {
     const t = e.target;
     const card = t.closest("[data-art]");
     if (card && !t.closest("[data-aheart], [data-afav]")) { artOpen = card.dataset.art; artTabIdx = 0; renderReader(); return; }
-    if (t.id === "artBack") { artOpen = null; $("#artReader").hidden = true; $("#artListView").hidden = false; renderArticles(); return; }
+    if (t.id === "artBack") { artOpen = null; setHash(""); $("#artReader").hidden = true; $("#artListView").hidden = false; renderArticles(); return; }
     const tb = t.closest("[data-atab]");
     if (tb) { artTabIdx = +tb.dataset.atab; renderReader(); return; }
     const z = t.closest("[data-azoom]");

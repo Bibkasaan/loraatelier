@@ -56,7 +56,7 @@
   let rows = [], posts = [], gallery = [], qa = [], bans = [], flagsState = {};
   async function refresh() {
     try {
-      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadLimit(); await loadStaff(); await loadArticlesAdmin(); await loadLinksAdmin(); }
+      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadLimit(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
       flagsState = await api.flags(); drawFlags();
       posts = await A.posts(); drawPosts();
       gallery = await A.galleryList(); drawGallery();
@@ -68,25 +68,35 @@
   const typeOpts = (cur) => Object.entries(TYPES).map(([k, v]) => opt(k, cur, v)).join("");
 
   // ---------------- ЗАЯВКИ ----------------
+  const normT = (t) => String(t || "").toLowerCase().replace(/[\s\-_.,:;!?()\[\]{}'"`~@#$%^&*+=\/\\|<>«»]+/g, "");
+  const isHidden = (r) => !!r.archived || r.status === "cancelled" || r.status === "rejected";
   function drawList() {
-    const f = $("#filter").value;
-    const list = rows.filter((r) => !f || r.status === f);
+    const f = $("#filter").value, v = $("#reqView").value;
+    const list = rows.filter((r) => (!f || r.status === f) && (v === "all" || (v === "archive" ? isHidden(r) : !isHidden(r))));
+    const cnt = {}; rows.filter((r) => !isHidden(r)).forEach((r) => { const k = normT(r.character_name); if (k.length >= 3) cnt[k] = (cnt[k] || 0) + 1; });
     $("#list").innerHTML = list.length ? list.map((r) => `
       <div class="req" data-id="${esc(r.id)}">
-        <div class="who"><b>${esc(r.character_name)}</b>
+        <div class="who"><b>${esc(r.character_name)}</b>${!isHidden(r) && cnt[normT(r.character_name)] > 1 ? ` <span class="badge" style="color:var(--red)">возможный дубль</span>` : ""}${r.archived ? ` <span class="badge">в архиве</span>` : ""}
           <small>${esc(TYPES[r.lora_type] || "")}${r.source ? " · " + esc(r.source) : ""}</small>
           <small>${esc(r.code)} · ${fmt(r.created_at)}${r.requester ? " · " + esc(r.requester) : ""}${r.audience === "alt" ? " · 🔒 секретная" : ""}</small></div>
         <div><select class="st">
           ${opt("requested", r.status, "Заявлено")}${opt("in_progress", r.status, "В процессе")}
-          ${opt("done", r.status, "Готово")}${opt("cancelled", r.status, "Отменено")}</select>
+          ${opt("done", r.status, "Готово")}${opt("cancelled", r.status, "Отменено")}${opt("rejected", r.status, "Отклонено")}</select>
           <select class="ty" style="margin-top:6px">${typeOpts(r.lora_type)}</select>
           <select class="rau" style="margin-top:6px">${audOpts(r.audience)}</select></div>
-        <div><input class="nt" placeholder="заметка / причина задержки" value="${esc(r.note || "")}"></div>
-        <div class="btns"><button class="btn small save">Сохранить</button><button class="btn small danger del">Удалить</button></div>
-      </div>`).join("") : `<p class="empty">заявок нет</p>`;
+        <div><input class="nt" placeholder="заметка / причина (видна по коду заявки)" value="${esc(r.note || "")}"></div>
+        <div class="btns"><button class="btn small save">Сохранить</button>
+          ${isHidden(r) ? `<button class="btn small restore">Вернуть</button>` : `<button class="btn small arch">В архив</button>`}
+          <button class="btn small danger del">Удалить</button></div>
+      </div>`).join("") : `<p class="empty">${v === "archive" ? "архив пуст" : "заявок нет"}</p>`;
   }
-  on("#filter", "change", drawList);
-
+  on("#reqView", "change", drawList);
+  on("#archDone", "click", async () => {
+    const ids = rows.filter((r) => r.status === "done" && !r.archived).map((r) => r.id);
+    if (!ids.length) return say($("#globalMsg"), "ok", "Готовых заявок для архива нет.");
+    if (!confirm("Убрать с сайта " + ids.length + " готовых заявок (они уйдут в архив, не удалятся)?")) return;
+    try { for (const id of ids) await A.update(id, { archived: true }); refresh(); } catch (err) { say($("#globalMsg"), "err", errText(err)); }
+  });
   on("#list", "click", async (e) => {
     const row = e.target.closest(".req"); if (!row) return;
     const id = row.dataset.id;
@@ -95,6 +105,11 @@
         await A.update(id, { status: row.querySelector(".st").value, lora_type: row.querySelector(".ty").value, audience: row.querySelector(".rau").value, note: row.querySelector(".nt").value.trim() || null });
         e.target.textContent = "Готово ✓"; setTimeout(() => (e.target.textContent = "Сохранить"), 1200);
         rows = await A.list();
+      } else if (e.target.classList.contains("arch")) {
+        await A.update(id, { archived: true }); refresh();
+      } else if (e.target.classList.contains("restore")) {
+        const r = rows.find((x) => x.id === id);
+        await A.update(id, r && (r.status === "cancelled" || r.status === "rejected") ? { archived: false, status: "requested" } : { archived: false }); refresh();
       } else if (e.target.classList.contains("del")) {
         if (!confirm("Удалить заявку насовсем?")) return;
         await A.remove(id); refresh();
@@ -687,6 +702,33 @@
     art.dirty = true; drawArtEditor();
   });
   window.addEventListener("beforeunload", (e) => { if (art && art.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---------------- БАННЕР ----------------
+  let bn = { on: false, image: "", link: "", alt: "" };
+  async function loadBanner() {
+    if (!$("#bnOn")) return;
+    bn = await A.bannerGet();
+    $("#bnOn").checked = !!bn.on; $("#bnLink").value = bn.link || ""; $("#bnAlt").value = bn.alt || "";
+    drawBnPrev();
+  }
+  function drawBnPrev() { $("#bnPrev").innerHTML = bn.image ? `<img src="${esc(A.articleUrl(bn.image))}" alt="" style="max-width:360px;max-height:140px;display:block;margin:8px 0;border:1px solid var(--line)">` : `<p class="dim">Картинка не загружена.</p>`; }
+  on("#bnFile", "change", async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    if (file.size > MAX) return say($("#bnMsg"), "err", "Файл больше 5 МБ: сожми картинку.");
+    try { bn.image = await A.articleImage(file); drawBnPrev(); say($("#bnMsg"), "ok", "Загружено. Нажми «Сохранить баннер»."); }
+    catch (err) { say($("#bnMsg"), "err", errText(err)); }
+  });
+  on("#bnSave", "click", async () => {
+    const link = httpUrl($("#bnLink").value);
+    if (link === null) return say($("#bnMsg"), "err", "Ссылка должна начинаться с http:// или https://");
+    if ($("#bnOn").checked && !bn.image) return say($("#bnMsg"), "err", "Сначала загрузи картинку.");
+    try { await A.bannerSet({ on: $("#bnOn").checked, image: bn.image, link, alt: $("#bnAlt").value.trim() }); say($("#bnMsg"), "ok", "Баннер сохранён."); }
+    catch (err) { say($("#bnMsg"), "err", errText(err)); }
+  });
+  on("#bnDel", "click", async () => {
+    bn.image = ""; $("#bnOn").checked = false; drawBnPrev();
+    try { await A.bannerSet({ on: false, image: "", link: $("#bnLink").value.trim(), alt: $("#bnAlt").value.trim() }); say($("#bnMsg"), "ok", "Картинка убрана."); } catch (err) { say($("#bnMsg"), "err", errText(err)); }
+  });
 
   F.attachAll(document);
 
