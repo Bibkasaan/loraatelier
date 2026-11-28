@@ -14,6 +14,8 @@
 <body>
 <div class="bg2" aria-hidden="true"></div>
 <div class="wrap">
+<button class="navtoggle" id="navToggle" type="button" aria-label="Меню разделов" aria-expanded="false" title="Разделы">‹</button>
+<div class="navscrim" id="navScrim"></div>
 
   <div class="themewrap">
     <button class="themebtn" id="themeBtn" type="button" title="Оформление" aria-label="Оформление" aria-haspopup="true" aria-expanded="false">☾</button>
@@ -350,6 +352,22 @@
     }
     return (light && C.LOGO_URL_LIGHT) || C.LOGO_URL || "";
   }
+  // глаз на логотипе следит за курсором (на телефоне за касанием), не выходя из глазницы
+  let eyePt = null, eyeRaf = 0;
+  function eyeLook() {
+    eyeRaf = 0;
+    const clip = document.querySelector(".eyeclip"); if (!clip) return;
+    const iris = clip.firstElementChild, r = clip.getBoundingClientRect();
+    if (!eyePt || !r.width) { iris.style.setProperty("--ex", "0%"); iris.style.setProperty("--ey", "0%"); return; }
+    const dx = eyePt.x - (r.left + r.width / 2), dy = eyePt.y - (r.top + r.height / 2);
+    const dist = Math.hypot(dx, dy) || 1, k = Math.min(1, dist / 160);
+    iris.style.setProperty("--ex", ((dx / dist) * k * 23).toFixed(1) + "%");   // не более ±6 px логотипа по горизонтали
+    iris.style.setProperty("--ey", ((dy / dist) * k * 9.6).toFixed(1) + "%");  // не более ±2,5 px по вертикали
+  }
+  const eyeMove = (e) => { eyePt = { x: e.clientX, y: e.clientY }; if (!eyeRaf) eyeRaf = requestAnimationFrame(eyeLook); };
+  window.addEventListener("pointermove", eyeMove, { passive: true });
+  window.addEventListener("pointerdown", eyeMove, { passive: true });
+
   function applyTheme(t) {
     const r = document.documentElement;
     r.dataset.theme = t;
@@ -361,7 +379,11 @@
     $("#secretBox").innerHTML = alt ? `<label class="check"><input type="checkbox" name="secret"> 🔒 Секретный реквест: увидят только пользователи ${WHO}</label>` : "";
     $("#skinGif").innerHTML = alt ? `<img class="skin-gif" src="mascot.gif" alt="" onerror="this.remove()">` : "";
     const url = logoUrl(t);
-    logoBox.innerHTML = url ? `<img class="logo" src="${esc(url)}" alt="">` : defaultLogo;
+    const eye = url && C.LOGO_EYE !== false && (url === "sitelogo.png" || C.LOGO_EYE === true);
+    logoBox.innerHTML = eye
+      ? `<span class="eyelogo"><img class="logo" src="${esc(C.LOGO_NOEYE || "sitelogo-noeye.png")}" alt=""><span class="eyeclip"><img class="iris" src="${esc(C.LOGO_IRIS || "sitelogo-iris.png")}" alt=""></span></span>`
+      : url ? `<img class="logo" src="${esc(url)}" alt="">` : defaultLogo;
+    eyeLook();
     applyBg(t);
   }
   function applySkin(on) {
@@ -448,9 +470,19 @@
 
   // ---- вкладки ----
   const TABS = ["board", "gallery", "mixes", "top", "articles", "qa", "links"];
+  function setNav(open) {
+    const r = document.documentElement;
+    if (open) r.dataset.nav = "open"; else delete r.dataset.nav;
+    const b = $("#navToggle"); if (b) { b.textContent = open ? "›" : "‹"; b.setAttribute("aria-expanded", open ? "true" : "false"); }
+  }
+  document.documentElement.dataset.page = "board";
+  $("#navToggle").addEventListener("click", () => setNav(document.documentElement.dataset.nav !== "open"));
+  $("#navScrim").addEventListener("click", () => setNav(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setNav(false); });
   function toTop() { window.scrollTo({ top: 0 }); const v = $("#views"); if (v) v.scrollTop = 0; }
   function showTab(name, keepHash) {
     $$("[data-tab]").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
+    document.documentElement.dataset.page = name; setNav(false);
     TABS.forEach((id) => ($("#" + id).hidden = name !== id));
     if (!keepHash) setHash("");
     if (name === "qa") loadQa();

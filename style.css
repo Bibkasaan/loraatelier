@@ -468,8 +468,10 @@ html[data-design="v2"][data-theme="light"] .bg2 { background-image: url("bg-fram
 @keyframes bg2down { from { background-position: 0 0; } to { background-position: 0 263.67vw; } }
 @media (prefers-reduced-motion: reduce) { html[data-design="v2"] .bg2 { animation: none; } }
 
-html[data-design="v2"] { --pane: rgba(9,9,11,.64); --pane-line: rgba(255,255,255,.10); }
-html[data-design="v2"][data-theme="light"] { --pane: rgba(246,244,242,.72); --pane-line: rgba(0,0,0,.14); }
+html[data-design="v2"] { --pane: rgba(9,9,11,.48); --pane-line: rgba(255,255,255,.10); --pane-solid: rgba(8,8,10,.97);
+  --cbg: rgba(12,12,14,.50); --cbg-h: rgba(0,0,0,.66); }
+html[data-design="v2"][data-theme="light"] { --pane: rgba(246,244,242,.56); --pane-line: rgba(0,0,0,.14); --pane-solid: rgba(246,244,242,.98);
+  --cbg: rgba(255,255,255,.55); --cbg-h: rgba(120,114,110,.30); }
 
 /* боковая панель: готические вкладки */
 html[data-design="v2"] .tabs { flex-direction: column; align-items: center; gap: 0; margin: 8px 0 14px; }
@@ -503,7 +505,7 @@ html[data-design="v2"] .lace { margin: 16px 0 6px; }
     transition: grid-template-columns .35s ease;
   }
   html[data-design="v2"][data-side="off"] .layout { grid-template-columns: minmax(0, 1fr) 28px 0px; }
-  html[data-design="v2"] .mainpane { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 20px 0 20px clamp(14px, 3vw, 44px); }
+  html[data-design="v2"] .mainpane { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 26px 18px 30px clamp(18px, 3.6vw, 60px); }
   html[data-design="v2"] .views {
     flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 18px clamp(14px, 2vw, 28px) 28px;
     background: var(--pane); border: 1px solid var(--pane-line);
@@ -512,12 +514,8 @@ html[data-design="v2"] .lace { margin: 16px 0 6px; }
   }
   html[data-design="v2"] .splitter { display: block; grid-column: 2; grid-row: 1; position: relative; }
   html[data-design="v2"] .splitter::before {
-    content: ""; position: absolute; left: 50%; top: 20px; bottom: 20px; width: 18px; transform: translateX(-50%); opacity: .6;
-    background: radial-gradient(circle at 50% 8px, transparent 7px, var(--lace) 7.5px, var(--lace) 8.5px, transparent 9px) 0 0 / 16px 16px repeat-y;
-    -webkit-mask: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
-  }
-  html[data-design="v2"] .splitter::after {
-    content: ""; position: absolute; left: 50%; top: 40px; bottom: 40px; width: 1px; background: var(--lace); opacity: .35; transform: translateX(-50%);
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; transform: translateX(-50%);
+    background: var(--lace); opacity: .28;
   }
   html[data-design="v2"] #sideToggle {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3;
@@ -548,4 +546,54 @@ html[data-design="v2"] .lace { margin: 16px 0 6px; }
 html[data-design="v2"][data-labels="ru"] .tabs button {
   font-family: var(--serif); font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
   font-size: clamp(1.05rem, 1.35vw, 1.4rem); padding: 9px 12px;
+}
+
+
+/* ---- правки v4b: footer, карточки, глаз, мобильная панель ---- */
+html[data-design="v2"] footer { display: none; }
+
+/* полупрозрачные карточки, затемнение и подсветка названия при наведении (только «Классика 2.0») */
+html[data-design="v2"] .col, html[data-design="v2"] .card, html[data-design="v2"] .tile, html[data-design="v2"] .toprow,
+html[data-design="v2"] .qthread, html[data-design="v2"] .linkcard, html[data-design="v2"] .artcard { background: var(--cbg); transition: background-color .2s, border-color .2s, box-shadow .2s, transform .18s; }
+html[data-design="v2"] .card:hover, html[data-design="v2"] .tile:hover, html[data-design="v2"] .toprow:hover,
+html[data-design="v2"] .qthread:hover, html[data-design="v2"] .linkcard:hover, html[data-design="v2"] .artcard:hover { background: var(--cbg-h); }
+html[data-design="v2"] .card h3, html[data-design="v2"] .tile .meta b, html[data-design="v2"] .toprow b,
+html[data-design="v2"] .linkcard h3, html[data-design="v2"] .artcard h3, html[data-design="v2"] .qthread .qsub { transition: text-shadow .2s, color .2s; }
+html[data-design="v2"] .card:hover h3, html[data-design="v2"] .tile:hover .meta b, html[data-design="v2"] .toprow:hover b,
+html[data-design="v2"] .linkcard:hover h3, html[data-design="v2"] .artcard:hover h3, html[data-design="v2"] .qthread:hover .qsub { text-shadow: 0 0 10px var(--glow), 0 0 18px var(--btn-glow); }
+html[data-design="v2"][data-theme="light"] .card:hover h3, html[data-design="v2"][data-theme="light"] .tile:hover .meta b,
+html[data-design="v2"][data-theme="light"] .toprow:hover b, html[data-design="v2"][data-theme="light"] .linkcard:hover h3,
+html[data-design="v2"][data-theme="light"] .artcard:hover h3, html[data-design="v2"][data-theme="light"] .qthread:hover .qsub { text-shadow: 0 0 10px rgba(142,26,46,.35); }
+
+/* глаз логотипа следит за курсором */
+.eyelogo { position: relative; display: block; width: fit-content; margin: 0 auto 4px; line-height: 0; }
+.eyelogo .logo { margin: 0; }
+.eyeclip { position: absolute; left: 46.15%; top: 48.21%; width: 8.205%; height: 13.571%; border-radius: 50%; overflow: hidden; pointer-events: none; }
+.eyeclip .iris { position: absolute; left: 46.9%; top: 48.4%; width: 81.25%; height: auto; max-width: none; max-height: none; pointer-events: none;
+  transform: translate(calc(-50% + var(--ex, 0%)), calc(-50% + var(--ey, 0%))); transition: transform .08s linear; }
+html[data-skin="alt"]:not([data-logo="custom"]) .eyeclip .iris { filter: hue-rotate(215deg) saturate(1.05); }
+
+/* мобильная версия «Классики 2.0»: вкладки выезжают по стрелке справа */
+.navtoggle, .navscrim { display: none; }
+@media (max-width: 899px) {
+  html[data-design="v2"] .navtoggle {
+    display: block; position: fixed; top: 68px; right: 0; z-index: 60; width: 30px; height: 58px; padding: 0; cursor: pointer;
+    border-radius: 14px 0 0 14px; background: var(--panel2); color: var(--ink); border: 1px solid var(--line2); border-right: 0;
+    font: 700 1.4rem/1 var(--serif); transition: right .3s;
+  }
+  html[data-design="v2"][data-nav="open"] .navtoggle { right: min(78vw, 300px); }
+  html[data-design="v2"] .navscrim { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.5); }
+  html[data-design="v2"][data-nav="open"] .navscrim { display: block; }
+  html[data-design="v2"] .sidepane .tabs {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(78vw, 300px); z-index: 55; margin: 0; padding: 74px 12px 24px;
+    flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; overflow-y: auto;
+    background: var(--pane-solid); border-left: 1px solid var(--line2); box-shadow: -10px 0 30px var(--shadow);
+    transform: translateX(110%); transition: transform .3s ease;
+  }
+  html[data-design="v2"][data-nav="open"] .sidepane .tabs { transform: none; }
+  html[data-design="v2"] .sidepane .tabs button { font-size: 1.7rem; padding: 8px 10px; text-align: center; }
+  html[data-design="v2"][data-labels="ru"] .sidepane .tabs button { font-size: 1.15rem; }
+  /* логотип и ник остаются только на главной (таблица) */
+  html[data-design="v2"]:not([data-page="board"]) .hero, html[data-design="v2"]:not([data-page="board"]) .sidepane .lace { display: none; }
+  html[data-design="v2"]:not([data-page="board"]) .sidepane { padding-top: 40px; }
 }
