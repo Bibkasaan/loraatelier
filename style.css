@@ -550,7 +550,7 @@ html[data-design="v2"][data-labels="ru"] .tabs button {
 
 
 /* ---- правки v4b: footer, карточки, глаз, мобильная панель ---- */
-html[data-design="v2"] footer { display: none; }
+html[data-design="v2"] footer .lace { display: none; }   /* подпись внизу остаётся, волнистый разделитель над ней убран */
 
 /* полупрозрачные карточки, затемнение и подсветка названия при наведении (только «Классика 2.0») */
 html[data-design="v2"] .col, html[data-design="v2"] .card, html[data-design="v2"] .tile, html[data-design="v2"] .toprow,
