@@ -51,6 +51,7 @@
     <div class="author">
       <span>Автор: <b class="gothic" id="author">CatatonicPsychosis</b></span>
       <a class="btn ghost" id="tg" href="#" target="_blank" rel="noopener">Зайти в ТГК ✝</a>
+      <div class="author2" id="author2" hidden></div>
     </div>
     <div class="actions">
       <button class="btn red" data-open="dlgSubmit">Отправить заявку</button>
@@ -374,6 +375,10 @@
     r.dataset.logo = (alt && (C.LOGO_URL_ALT || C.LOGO_URL_ALT_LIGHT)) ? "custom" : "";
     $("#themeBtn").textContent = t === "light" ? "☀" : "☾";
     $("#skinRow").hidden = !alt;
+    // второй автор виден только в закрытой версии; название собирается в коде
+    const a2 = $("#author2");
+    a2.hidden = !alt;
+    a2.innerHTML = alt ? `<span>Автор ${String.fromCharCode(73, 100, 101, 97, 109, 97, 107, 101, 114, 46, 97, 105)}: <b class="gothic">Ареку</b> <span class="dim">(@AgeevAlex)</span></span>` : "";
     // гифка создаётся только в закрытой версии, чтобы посторонние её даже не загружали
     // галочка «секретный реквест» создаётся только в закрытой версии
     $("#secretBox").innerHTML = alt ? `<label class="check"><input type="checkbox" name="secret"> 🔒 Секретный реквест: увидят только пользователи ${WHO}</label>` : "";

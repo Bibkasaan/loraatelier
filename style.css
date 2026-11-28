@@ -597,3 +597,7 @@ html[data-skin="alt"]:not([data-logo="custom"]) .eyeclip .iris { filter: hue-rot
   html[data-design="v2"]:not([data-page="board"]) .hero, html[data-design="v2"]:not([data-page="board"]) .sidepane .lace { display: none; }
   html[data-design="v2"]:not([data-page="board"]) .sidepane { padding-top: 40px; }
 }
+
+.author2 { flex-basis: 100%; order: 1; text-align: center; margin: -8px 0 4px; font-size: 1.05rem; }
+.author2 b { font-size: 1.4rem; font-weight: 400; }
+.author #tg { order: 2; }
