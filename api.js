@@ -105,7 +105,9 @@
         { ...mk(7, "style", "Секретный стиль (бета)", "референсы только для своих", "requested", "", 5), audience: "alt" }
       ],
       posts: [
-        { id: "p1", title: "Linnea", lora_type: "character", audience: "all", description: "Персонаж из Genshin Impact.\nТриггер: linneagenshin, вес 0.8–1.0.", alt_note: "Для своих: рекомендую Euler a, 28 шагов, CFG 5.", civitai_url: "https://civitai.com/", created_at: t(120) },
+        { id: "p1", title: "Linnea", lora_type: "character", audience: "all", description: "Персонаж из Genshin Impact.\nТриггер: linneagenshin, вес 0.8–1.0.", alt_note: "Для своих: рекомендую Euler a, 28 шагов, CFG 5.", civitai_url: "https://civitai.com/", created_at: t(120),
+          tags: [{ label: "Триггер-слово для Anima", value: "@linneagenshin", copy: true }, { label: "Триггер-слово для SkyVXL | NekoXL (SDXL)", value: "linneagenshin", copy: true }, { sep: true }, { label: "Тег LoRA в Stable Waifu", value: "<lora:3061436:1.3>", copy: true }, { sep: true }, { label: "Экспертный негативный промпт (необязательно)", value: "unaestheticxl2v10, (unaestheticxl:0.6)", copy: false }],
+          alt_tags: [{ label: "Тег LoRA в закрытой версии", value: "<lora:linnea_lora:1.3>", copy: true }] },
         { id: "p2", title: "Odette", lora_type: "character", audience: "all", description: "Хорошо работает в портретах и в полный рост.", alt_note: "", civitai_url: "https://civitai.com/", created_at: t(60) },
         { id: "p3", title: "Мягкий свет и тени", lora_type: "concept", audience: "all", description: "Концепт: объёмный свет и глубина кадра.", alt_note: "", civitai_url: "", created_at: t(30) },
         { id: "p5", kind: "mix", title: "Dark Lace Mix", lora_type: "style", audience: "all", description: "Микс стилей: **готика** и кружево.\nТриггер: `darklace`, вес 0.7.", alt_note: "", civitai_url: "https://t.me/", created_at: t(15), author_name: "Тоня", author_role: "admin", created_by: "demo-admin" },
@@ -120,7 +122,26 @@
         im("i4", "p4", "Mitya · бета", "#2f6fe0", "#0a1a40", "Ранний тест", "alt", 0),
         im("i5", "p5", "Dark Lace Mix", "#3a3a44", "#101018", "Пример микса", "all", 0),
         im("i6", "p6", "Linnea · вариант Бубы", "#2f6e6b", "#10252a", "Другой стиль", "all", 0),
-        im("i7", "p7", "Rosalind", "#6b4670", "#25162a", "Портрет", "all", 0)
+        im("i7", "p7", "Rosalind", "#6b4670", "#25162a", "Портрет", "all", 0),
+        im("i8", "p5", "Dark Lace Mix · 2", "#4a3a54", "#181020", "Пример 2: светлый фон", "all", 1),
+        im("i9", "p5", "Dark Lace Mix · 3", "#5a3a3a", "#201010", "Пример 3: полный рост", "all", 2)
+      ],
+      templates: [
+        { id: "t1", name: "Стандартный LoRA", kind: "lora", created_by: "demo-admin", created_at: t(200), updated_at: t(200), data: {
+          description: "**{название}**: LoRA для Anima Base V1.0.", alt_note: "",
+          rows: [
+            { label: "Триггер-слово для Anima", value: "@{триггер}", copy: true },
+            { label: "Триггер-слово для SkyVXL | NekoXL (SDXL)", value: "{триггер}", copy: true },
+            { sep: true },
+            { label: "Тег LoRA в Stable Waifu для AM Preview", value: "<lora:{id_civitai}:1.3>", copy: true },
+            { label: "Тег LoRA в Neurochan", value: "<lora:{id_neurochan}:1.3>", copy: true },
+            { sep: true },
+            { label: "Экспертный негативный промпт (необязательно)", value: "unaestheticxl2v10, (unaestheticxl:0.6)", copy: false }
+          ],
+          alt_rows: [{ label: "Тег LoRA в закрытой версии", value: "<lora:{имя_закрытое}:1.3>", copy: true }],
+          images: [{ caption: "AM preview (main) | AM Preview (alt)", audience: "all" }, { caption: "SkyVXL | NekoXL (Opus)", audience: "all" }, { caption: "Проверка в закрытой версии", audience: "alt" }] } },
+        { id: "t2", name: "Стандартный микс", kind: "mix", created_by: "demo-admin", created_at: t(190), updated_at: t(190), data: {
+          description: "Микс стилей **{название}**.", alt_note: "", rows: [{ label: "Рекомендуемый промпт", value: "{промпт}", copy: true }], alt_rows: [] } }
       ],
       hearts: { p1: fake(12), p2: fake(5), p3: fake(8), p4: fake(3), p5: fake(4), p7: fake(1) },
       settings: { alt_password: "secret1", request_limit: 3, qa_premod: false },
@@ -250,6 +271,18 @@
   }
 
   // собрать посты с картинками
+  // строки тегов: [{label, value, copy}] и разделители [{sep:true}]; лишнее отбрасывается
+  function cleanRows(rows) {
+    const out = [];
+    (Array.isArray(rows) ? rows : []).forEach((r) => {
+      if (!r || out.length >= 40) return;
+      if (r.sep) { if (out.length && !out[out.length - 1].sep) out.push({ sep: true }); return; }
+      const label = String(r.label || "").trim().slice(0, 200), value = String(r.value || "").trim().slice(0, 600);
+      if (label || value) out.push({ label, value, copy: r.copy !== false });
+    });
+    while (out.length && out[out.length - 1].sep) out.pop();
+    return out;
+  }
   function assemble(posts, images) {
     const by = {};
     images.forEach((im) => { (by[im.post_id] = by[im.post_id] || []).push(im); });
@@ -257,6 +290,8 @@
       ...p,
       kind: p.kind || "lora",
       variant_of: p.variant_of || null,
+      tags: Array.isArray(p.tags) ? p.tags : [],
+      alt_tags: Array.isArray(p.alt_tags) ? p.alt_tags : [],
       audience: aud(p.audience),
       hearts: p.hearts || 0,
       images: (by[p.id] || []).map((i) => ({ ...i, audience: aud(i.audience) })).sort((a, b) => a.position - b.position)
@@ -299,7 +334,8 @@
         const posts = d.posts.filter((p) => aud(p.audience) === "all" && (!p.variant_of || aud((d.posts.find((m) => m.id === p.variant_of) || {}).audience) === "all")).map((p) => ({
           id: p.id, title: p.title, lora_type: p.lora_type, description: p.description,
           civitai_url: p.civitai_url, created_at: p.created_at, hearts: (d.hearts[p.id] || []).length,
-          kind: p.kind || "lora", variant_of: p.variant_of || null, author_name: p.author_name || null, author_role: p.author_role || null, author_tag: p.author_tag || null
+          kind: p.kind || "lora", variant_of: p.variant_of || null, author_name: p.author_name || null, author_role: p.author_role || null, author_tag: p.author_tag || null,
+          tags: p.tags || []
         }));
         const imgs = d.post_images.filter((i) => aud(i.audience) === "all");
         return assemble(posts, imgs).sort(byCreated);
@@ -802,7 +838,8 @@
         const row = {
           title: post.title, lora_type: post.lora_type, audience: aud(post.audience),
           description: post.description || null, alt_note: post.alt_note || null, civitai_url: post.civitai_url || null,
-          kind: post.kind === "mix" ? "mix" : "lora"
+          kind: post.kind === "mix" ? "mix" : "lora",
+          tags: cleanRows(post.tags), alt_tags: cleanRows(post.alt_tags)
         };
         if (post.variant_of) row.variant_of = post.variant_of;
         if (!live) {
@@ -839,9 +876,13 @@
           const d = demoDb();
           const tp = d.posts.find((p) => p.id === id), me = demoMe();
           if (me.role === "mod" && tp.created_by !== me.user_id) throw new Error("Можно менять только свои посты.");
+          if ("tags" in patch) patch = { ...patch, tags: cleanRows(patch.tags) };
+          if ("alt_tags" in patch) patch = { ...patch, alt_tags: cleanRows(patch.alt_tags) };
           Object.assign(tp, patch);
           return demoSave(d);
         }
+        if ("tags" in patch) patch = { ...patch, tags: cleanRows(patch.tags) };
+        if ("alt_tags" in patch) patch = { ...patch, alt_tags: cleanRows(patch.alt_tags) };
         const { error } = await sb.from("posts").update(patch).eq("id", id);
         if (error) throw error;
       },
@@ -1001,6 +1042,40 @@
       async qaPin(id, on) {
         if (!live) { const d = demoDb(); d.qa.find((x) => x.id === id).pinned = !!on; return demoSave(d); }
         const { error } = await sb.from("qa_posts").update({ pinned: !!on }).eq("id", id);
+        if (error) throw error;
+      },
+
+      // ---------- Шаблоны постов ----------
+      async templateList() {
+        if (!live) { const d = demoDb(); d.templates = d.templates || []; const me = demoMe(); return d.templates.map((t) => ({ ...t, mine: me.role === "admin" || t.created_by === me.user_id })).sort((a, b) => a.name.localeCompare(b.name)); }
+        const { data, error } = await sb.from("post_templates").select("*").order("name", { ascending: true });
+        if (error) throw error;
+        const { data: u } = await sb.auth.getUser();
+        const uid = u && u.user && u.user.id;
+        return (data || []).map((t) => ({ ...t, mine: t.created_by === uid || undefined }));
+      },
+      async templateSave(t) {
+        const data = {
+          description: String(t.data.description || "").slice(0, 3000), alt_note: String(t.data.alt_note || "").slice(0, 3000),
+          rows: cleanRows(t.data.rows), alt_rows: cleanRows(t.data.alt_rows),
+          images: (Array.isArray(t.data.images) ? t.data.images : []).slice(0, 30).map((i) => ({ caption: String((i && i.caption) || "").slice(0, 1000), audience: i && i.audience === "alt" ? "alt" : "all" })).filter((i) => i.caption.trim() || i.audience === "alt")
+        };
+        const row = { name: String(t.name || "").trim().slice(0, 60), kind: t.kind === "mix" ? "mix" : "lora", data, updated_at: new Date().toISOString() };
+        if (!row.name) throw new Error("Нужно название шаблона.");
+        if (!live) {
+          const d = demoDb(); d.templates = d.templates || []; const me = demoMe();
+          if (me.role === "mod" && row.kind === "mix") throw new Error("Шаблоны миксов может создавать только админ.");
+          if (t.id) { const x = d.templates.find((y) => y.id === t.id); if (me.role === "mod" && x.created_by !== me.user_id) throw new Error("Можно менять только свои шаблоны."); Object.assign(x, row); demoSave(d); return x.id; }
+          const id = uuid(); d.templates.push({ id, created_by: me.user_id, created_at: new Date().toISOString(), ...row }); demoSave(d); return id;
+        }
+        if (t.id) { const { error } = await sb.from("post_templates").update(row).eq("id", t.id); if (error) throw error; return t.id; }
+        const { data: ins, error } = await sb.from("post_templates").insert(row).select("id").single();
+        if (error) throw error;
+        return ins.id;
+      },
+      async templateDelete(id) {
+        if (!live) { const d = demoDb(); const me = demoMe(); const x = (d.templates || []).find((y) => y.id === id); if (x && me.role === "mod" && x.created_by !== me.user_id) throw new Error("Можно удалять только свои шаблоны."); d.templates = (d.templates || []).filter((y) => y.id !== id); return demoSave(d); }
+        const { error } = await sb.from("post_templates").delete().eq("id", id);
         if (error) throw error;
       },
 

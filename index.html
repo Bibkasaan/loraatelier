@@ -500,15 +500,45 @@
   const baseUrl = () => location.href.split("#")[0];
   const linkTo = (kind, id) => baseUrl() + "#" + kind + "=" + encodeURIComponent(id);
   function setHash(hh) { try { history.replaceState(null, "", baseUrl() + (hh ? "#" + hh : "")); } catch (e) {} }
-  async function copyLink(kind, id) {
-    const url = linkTo(kind, id);
-    try { await navigator.clipboard.writeText(url); toast("Ссылка скопирована", true); return; } catch (e) {}
+  async function copyText(text, okMsg, askMsg) {
+    try { await navigator.clipboard.writeText(text); toast(okMsg, true); return true; } catch (e) {}
     try {
-      const ta = document.createElement("textarea"); ta.value = url; ta.style.cssText = "position:fixed;opacity:0";
+      const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0";
       document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove();
-      if (ok) { toast("Ссылка скопирована", true); return; }
+      if (ok) { toast(okMsg, true); return true; }
     } catch (e) {}
-    window.prompt("Скопируй ссылку:", url);
+    window.prompt(askMsg || "Скопируй:", text); return false;
+  }
+  const copyLink = (kind, id) => copyText(linkTo(kind, id), "Ссылка скопирована", "Скопируй ссылку:");
+
+  // ---- теги поста: красивая карточка, копирование строки и «всех тегов» ----
+  function tagRows(p) { return [...(p.tags || []), ...(alt && (p.alt_tags || []).length ? [{ sep: true }, ...p.alt_tags] : [])]; }
+  function copyAllText(p) {
+    return tagRows(p).filter((r) => !r.sep && r.copy !== false && r.value).map((r) => (r.label ? r.label + ": " : "") + r.value).join("\n");
+  }
+  function tagsHtml(p) {
+    const rows = tagRows(p);
+    if (!rows.some((r) => !r.sep)) return "";
+    const lora = (p.kind || "lora") !== "mix", canAll = !!copyAllText(p);
+    const altStart = (p.alt_tags || []).length ? (p.tags || []).length + 1 : -1;
+    return `<div class="tagcard">
+      <div class="tg-head"><span class="tg-title">Теги и триггеры</span>${canAll ? `<button type="button" class="btn small tg-all" data-copyall="${esc(p.id)}">${lora ? "Скопировать теги LoRA и триггер-слово" : "Скопировать теги"}</button>` : ""}</div>
+      ${rows.map((r, i) => r.sep ? `<div class="tg-sep" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>`
+        : `<div class="tg-row${i >= altStart && altStart > 0 ? " is-alt" : ""}"><span class="tg-l">${i >= altStart && altStart > 0 ? "🔒 " : ""}${esc(r.label)}</span><span class="tg-v"><code>${esc(r.value)}</code>${r.value ? `<button type="button" class="tg-copy" data-copyval="${esc(r.value)}" title="Скопировать" aria-label="Скопировать значение">⧉</button>` : ""}</span></div>`).join("")}
+    </div>`;
+  }
+  // карусель изображений (посты с миксами)
+  function carouselHtml(p, cur) {
+    const ims = cur.images || [];
+    if (!ims.length) return "";
+    const slide = (im, i) => `<figure class="car-slide" data-i="${i}">${im.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" data-zoomimg="${esc(im.image_url)}" data-zcap="${esc(im.caption || "")}" ${i ? 'loading="lazy"' : ""}>${im.caption ? `<figcaption class="fmt">${F.line(im.caption)}</figcaption>` : ""}</figure>`;
+    return `<div class="carousel" data-car>
+      <div class="car-frame">
+        <div class="car-track" tabindex="0" aria-label="Изображения микса">${ims.map(slide).join("")}</div>
+        ${ims.length > 1 ? `<button type="button" class="car-nav prev" data-carnav="-1" aria-label="Назад">‹</button><button type="button" class="car-nav next" data-carnav="1" aria-label="Вперёд">›</button><span class="car-count"><b data-carcur>1</b> / ${ims.length}</span>` : ""}
+      </div>
+      ${ims.length > 1 ? `<div class="car-dots">${ims.map((im, i) => `<button type="button" class="${i ? "" : "on"}" data-cardot="${i}" aria-label="Изображение ${i + 1}"></button>`).join("")}</div>` : ""}
+    </div>`;
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-copylink]"); if (!b) return;
@@ -673,9 +703,10 @@
        </div>
        <div id="pInfo" ${postTab === "info" ? "" : "hidden"}>
          ${cur.description ? `<div class="post-desc fmt">${F.block(cur.description)}</div>` : ""}
+         ${tagsHtml(cur)}
          ${alt && cur.alt_note ? `<div class="alt-note"><b>Только для своих</b><div class="fmt">${F.block(cur.alt_note)}</div></div>` : ""}
-         <div class="shots">${cur.images.map((im) =>
-           `<figure>${im.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" loading="lazy">${im.caption ? `<figcaption class="fmt">${F.line(im.caption)}</figcaption>` : ""}</figure>`).join("")}</div>
+         ${(cur.kind || p.kind) === "mix" ? carouselHtml(p, cur) : `<div class="shots">${cur.images.map((im) =>
+           `<figure>${im.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" loading="lazy">${im.caption ? `<figcaption class="fmt">${F.line(im.caption)}</figcaption>` : ""}</figure>`).join("")}</div>`}
        </div>
        <div id="pGal" ${postTab === "gal" ? "" : "hidden"}>
          <details class="gal-up"><summary class="btn small">＋ Предложить своё изображение</summary>
@@ -707,6 +738,19 @@
       $("#pInfo").hidden = postTab !== "info"; $("#pGal").hidden = postTab !== "gal";
       return;
     }
+    const cv = e.target.closest("[data-copyval]");
+    if (cv) { copyText(cv.dataset.copyval, "Скопировано", "Скопируй:"); return; }
+    const ca = e.target.closest("[data-copyall]");
+    if (ca) { const q = posts.find((x) => x.id === ca.dataset.copyall); const cur = (varSel && posts.find((x) => x.id === varSel)) || q; if (cur) copyText(copyAllText(cur), "Теги скопированы", "Скопируй теги:"); return; }
+    const cn = e.target.closest("[data-carnav]");
+    if (cn) { const tr = cn.closest("[data-car]").querySelector(".car-track"); tr.scrollBy({ left: +cn.dataset.carnav * tr.clientWidth, behavior: "smooth" }); return; }
+    const cd = e.target.closest("[data-cardot]");
+    if (cd) { const tr = cd.closest("[data-car]").querySelector(".car-track"); tr.scrollTo({ left: +cd.dataset.cardot * tr.clientWidth, behavior: "smooth" }); return; }
+    const zi = e.target.closest("[data-zoomimg]");
+    if (zi) {
+      $("#zoomBox").innerHTML = `<img src="${esc(zi.dataset.zoomimg)}" alt="${esc(zi.dataset.zcap || "")}">${zi.dataset.zcap ? `<p class="dim fmt" style="text-align:center;margin:8px 0 0">${F.line(zi.dataset.zcap)}</p>` : ""}`;
+      $("#dlgZoom").showModal(); return;
+    }
     const z = e.target.closest("[data-zoom]");
     if (z) {
       const g = gal[+z.dataset.zoom];
@@ -714,6 +758,16 @@
       $("#zoomBox").innerHTML = `<img src="${esc(g.image_url)}" alt="${esc(g.caption || "")}">${g.caption ? `<p class="dim fmt" style="text-align:center;margin:8px 0 0">${F.line(g.caption)}</p>` : ""}`;
       $("#dlgZoom").showModal();
     }
+  });
+  $("#postBox").addEventListener("scroll", (e) => {
+    const tr = e.target; if (!tr.classList || !tr.classList.contains("car-track")) return;
+    const i = Math.round(tr.scrollLeft / (tr.clientWidth || 1)), root = tr.closest("[data-car]");
+    const c = root.querySelector("[data-carcur]"); if (c) c.textContent = i + 1;
+    root.querySelectorAll("[data-cardot]").forEach((d, k) => d.classList.toggle("on", k === i));
+  }, true);
+  $("#postBox").addEventListener("keydown", (e) => {
+    const tr = e.target; if (!tr.classList || !tr.classList.contains("car-track")) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); tr.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * tr.clientWidth, behavior: "smooth" }); }
   });
   $("#postBox").addEventListener("submit", async (e) => {
     if (e.target.id !== "fGalUp") return;

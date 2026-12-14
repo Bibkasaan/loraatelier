@@ -58,6 +58,8 @@
     try {
       if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadLimit(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
       flagsState = await api.flags(); drawFlags();
+      try { tplList = await A.templateList(); } catch (e) { tplList = []; }
+      drawTplPick(); drawFormTpl();
       posts = await A.posts(); drawPosts();
       gallery = await A.galleryList(); drawGallery();
       await loadQa();
@@ -126,10 +128,13 @@
   });
 
   // ---------------- ПОСТЫ ----------------
-  function imgRow() {
+  function imgRow(cap, aud, tcap) {
     const d = document.createElement("div");
     d.className = "imgrow";
     d.innerHTML = `<input type="file" accept="image/*"><input class="cap" maxlength="1000" placeholder="описание этого изображения"><select class="aud"><option value="all">Всем</option><option value="alt">Только для своих</option></select><button type="button" class="btn small danger rm">×</button>`;
+    if (cap != null) d.querySelector(".cap").value = cap;
+    if (aud) d.querySelector(".aud").value = aud;
+    if (tcap != null) { d.dataset.tcap = tcap; d.querySelector(".cap").addEventListener("input", () => { d.dataset.dirty = "1"; }); }
     d.querySelector(".rm").addEventListener("click", () => d.remove());
     return d;
   }
@@ -153,8 +158,9 @@
       const variantId = f.elements.variant_of.value || null;
       const mainPost = variantId ? posts.find((x) => x.id === variantId) : null;
       const kind = mainPost ? (mainPost.kind || "lora") : (f.elements.kind ? f.elements.kind.value : "lora");
-      await A.postCreate({ title: f.title.value.trim(), lora_type: f.lora_type.value, audience: f.audience.value, description: f.description.value.trim(), alt_note: f.alt_note.value.trim(), civitai_url: civ, kind, variant_of: variantId }, items);
-      f.reset(); $("#newImgs").innerHTML = ""; $("#newImgs").appendChild(imgRow()); setLinkLabel();
+      await A.postCreate({ title: f.title.value.trim(), lora_type: f.lora_type.value, audience: f.audience.value, description: f.description.value.trim(), alt_note: f.alt_note.value.trim(), civitai_url: civ, kind, variant_of: variantId, tags: tagsEd.get(), alt_tags: altTagsEd.get() }, items);
+      f.reset(); setLinkLabel();
+      Object.keys(fv).forEach((k) => delete fv[k]); dirty = { desc: false, alt: false, tags: false, altTags: false }; drawFormTpl(true);
       say(out, "ok", "Пост опубликован."); refresh();
     } catch (err) { say(out, "err", errText(err)); }
     finally { btn.disabled = false; }
@@ -208,8 +214,12 @@
         </div>
         <label>Описание</label>
         <textarea class="pdesc" maxlength="3000" data-fmt>${esc(p.description || "")}</textarea>
+        <label>Теги и триггеры (видны всем)</label>
+        <div class="ptags"></div>
         <label>Текст только для своих</label>
         <textarea class="pnote" maxlength="3000" data-fmt placeholder="виден только тем, кто вошёл по паролю">${esc(p.alt_note || "")}</textarea>
+        <label>Теги только для своих</label>
+        <div class="paltags"></div>
         <div class="pimgs">${p.images.map((im) => `
           <div class="pimg" data-iid="${esc(im.id)}">
             <img src="${esc(im.image_url)}" alt="">
@@ -232,6 +242,11 @@
       </div>`;
     }).join("") : `<p class="empty">постов пока нет</p>`;
     F.attachAll($("#postList")); F.attachAll($("#fPost"));
+    postEds = {};
+    $$("#postList .post[data-id]").forEach((box) => {
+      const pp = posts.find((x) => x.id === box.dataset.id); if (!pp || box.classList.contains("ro")) return;
+      postEds[pp.id] = { tags: rowsEditor(box.querySelector(".ptags"), pp.tags), alt: rowsEditor(box.querySelector(".paltags"), pp.alt_tags) };
+    });
   }
 
   on("#postList", "click", async (e) => {
@@ -251,7 +266,7 @@
         if (civ === null) return say($("#globalMsg"), "err", "Ссылка должна начинаться с https://");
         const title = box.querySelector(".pt").value.trim();
         if (!title) return say($("#globalMsg"), "err", "У поста должно быть название.");
-        await A.postUpdate(p.id, { title, lora_type: box.querySelector(".ptype").value, audience: box.querySelector(".paud").value, civitai_url: civ || null, description: box.querySelector(".pdesc").value.trim() || null, alt_note: box.querySelector(".pnote").value.trim() || null });
+        await A.postUpdate(p.id, { title, lora_type: box.querySelector(".ptype").value, audience: box.querySelector(".paud").value, civitai_url: civ || null, description: box.querySelector(".pdesc").value.trim() || null, alt_note: box.querySelector(".pnote").value.trim() || null, tags: postEds[p.id] ? postEds[p.id].tags.get() : p.tags, alt_tags: postEds[p.id] ? postEds[p.id].alt.get() : p.alt_tags });
         t.textContent = "Готово ✓"; setTimeout(() => (t.textContent = "Сохранить"), 1200);
         posts = await A.posts();
       } else if (t.classList.contains("pdel")) {
@@ -728,6 +743,179 @@
   on("#bnDel", "click", async () => {
     bn.image = ""; $("#bnOn").checked = false; drawBnPrev();
     try { await A.bannerSet({ on: false, image: "", link: $("#bnLink").value.trim(), alt: $("#bnAlt").value.trim() }); say($("#bnMsg"), "ok", "Картинка убрана."); } catch (err) { say($("#bnMsg"), "err", errText(err)); }
+  });
+
+  // ---------------- ШАБЛОНЫ ПОСТОВ И СТРОКИ С ТЕГАМИ ----------------
+  const VAR_RE = /\{([A-Za-zА-Яа-яЁё0-9_]+)\}/g;
+  const BUILTIN = "название";
+  let tplList = [], postEds = {}, dirty = { desc: false, alt: false, tags: false, altTags: false };
+  const fv = {};   // значения переменных новой формы
+  const tplStore = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // редактор строк «название | значение | копировать | порядок»
+  function rowsEditor(box, initial, onUser) {
+    let rows = (initial || []).map((r) => ({ ...r }));
+    function draw() {
+      box.classList.add("rowsed");
+      box.innerHTML = (rows.length ? rows.map((r, i) => r.sep
+        ? `<div class="trow tsep" data-i="${i}"><span class="tdots">• • • • •</span><span class="tbtns"><button type="button" class="btn small" data-a="up">↑</button><button type="button" class="btn small" data-a="down">↓</button><button type="button" class="btn small danger" data-a="del">×</button></span></div>`
+        : `<div class="trow" data-i="${i}"><input class="tl" maxlength="200" placeholder="Название (Триггер-слово для Anima)" value="${esc(r.label)}"><input class="tv" maxlength="600" placeholder="Значение (@{триггер})" value="${esc(r.value)}"><label class="tc" title="Попадёт в кнопку «Скопировать теги LoRA и триггер-слово»"><input type="checkbox" class="tcopy" ${r.copy !== false ? "checked" : ""}> в «скопировать всё»</label><span class="tbtns"><button type="button" class="btn small" data-a="up">↑</button><button type="button" class="btn small" data-a="down">↓</button><button type="button" class="btn small danger" data-a="del">×</button></span></div>`).join("")
+        : `<p class="dim" style="margin:4px 0">строк нет</p>`)
+        + `<div class="row" style="justify-content:flex-start"><button type="button" class="btn small" data-a="add">+ строка</button><button type="button" class="btn small" data-a="sep">+ разделитель</button></div>`;
+    }
+    if (box._off) box._off();
+    const onInput = (e) => {
+      const r = e.target.closest(".trow"); if (!r) return;
+      const it = rows[+r.dataset.i]; if (!it) return;
+      if (e.target.classList.contains("tl")) it.label = e.target.value;
+      else if (e.target.classList.contains("tv")) it.value = e.target.value;
+      else if (e.target.classList.contains("tcopy")) it.copy = e.target.checked;
+      if (onUser) onUser();
+    };
+    const onClick = (e) => {
+      const b = e.target.closest("[data-a]"); if (!b) return;
+      const r = b.closest(".trow"), i = r ? +r.dataset.i : -1, a = b.dataset.a;
+      if (a === "add") rows.push({ label: "", value: "", copy: true });
+      else if (a === "sep") rows.push({ sep: true });
+      else if (a === "del") rows.splice(i, 1);
+      else if (a === "up" && i > 0) [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]];
+      else if (a === "down" && i < rows.length - 1) [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]];
+      draw(); if (onUser) onUser();
+    };
+    box.addEventListener("input", onInput); box.addEventListener("click", onClick);
+    box._off = () => { box.removeEventListener("input", onInput); box.removeEventListener("click", onClick); };
+    draw();
+    return { get: () => rows.filter((r) => r.sep || String(r.label || "").trim() || String(r.value || "").trim()).map((r) => ({ ...r })), set: (x) => { rows = (x || []).map((r) => ({ ...r })); draw(); } };
+  }
+
+  // переменные шаблона и подстановка
+  const varsIn = (str, out) => { String(str || "").replace(VAR_RE, (m, k) => { if (!out.includes(k)) out.push(k); return m; }); };
+  function tplVars(d) {
+    const out = [];
+    varsIn(d.description, out); (d.rows || []).forEach((r) => { varsIn(r.label, out); varsIn(r.value, out); });
+    (d.images || []).forEach((i) => varsIn(i.caption, out)); varsIn(d.alt_note, out); (d.alt_rows || []).forEach((r) => { varsIn(r.label, out); varsIn(r.value, out); });
+    return out;
+  }
+  const subst = (str, vals) => String(str || "").replace(VAR_RE, (m, k) => (vals[k] == null ? "" : String(vals[k]).trim()));
+  const hasEmptyVar = (str, vals) => { let miss = false; String(str || "").replace(VAR_RE, (m, k) => { if (!String(vals[k] == null ? "" : vals[k]).trim()) miss = true; return m; }); return miss; };
+  function fillRows(rows, vals) {
+    const out = [];
+    (rows || []).forEach((r) => {
+      if (r.sep) { if (out.length && !out[out.length - 1].sep) out.push({ sep: true }); return; }
+      if (hasEmptyVar(r.label, vals) || hasEmptyVar(r.value, vals)) return;
+      out.push({ label: subst(r.label, vals), value: subst(r.value, vals), copy: r.copy !== false });
+    });
+    while (out.length && out[out.length - 1].sep) out.pop();
+    return out;
+  }
+
+  // ----- форма нового поста -----
+  const tagsEd = rowsEditor($("#tagsEd"), [], () => { dirty.tags = true; });
+  const altTagsEd = rowsEditor($("#altTagsEd"), [], () => { dirty.altTags = true; });
+  const formKind = () => {
+    const f = $("#fPost"), v = f.elements.variant_of.value, mp = v ? posts.find((x) => x.id === v) : null;
+    return mp ? (mp.kind || "lora") : (f.elements.kind ? f.elements.kind.value : "lora");
+  };
+  const curTpl = () => tplList.find((t) => t.id === $("#pTpl").value) || null;
+  function drawSlots() {
+    const t = curTpl(), box = $("#newImgs"), imgs = (t && t.data.images) || [];
+    box.innerHTML = "";
+    if (!imgs.length) { box.appendChild(imgRow()); return; }
+    imgs.forEach((i) => box.appendChild(imgRow(subst(i.caption, slotVals()), i.audience, i.caption)));
+  }
+  const slotVals = () => ({ ...fv, [BUILTIN]: $("#fPost").title.value.trim() });
+  function updSlotCaps() {
+    $$("#newImgs .imgrow[data-tcap]").forEach((r) => { if (!r.dataset.dirty) r.querySelector(".cap").value = subst(r.dataset.tcap, slotVals()); });
+  }
+  function drawFormTpl(reslot) {
+    const kind = formKind(), list = tplList.filter((t) => t.kind === kind), sel = $("#pTpl");
+    const want = sel.value && list.some((t) => t.id === sel.value) ? sel.value : (tplStore.get("lora_tpl_" + kind) || "");
+    sel.innerHTML = `<option value="">— без шаблона —</option>` + list.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    sel.value = list.some((t) => t.id === want) ? want : (list[0] ? list[0].id : "");
+    drawVars(); applyTpl();
+    if (reslot === true || !$$("#newImgs input[type=file]").some((i) => i.files.length)) drawSlots();
+  }
+  function drawVars() {
+    const t = curTpl(), box = $("#tplVars");
+    if (!t) { box.innerHTML = ""; return; }
+    const keys = tplVars(t.data).filter((k) => k !== BUILTIN);
+    box.innerHTML = keys.length ? keys.map((k) => `<div><label>${esc(k.replace(/_/g, " "))}</label><input data-var="${esc(k)}" value="${esc(fv[k] || "")}" autocomplete="off"></div>`).join("") : `<p class="dim" style="margin:0">В этом шаблоне нет переменных.</p>`;
+  }
+  function applyTpl() {
+    const t = curTpl(), f = $("#fPost");
+    if (!t) { return; }
+    const vals = { ...fv, [BUILTIN]: f.title.value.trim() };
+    if (!dirty.desc) f.description.value = subst(t.data.description, vals);
+    if (!dirty.alt) f.alt_note.value = subst(t.data.alt_note, vals);
+    if (!dirty.tags) tagsEd.set(fillRows(t.data.rows, vals));
+    if (!dirty.altTags) altTagsEd.set(fillRows(t.data.alt_rows, vals));
+    updSlotCaps();
+    F.attachAll($("#fPost"));
+  }
+  on("#pTpl", "change", () => { const t = curTpl(); tplStore.set("lora_tpl_" + formKind(), t ? t.id : ""); dirty = { desc: false, alt: false, tags: false, altTags: false }; drawVars(); applyTpl(); drawSlots(); });
+  on("#tplVars", "input", (e) => { const k = e.target.dataset.var; if (k) { fv[k] = e.target.value; applyTpl(); } });
+  on("#fPost", "input", (e) => {
+    const n = e.target.name;
+    if (n === "title") applyTpl();
+    else if (n === "description") dirty.desc = true;
+    else if (n === "alt_note") dirty.alt = true;
+  });
+  on("#pKind", "change", () => drawFormTpl(true));
+  on("#pVariant", "change", () => drawFormTpl(true));
+
+  // ----- вкладка «Шаблоны» -----
+  let tCur = null, tRowsEd = null, tAltEd = null;
+  const tImgRow = (i) => `<div class="imgrow tslot"><span class="dim">Слот</span><input class="tcap" maxlength="1000" placeholder="подпись, например: AM preview (main)" value="${esc((i && i.caption) || "")}"><select class="taud"><option value="all"${i && i.audience === "alt" ? "" : " selected"}>Всем</option><option value="alt"${i && i.audience === "alt" ? " selected" : ""}>Только для своих</option></select><button type="button" class="btn small danger rm">×</button></div>`;
+  const drawTImgs = (list) => { $("#tImgs").innerHTML = (list || []).map(tImgRow).join(""); };
+  const readTImgs = () => $$("#tImgs .tslot").map((r) => ({ caption: r.querySelector(".tcap").value.trim(), audience: r.querySelector(".taud").value }));
+  on("#tImgAdd", "click", () => { $("#tImgs").insertAdjacentHTML("beforeend", tImgRow()); updVarsInfo(); });
+  on("#tImgs", "click", (e) => { if (e.target.classList.contains("rm")) { e.target.closest(".tslot").remove(); updVarsInfo(); } });
+  function drawTplPick() {
+    const sel = $("#tplPick"); if (!sel) return;
+    const keep = sel.value;
+    sel.innerHTML = tplList.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} · ${t.kind === "mix" ? "миксы" : "LoRA"}${t.mine === false ? " (чужой)" : ""}</option>`).join("") || `<option value="">шаблонов пока нет</option>`;
+    if (keep && tplList.some((t) => t.id === keep)) sel.value = keep;
+    if (!tCur && tplList[0]) openTpl(tplList.find((t) => t.id === sel.value) || tplList[0]);
+    else if (tCur && tCur.id) { const t = tplList.find((x) => x.id === tCur.id); if (!t) { tCur = null; $("#tplEditor").hidden = true; } }
+  }
+  function openTpl(t) {
+    tCur = t ? { id: t.id } : { id: null };
+    const d = t ? t.data : { description: "", alt_note: "", rows: [], alt_rows: [], images: [] };
+    drawTImgs(d.images);
+    $("#tplEditor").hidden = false;
+    $("#tName").value = t ? t.name : ""; $("#tKind").value = t ? t.kind : "lora";
+    $("#tDesc").value = d.description || ""; $("#tAlt").value = d.alt_note || "";
+    tRowsEd = rowsEditor($("#tRows"), d.rows, updVarsInfo); tAltEd = rowsEditor($("#tAltRows"), d.alt_rows, updVarsInfo);
+    $("#tDel").hidden = !(t && t.mine !== false);
+    $("#tplMsg").innerHTML = "";
+    updVarsInfo(); F.attachAll($("#tplEditor"));
+  }
+  function readTpl() { return { description: $("#tDesc").value.trim(), alt_note: $("#tAlt").value.trim(), rows: tRowsEd.get(), alt_rows: tAltEd.get(), images: readTImgs() }; }
+  function updVarsInfo() {
+    const ks = tplVars(readTpl());
+    $("#tVarsInfo").textContent = ks.length ? "Переменные в шаблоне: " + ks.map((k) => "{" + k + "}").join(", ") + (ks.includes(BUILTIN) ? " ({название} подставляется само)" : "") : "Переменных пока нет. Добавь, например, {триггер} в значение строки.";
+  }
+  on("#tplEditor", "input", updVarsInfo);
+  on("#tplPick", "change", () => { const t = tplList.find((x) => x.id === $("#tplPick").value); if (t) openTpl(t); });
+  on("#tplNew", "click", () => openTpl(null));
+  on("#tplDup", "click", () => {
+    if (!tCur) return;
+    const d = readTpl(); openTpl(null);
+    $("#tName").value = ($("#tName").value || "") + ""; $("#tDesc").value = d.description; $("#tAlt").value = d.alt_note;
+    tRowsEd.set(d.rows); tAltEd.set(d.alt_rows); drawTImgs(d.images); $("#tName").value = (tplList.find((x) => x.id === $("#tplPick").value) || { name: "Шаблон" }).name + " (копия)"; updVarsInfo();
+  });
+  on("#tSave", "click", async () => {
+    const out = $("#tplMsg"), name = $("#tName").value.trim();
+    if (!name) return say(out, "err", "Нужно название шаблона.");
+    try {
+      const id = await A.templateSave({ id: tCur && tCur.id, name, kind: $("#tKind").value, data: readTpl() });
+      tplList = await A.templateList(); tCur = { id }; drawTplPick(); $("#tplPick").value = id; drawFormTpl();
+      say(out, "ok", "Шаблон сохранён. Новые посты будут создаваться по нему.");
+    } catch (err) { say(out, "err", errText(err)); }
+  });
+  on("#tDel", "click", async () => {
+    if (!tCur || !tCur.id || !confirm("Удалить шаблон? Уже созданные посты не изменятся.")) return;
+    try { await A.templateDelete(tCur.id); tCur = null; tplList = await A.templateList(); $("#tplEditor").hidden = true; drawTplPick(); drawFormTpl(); } catch (err) { say($("#tplMsg"), "err", errText(err)); }
   });
 
   F.attachAll(document);

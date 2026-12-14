@@ -40,6 +40,7 @@
       <button data-tab="galx">Галерея LoRA <span id="galBadge"></span></button>
       <button data-tab="qax">Вопрос-ответ <span id="qaBadge"></span></button>
       
+      <button data-tab="tplx">Шаблоны</button>
       <button data-tab="setx">Настройки</button>
     </nav>
 
@@ -77,6 +78,38 @@
     
 
     <!-- НАСТРОЙКИ -->
+    <section id="tplx" hidden>
+      <div class="panel">
+        <h3>Шаблоны постов</h3>
+        <p class="dim" style="margin:0 0 8px">Шаблон описывает готовые строки поста. Всё, что в фигурных скобках, например <code>{триггер}</code> или <code>{id_civitai}</code>, становится полем в форме нового поста. Скобку <code>{название}</code> сайт заменит названием поста сам. Если поле оставить пустым, строка с ним в пост не попадёт (удобно для необязательных строк).</p>
+        <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px">
+          <select id="tplPick"></select>
+          <button class="btn small" type="button" id="tplNew">+ Новый шаблон</button>
+          <button class="btn small" type="button" id="tplDup">Дублировать</button>
+        </div>
+        <div id="tplEditor" hidden>
+          <div class="inline3" style="grid-template-columns:2fr 1fr">
+            <div><label>Название шаблона *</label><input id="tName" maxlength="60"></div>
+            <div><label>Для раздела</label><select id="tKind"><option value="lora">Готовые LoRA</option></select></div>
+          </div>
+          <label>Описание поста (по умолчанию)</label>
+          <textarea id="tDesc" maxlength="3000" data-fmt placeholder="например: **{название}**: LoRA для Anima Base V1.0"></textarea>
+          <label>Строки с тегами (видны всем)</label>
+          <div id="tRows"></div>
+          <label>Текст только для своих</label>
+          <textarea id="tAlt" maxlength="3000" data-fmt></textarea>
+          <label>Строки только для своих</label>
+          <div id="tAltRows"></div>
+          <label>Слоты для изображений (подписи заготовлены заранее)</label>
+          <p class="dim" style="margin:0 0 6px">Каждая строка это место под картинку. В форме поста подпись уже стоит, тебе остаётся загрузить файл. Пустые слоты при публикации пропускаются. В подписи тоже можно использовать <code>{переменные}</code> и <code>{название}</code>.</p>
+          <div id="tImgs"></div>
+          <button type="button" class="btn small" id="tImgAdd">+ слот для изображения</button>
+          <p class="dim" id="tVarsInfo"></p>
+          <div id="tplMsg"></div>
+          <div class="row"><button class="btn small danger" type="button" id="tDel">Удалить шаблон</button><button class="btn red" type="button" id="tSave">Сохранить шаблон</button></div>
+        </div>
+      </div>
+    </section>
     <section id="setx" hidden>
       <div class="panel">
         <h3>Функции сайта</h3>
@@ -128,11 +161,23 @@
             <div><label>Это вариант чужого поста? (необязательно)</label>
               <select name="variant_of" id="pVariant"></select></div>
           </div>
-          <label>Описание поста</label>
-          <textarea name="description" maxlength="3000" data-fmt placeholder="триггер-слова, рекомендуемый вес, заметки…"></textarea>
-          <label>Текст только для своих (необязательно)</label>
-          <textarea name="alt_note" maxlength="3000" data-fmt placeholder="этот текст увидят только те, кто вошёл по паролю"></textarea>
-          <label>Изображения (у каждого своё описание и своя видимость)</label>
+          <div class="tplbox">
+            <div class="tplhead"><div><label>Шаблон поста</label><select id="pTpl"></select></div>
+              <p class="dim" style="margin:0">Шаблон сам заполнит описание и теги. Впиши только то, что меняется от поста к посту. Править шаблоны можно на вкладке «Шаблоны».</p></div>
+            <div id="tplVars" class="tplvars"></div>
+          </div>
+          <details class="texts" id="pTexts" open>
+            <summary>Описание и теги (заполняются по шаблону, можно поправить вручную)</summary>
+            <label>Описание поста</label>
+            <textarea name="description" maxlength="3000" data-fmt placeholder="триггер-слова, рекомендуемый вес, заметки…"></textarea>
+            <label>Теги и триггеры (видны всем)</label>
+            <div id="tagsEd"></div>
+            <label>Текст только для своих (необязательно)</label>
+            <textarea name="alt_note" maxlength="3000" data-fmt placeholder="этот текст увидят только те, кто вошёл по паролю"></textarea>
+            <label>Теги только для своих</label>
+            <div id="altTagsEd"></div>
+          </details>
+          <label>Изображения (у каждого своё описание и своя видимость; по шаблону слоты с подписями уже созданы)</label>
           <div id="newImgs"></div>
           <div class="row" style="justify-content:space-between">
             <button type="button" class="btn small" id="addImgRow">+ ещё изображение</button>
