@@ -105,12 +105,12 @@
         { ...mk(7, "style", "Секретный стиль (бета)", "референсы только для своих", "requested", "", 5), audience: "alt" }
       ],
       posts: [
-        { id: "p1", title: "Linnea", lora_type: "character", audience: "all", description: "Персонаж из Genshin Impact.\nТриггер: linneagenshin, вес 0.8–1.0.", alt_note: "Для своих: рекомендую Euler a, 28 шагов, CFG 5.", civitai_url: "https://civitai.com/", created_at: t(120),
+        { id: "p1", labels: ["Anima", "SDXL"], title: "Linnea", lora_type: "character", audience: "all", description: "Персонаж из Genshin Impact.\nТриггер: linneagenshin, вес 0.8–1.0.", alt_note: "Для своих: рекомендую Euler a, 28 шагов, CFG 5.", civitai_url: "https://civitai.com/", created_at: t(120),
           tags: [{ label: "Триггер-слово для Anima", value: "@linneagenshin", copy: true }, { label: "Триггер-слово для SkyVXL | NekoXL (SDXL)", value: "linneagenshin", copy: true }, { sep: true }, { label: "Тег LoRA в Stable Waifu", value: "<lora:3061436:1.3>", copy: true }, { sep: true }, { label: "Экспертный негативный промпт (необязательно)", value: "unaestheticxl2v10, (unaestheticxl:0.6)", copy: false }],
           alt_tags: [{ label: "Тег LoRA в закрытой версии", value: "<lora:linnea_lora:1.3>", copy: true }] },
-        { id: "p2", title: "Odette", lora_type: "character", audience: "all", description: "Хорошо работает в портретах и в полный рост.", alt_note: "", civitai_url: "https://civitai.com/", created_at: t(60) },
+        { id: "p2", labels: ["SDXL"], title: "Odette", lora_type: "character", audience: "all", description: "Хорошо работает в портретах и в полный рост.", alt_note: "", civitai_url: "https://civitai.com/", created_at: t(60) },
         { id: "p3", title: "Мягкий свет и тени", lora_type: "concept", audience: "all", description: "Концепт: объёмный свет и глубина кадра.", alt_note: "", civitai_url: "", created_at: t(30) },
-        { id: "p5", kind: "mix", title: "Dark Lace Mix", lora_type: "style", audience: "all", description: "Микс стилей: **готика** и кружево.\nТриггер: `darklace`, вес 0.7.", alt_note: "", civitai_url: "https://t.me/", created_at: t(15), author_name: "Тоня", author_role: "admin", created_by: "demo-admin" },
+        { id: "p5", labels: ["Anima"], kind: "mix", title: "Dark Lace Mix", lora_type: "style", audience: "all", description: "Микс стилей: **готика** и кружево.\nТриггер: `darklace`, вес 0.7.", alt_note: "", civitai_url: "https://t.me/", created_at: t(15), author_name: "Тоня", author_role: "admin", created_by: "demo-admin" },
         { id: "p6", kind: "lora", variant_of: "p1", title: "Linnea", lora_type: "character", audience: "all", description: "Мой вариант: другая сила эффекта и другие промпты.\n> совет: пробуй вес 0.6", alt_note: "", civitai_url: "https://civitai.com/", created_at: t(100), author_name: "Буба", author_role: "mod", author_tag: "Создано Бубой", created_by: "demo-mod" },
         { id: "p7", kind: "lora", title: "Rosalind", lora_type: "character", audience: "all", description: "Первый пост от модератора.", alt_note: "", civitai_url: "https://civitai.com/", created_at: t(8), author_name: "Буба", author_role: "mod", author_tag: "Создано Бубой", created_by: "demo-mod" },
         { id: "p4", title: "Бета: ранний чекпойнт Mitya", lora_type: "character", audience: "alt", description: "Закрытый пост: ранний тест, до публичного релиза.", alt_note: "", civitai_url: "", created_at: t(10) }
@@ -272,6 +272,14 @@
 
   // собрать посты с картинками
   // строки тегов: [{label, value, copy}] и разделители [{sep:true}]; лишнее отбрасывается
+  function cleanLabels(arr) {
+    const out = [], seen = new Set();
+    (Array.isArray(arr) ? arr : []).forEach((x) => {
+      const v = String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, 24);
+      if (v && !seen.has(v.toLowerCase()) && out.length < 12) { seen.add(v.toLowerCase()); out.push(v); }
+    });
+    return out;
+  }
   function cleanRows(rows) {
     const out = [];
     (Array.isArray(rows) ? rows : []).forEach((r) => {
@@ -292,6 +300,7 @@
       variant_of: p.variant_of || null,
       tags: Array.isArray(p.tags) ? p.tags : [],
       alt_tags: Array.isArray(p.alt_tags) ? p.alt_tags : [],
+      labels: Array.isArray(p.labels) ? p.labels : [],
       audience: aud(p.audience),
       hearts: p.hearts || 0,
       images: (by[p.id] || []).map((i) => ({ ...i, audience: aud(i.audience) })).sort((a, b) => a.position - b.position)
@@ -335,7 +344,7 @@
           id: p.id, title: p.title, lora_type: p.lora_type, description: p.description,
           civitai_url: p.civitai_url, created_at: p.created_at, hearts: (d.hearts[p.id] || []).length,
           kind: p.kind || "lora", variant_of: p.variant_of || null, author_name: p.author_name || null, author_role: p.author_role || null, author_tag: p.author_tag || null,
-          tags: p.tags || []
+          tags: p.tags || [], labels: p.labels || []
         }));
         const imgs = d.post_images.filter((i) => aud(i.audience) === "all");
         return assemble(posts, imgs).sort(byCreated);
@@ -839,7 +848,7 @@
           title: post.title, lora_type: post.lora_type, audience: aud(post.audience),
           description: post.description || null, alt_note: post.alt_note || null, civitai_url: post.civitai_url || null,
           kind: post.kind === "mix" ? "mix" : "lora",
-          tags: cleanRows(post.tags), alt_tags: cleanRows(post.alt_tags)
+          tags: cleanRows(post.tags), alt_tags: cleanRows(post.alt_tags), labels: cleanLabels(post.labels)
         };
         if (post.variant_of) row.variant_of = post.variant_of;
         if (!live) {
@@ -878,11 +887,13 @@
           if (me.role === "mod" && tp.created_by !== me.user_id) throw new Error("Можно менять только свои посты.");
           if ("tags" in patch) patch = { ...patch, tags: cleanRows(patch.tags) };
           if ("alt_tags" in patch) patch = { ...patch, alt_tags: cleanRows(patch.alt_tags) };
+          if ("labels" in patch) patch = { ...patch, labels: cleanLabels(patch.labels) };
           Object.assign(tp, patch);
           return demoSave(d);
         }
         if ("tags" in patch) patch = { ...patch, tags: cleanRows(patch.tags) };
         if ("alt_tags" in patch) patch = { ...patch, alt_tags: cleanRows(patch.alt_tags) };
+        if ("labels" in patch) patch = { ...patch, labels: cleanLabels(patch.labels) };
         const { error } = await sb.from("posts").update(patch).eq("id", id);
         if (error) throw error;
       },
@@ -1058,6 +1069,7 @@
         const data = {
           description: String(t.data.description || "").slice(0, 3000), alt_note: String(t.data.alt_note || "").slice(0, 3000),
           rows: cleanRows(t.data.rows), alt_rows: cleanRows(t.data.alt_rows),
+          labels: cleanLabels(t.data.labels),
           images: (Array.isArray(t.data.images) ? t.data.images : []).slice(0, 30).map((i) => ({ caption: String((i && i.caption) || "").slice(0, 1000), audience: i && i.audience === "alt" ? "alt" : "all" })).filter((i) => i.caption.trim() || i.audience === "alt")
         };
         const row = { name: String(t.name || "").trim().slice(0, 60), kind: t.kind === "mix" ? "mix" : "lora", data, updated_at: new Date().toISOString() };

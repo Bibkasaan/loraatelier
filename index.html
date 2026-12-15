@@ -97,7 +97,7 @@
   <!-- Готовые LoRA -->
   <section id="gallery" hidden>
     <div class="controls">
-      <input type="search" id="gSearch" placeholder="Найти LoRA по названию…" autocomplete="off">
+      <input type="search" id="gSearch" placeholder="Найти LoRA по названию или метке…" autocomplete="off">
       <select id="gType"></select>
       <select id="gSort">
         <option value="new">Сначала новые</option>
@@ -105,13 +105,14 @@
       </select>
       <button type="button" class="chip" id="gFav">☆ Избранное</button>
     </div>
+    <div class="lblbar" id="gLbls"></div>
     <div class="grid" id="grid"></div>
   </section>
 
   <!-- Миксы / Меши -->
   <section id="mixes" hidden>
     <div class="controls">
-      <input type="search" id="mSearch" placeholder="Найти микс по названию…" autocomplete="off">
+      <input type="search" id="mSearch" placeholder="Найти микс по названию или метке…" autocomplete="off">
       <select id="mType"></select>
       <select id="mSort">
         <option value="new">Сначала новые</option>
@@ -119,6 +120,7 @@
       </select>
       <button type="button" class="chip" id="mFav">☆ Избранное</button>
     </div>
+    <div class="lblbar" id="mLbls"></div>
     <div class="grid" id="mgrid"></div>
   </section>
 
@@ -589,8 +591,8 @@
   // ---- готовые LoRA и миксы (один и тот же каталог, разные вкладки) ----
   let posts = [], mine = new Set(), openId = null;
   const CATS = {
-    lora: { type: "#gType", sort: "#gSort", search: "#gSearch", fav: "#gFav", grid: "#grid", favOnly: false, noun: "LoRA" },
-    mix:  { type: "#mType", sort: "#mSort", search: "#mSearch", fav: "#mFav", grid: "#mgrid", favOnly: false, noun: "микс" }
+    lora: { type: "#gType", sort: "#gSort", search: "#gSearch", fav: "#gFav", grid: "#grid", lbls: "#gLbls", sel: new Set(), favOnly: false, noun: "LoRA" },
+    mix:  { type: "#mType", sort: "#mSort", search: "#mSearch", fav: "#mFav", grid: "#mgrid", lbls: "#mLbls", sel: new Set(), favOnly: false, noun: "микс" }
   };
   Object.values(CATS).forEach((c) => {
     $(c.type).innerHTML = [["", "Все типы"], ...Object.entries(TYPES)].map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
@@ -598,6 +600,12 @@
     $(c.sort).addEventListener("change", renderGallery);
     $(c.search).addEventListener("input", renderGallery);
     $(c.fav).addEventListener("click", () => { c.favOnly = !c.favOnly; renderGallery(); });
+    $(c.lbls).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-lblf]"); if (!b) return;
+      const k = b.dataset.lblf;
+      if (!k) c.sel.clear(); else if (c.sel.has(k)) c.sel.delete(k); else c.sel.add(k);
+      renderGallery();
+    });
   });
 
   // избранное хранится в этом браузере
@@ -614,6 +622,13 @@
     if (!u) return "";
     return `<a class="btn small ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${p.kind === "mix" ? "Пост в ТГ" : "Civitai"} ↗</a>`;
   };
+  // метки поста: свои + метки его вариантов (так видно, где есть версия для Anima, а где только SDXL)
+  const labelsOf = (p) => {
+    const out = [], seen = new Set();
+    [p, ...posts.filter((v) => v.variant_of === p.id)].forEach((x) => (x.labels || []).forEach((l) => { const k = String(l).toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(l); } }));
+    return out;
+  };
+  const lblsHtml = (p) => { const l = labelsOf(p); return l.length ? `<div class="lbls">${l.map((x) => `<span class="lbl">${esc(x)}</span>`).join("")}</div>` : ""; };
   const mainPosts = (kind) => posts.filter((p) => !p.variant_of && (p.kind || "lora") === kind);
 
   function renderCatalog(kind) {
@@ -624,16 +639,27 @@
     const favCount = all.filter((p) => favs.has(p.id)).length;
     $(c.fav).textContent = (c.favOnly ? "★" : "☆") + " Избранное" + (favCount ? " (" + favCount + ")" : "");
     $(c.fav).classList.toggle("on", c.favOnly);
-    let list = all.filter((p) => (!type || p.lora_type === type) && (!q || p.title.toLowerCase().includes(q)) && (!c.favOnly || favs.has(p.id)));
+    // панель меток: все метки этого раздела со счётчиками; выбранные работают как «И»
+    const cnt = new Map();
+    all.forEach((p) => labelsOf(p).forEach((l) => { const k = l.toLowerCase(); const e = cnt.get(k) || { name: l, n: 0 }; e.n++; cnt.set(k, e); }));
+    [...c.sel].forEach((k) => { if (!cnt.has(k)) c.sel.delete(k); });
+    const lbar = $(c.lbls);
+    lbar.innerHTML = cnt.size ? `<span class="dim">Метки:</span>` + [...cnt.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, e]) => `<button type="button" class="chip ${c.sel.has(k) ? "on" : ""}" data-lblf="${esc(k)}">${esc(e.name)} <small>${e.n}</small></button>`).join("") + (c.sel.size ? `<button type="button" class="chip" data-lblf="">сбросить</button>` : "") : "";
+    let list = all.filter((p) => {
+      const ls = labelsOf(p).map((l) => l.toLowerCase());
+      return (!type || p.lora_type === type) && (!c.favOnly || favs.has(p.id))
+        && (!q || p.title.toLowerCase().includes(q) || ls.some((l) => l.includes(q)))
+        && [...c.sel].every((k) => ls.includes(k));
+    });
     list = list.slice().sort(sort === "hearts"
       ? (a, b) => (b.hearts - a.hearts) || (new Date(b.created_at) - new Date(a.created_at))
       : (a, b) => new Date(b.created_at) - new Date(a.created_at));
     $(c.grid).innerHTML = list.length ? list.map((p) =>
       `<div class="tile" data-id="${esc(p.id)}">
         <div class="ph" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}">${cover(p) ? "" : "✝"}${p.images.length > 1 ? `<span class="cnt">${p.images.length} фото</span>` : ""}</div>
-        <div class="meta">${typeBadges(p)}<b>${esc(p.title)}</b>
+        <div class="meta">${typeBadges(p)}<b>${esc(p.title)}</b>${lblsHtml(p)}
           <div class="foot">${heartBtn(p)}${favBtn(p)}${linkBtn(p)}</div></div>
-      </div>`).join("") : `<p class="empty" style="grid-column:1/-1">${q ? "Ничего не нашлось по такому названию" : c.favOnly ? "В избранном пока пусто: нажми ☆ на карточке" : "пока ничего нет"}</p>`;
+      </div>`).join("") : `<p class="empty" style="grid-column:1/-1">${q || c.sel.size ? "Ничего не нашлось по такому запросу" : c.favOnly ? "В избранном пока пусто: нажми ☆ на карточке" : "пока ничего нет"}</p>`;
     $$(c.grid + " .tile").forEach((t) => t.addEventListener("click", (e) => {
       if (e.target.closest("[data-heart], [data-fav], a")) return;
       openPost(t.dataset.id);
@@ -694,7 +720,7 @@
     const cur = (varSel && vs.find((v) => v.id === varSel)) || p;
     const vsw = vs.length ? `<div class="vswitch">${[p, ...vs].map((v) => `<button type="button" data-var="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.author_name || (v === p ? "Тоня" : "Вариант"))}</button>`).join("")}</div>` : "";
     $("#postBox").innerHTML =
-      `${typeBadges(cur)}<h2>${esc(p.title)}</h2>
+      `${typeBadges(cur)}<h2>${esc(p.title)}</h2>${lblsHtml(p)}
        <div class="post-acts">${heartBtn(p)}${favBtn(p)}${linkBtn(cur)}<button class="linkbtn" type="button" data-copylink="${(p.kind || "lora") === "mix" ? "mix" : "lora"}:${esc(p.id)}" title="Скопировать ссылку на этот пост">🔗 Ссылка</button></div>
        ${vsw}
        <div class="ptabs">

@@ -158,9 +158,9 @@
       const variantId = f.elements.variant_of.value || null;
       const mainPost = variantId ? posts.find((x) => x.id === variantId) : null;
       const kind = mainPost ? (mainPost.kind || "lora") : (f.elements.kind ? f.elements.kind.value : "lora");
-      await A.postCreate({ title: f.title.value.trim(), lora_type: f.lora_type.value, audience: f.audience.value, description: f.description.value.trim(), alt_note: f.alt_note.value.trim(), civitai_url: civ, kind, variant_of: variantId, tags: tagsEd.get(), alt_tags: altTagsEd.get() }, items);
+      await A.postCreate({ title: f.title.value.trim(), lora_type: f.lora_type.value, audience: f.audience.value, description: f.description.value.trim(), alt_note: f.alt_note.value.trim(), civitai_url: civ, kind, variant_of: variantId, tags: tagsEd.get(), alt_tags: altTagsEd.get(), labels: labelsEd.get() }, items);
       f.reset(); setLinkLabel();
-      Object.keys(fv).forEach((k) => delete fv[k]); dirty = { desc: false, alt: false, tags: false, altTags: false }; drawFormTpl(true);
+      Object.keys(fv).forEach((k) => delete fv[k]); dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false }; labelsEd.set([]); drawFormTpl(true);
       say(out, "ok", "Пост опубликован."); refresh();
     } catch (err) { say(out, "err", errText(err)); }
     finally { btn.disabled = false; }
@@ -214,6 +214,8 @@
         </div>
         <label>Описание</label>
         <textarea class="pdesc" maxlength="3000" data-fmt>${esc(p.description || "")}</textarea>
+        <label>Метки (для поиска и фильтра)</label>
+        <div class="plabels"></div>
         <label>Теги и триггеры (видны всем)</label>
         <div class="ptags"></div>
         <label>Текст только для своих</label>
@@ -245,7 +247,7 @@
     postEds = {};
     $$("#postList .post[data-id]").forEach((box) => {
       const pp = posts.find((x) => x.id === box.dataset.id); if (!pp || box.classList.contains("ro")) return;
-      postEds[pp.id] = { tags: rowsEditor(box.querySelector(".ptags"), pp.tags), alt: rowsEditor(box.querySelector(".paltags"), pp.alt_tags) };
+      postEds[pp.id] = { labels: labelsEditor(box.querySelector(".plabels"), pp.labels), tags: rowsEditor(box.querySelector(".ptags"), pp.tags), alt: rowsEditor(box.querySelector(".paltags"), pp.alt_tags) };
     });
   }
 
@@ -256,7 +258,7 @@
     try {
       if (t.classList.contains("mkvar")) {
         const f = $("#fPost");
-        f.elements.variant_of.value = p.id; f.title.value = p.title; f.lora_type.value = p.lora_type;
+        f.elements.variant_of.value = p.id; f.title.value = p.title; f.lora_type.value = p.lora_type; dirty.labels = true; labelsEd.set(p.labels || []);
         f.scrollIntoView({ behavior: "smooth", block: "start" }); f.description.focus();
         say($("#postMsg"), "ok", "Заполни описание и картинки своего варианта и нажми «Опубликовать».");
         return;
@@ -266,7 +268,7 @@
         if (civ === null) return say($("#globalMsg"), "err", "Ссылка должна начинаться с https://");
         const title = box.querySelector(".pt").value.trim();
         if (!title) return say($("#globalMsg"), "err", "У поста должно быть название.");
-        await A.postUpdate(p.id, { title, lora_type: box.querySelector(".ptype").value, audience: box.querySelector(".paud").value, civitai_url: civ || null, description: box.querySelector(".pdesc").value.trim() || null, alt_note: box.querySelector(".pnote").value.trim() || null, tags: postEds[p.id] ? postEds[p.id].tags.get() : p.tags, alt_tags: postEds[p.id] ? postEds[p.id].alt.get() : p.alt_tags });
+        await A.postUpdate(p.id, { title, lora_type: box.querySelector(".ptype").value, audience: box.querySelector(".paud").value, civitai_url: civ || null, description: box.querySelector(".pdesc").value.trim() || null, alt_note: box.querySelector(".pnote").value.trim() || null, labels: postEds[p.id] ? postEds[p.id].labels.get() : p.labels, tags: postEds[p.id] ? postEds[p.id].tags.get() : p.tags, alt_tags: postEds[p.id] ? postEds[p.id].alt.get() : p.alt_tags });
         t.textContent = "Готово ✓"; setTimeout(() => (t.textContent = "Сохранить"), 1200);
         posts = await A.posts();
       } else if (t.classList.contains("pdel")) {
@@ -745,10 +747,47 @@
     try { await A.bannerSet({ on: false, image: "", link: $("#bnLink").value.trim(), alt: $("#bnAlt").value.trim() }); say($("#bnMsg"), "ok", "Картинка убрана."); } catch (err) { say($("#bnMsg"), "err", errText(err)); }
   });
 
+  // ---------------- МЕТКИ (Anima, SDXL…) ----------------
+  function knownLabels() {
+    const m = new Map();
+    const add = (x) => { const k = String(x).toLowerCase(); if (!m.has(k)) m.set(k, x); };
+    (posts || []).forEach((p) => (p.labels || []).forEach(add));
+    (tplList || []).forEach((t) => ((t.data && t.data.labels) || []).forEach(add));
+    ["Anima", "SDXL"].forEach(add);
+    return [...m.values()].sort((a, b) => a.localeCompare(b));
+  }
+  function labelsEditor(box, initial, onUser) {
+    let list = (initial || []).slice();
+    const has = (v) => list.some((x) => x.toLowerCase() === v.toLowerCase());
+    const norm = (v) => String(v).replace(/\s+/g, " ").trim().slice(0, 24);
+    function draw() {
+      const rest = knownLabels().filter((k) => !has(k));
+      box.classList.add("lbled");
+      box.innerHTML = `<div class="lbl-now">${list.map((x, i) => `<span class="lbl-chip">${esc(x)}<button type="button" data-lrm="${i}" title="Убрать">×</button></span>`).join("")}<input class="lbl-in" maxlength="24" placeholder="${list.length ? "ещё…" : "метка, Enter"}" ${list.length >= 12 ? "disabled" : ""}></div>${rest.length ? `<div class="lbl-sug dim">Уже есть: ${rest.map((k) => `<button type="button" class="chip" data-ladd="${esc(k)}">+ ${esc(k)}</button>`).join("")}</div>` : ""}`;
+    }
+    function add(v) { v = norm(v); if (!v || has(v) || list.length >= 12) return false; list.push(v); draw(); if (onUser) onUser(); return true; }
+    const onClick = (e) => {
+      const r = e.target.closest("[data-lrm]"), a = e.target.closest("[data-ladd]");
+      if (r) { list.splice(+r.dataset.lrm, 1); draw(); if (onUser) onUser(); }
+      else if (a) { add(a.dataset.ladd); const i = box.querySelector(".lbl-in"); if (i) i.focus(); }
+    };
+    const onKey = (e) => {
+      if (!e.target.classList.contains("lbl-in")) return;
+      if (e.key === "Enter" || e.key === ",") { e.preventDefault(); if (add(e.target.value)) { const i = box.querySelector(".lbl-in"); if (i) i.focus(); } else e.target.value = ""; }
+      else if (e.key === "Backspace" && !e.target.value && list.length) { list.pop(); draw(); if (onUser) onUser(); const i = box.querySelector(".lbl-in"); if (i) i.focus(); }
+    };
+    const onBlur = (e) => { if (e.target.classList && e.target.classList.contains("lbl-in") && e.target.value.trim()) add(e.target.value); };
+    if (box._off) box._off();
+    box.addEventListener("click", onClick); box.addEventListener("keydown", onKey); box.addEventListener("focusout", onBlur);
+    box._off = () => { box.removeEventListener("click", onClick); box.removeEventListener("keydown", onKey); box.removeEventListener("focusout", onBlur); };
+    draw();
+    return { get: () => { const i = box.querySelector(".lbl-in"); if (i && i.value.trim()) add(i.value); return list.slice(); }, set: (x) => { list = (x || []).slice(); draw(); } };
+  }
+
   // ---------------- ШАБЛОНЫ ПОСТОВ И СТРОКИ С ТЕГАМИ ----------------
   const VAR_RE = /\{([A-Za-zА-Яа-яЁё0-9_]+)\}/g;
   const BUILTIN = "название";
-  let tplList = [], postEds = {}, dirty = { desc: false, alt: false, tags: false, altTags: false };
+  let tplList = [], postEds = {}, dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false };
   const fv = {};   // значения переменных новой формы
   const tplStore = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
@@ -812,6 +851,8 @@
   // ----- форма нового поста -----
   const tagsEd = rowsEditor($("#tagsEd"), [], () => { dirty.tags = true; });
   const altTagsEd = rowsEditor($("#altTagsEd"), [], () => { dirty.altTags = true; });
+  dirty.labels = false;
+  const labelsEd = labelsEditor($("#fLabels"), [], () => { dirty.labels = true; });
   const formKind = () => {
     const f = $("#fPost"), v = f.elements.variant_of.value, mp = v ? posts.find((x) => x.id === v) : null;
     return mp ? (mp.kind || "lora") : (f.elements.kind ? f.elements.kind.value : "lora");
@@ -849,10 +890,11 @@
     if (!dirty.alt) f.alt_note.value = subst(t.data.alt_note, vals);
     if (!dirty.tags) tagsEd.set(fillRows(t.data.rows, vals));
     if (!dirty.altTags) altTagsEd.set(fillRows(t.data.alt_rows, vals));
+    if (!dirty.labels) labelsEd.set(t.data.labels || []);
     updSlotCaps();
     F.attachAll($("#fPost"));
   }
-  on("#pTpl", "change", () => { const t = curTpl(); tplStore.set("lora_tpl_" + formKind(), t ? t.id : ""); dirty = { desc: false, alt: false, tags: false, altTags: false }; drawVars(); applyTpl(); drawSlots(); });
+  on("#pTpl", "change", () => { const t = curTpl(); tplStore.set("lora_tpl_" + formKind(), t ? t.id : ""); dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false }; drawVars(); applyTpl(); drawSlots(); });
   on("#tplVars", "input", (e) => { const k = e.target.dataset.var; if (k) { fv[k] = e.target.value; applyTpl(); } });
   on("#fPost", "input", (e) => {
     const n = e.target.name;
@@ -864,7 +906,7 @@
   on("#pVariant", "change", () => drawFormTpl(true));
 
   // ----- вкладка «Шаблоны» -----
-  let tCur = null, tRowsEd = null, tAltEd = null;
+  let tCur = null, tRowsEd = null, tAltEd = null, tLblEd = null;
   const tImgRow = (i) => `<div class="imgrow tslot"><span class="dim">Слот</span><input class="tcap" maxlength="1000" placeholder="подпись, например: AM preview (main)" value="${esc((i && i.caption) || "")}"><select class="taud"><option value="all"${i && i.audience === "alt" ? "" : " selected"}>Всем</option><option value="alt"${i && i.audience === "alt" ? " selected" : ""}>Только для своих</option></select><button type="button" class="btn small danger rm">×</button></div>`;
   const drawTImgs = (list) => { $("#tImgs").innerHTML = (list || []).map(tImgRow).join(""); };
   const readTImgs = () => $$("#tImgs .tslot").map((r) => ({ caption: r.querySelector(".tcap").value.trim(), audience: r.querySelector(".taud").value }));
@@ -881,7 +923,7 @@
   function openTpl(t) {
     tCur = t ? { id: t.id } : { id: null };
     const d = t ? t.data : { description: "", alt_note: "", rows: [], alt_rows: [], images: [] };
-    drawTImgs(d.images);
+    drawTImgs(d.images); tLblEd = labelsEditor($("#tLabels"), d.labels);
     $("#tplEditor").hidden = false;
     $("#tName").value = t ? t.name : ""; $("#tKind").value = t ? t.kind : "lora";
     $("#tDesc").value = d.description || ""; $("#tAlt").value = d.alt_note || "";
@@ -890,7 +932,7 @@
     $("#tplMsg").innerHTML = "";
     updVarsInfo(); F.attachAll($("#tplEditor"));
   }
-  function readTpl() { return { description: $("#tDesc").value.trim(), alt_note: $("#tAlt").value.trim(), rows: tRowsEd.get(), alt_rows: tAltEd.get(), images: readTImgs() }; }
+  function readTpl() { return { description: $("#tDesc").value.trim(), alt_note: $("#tAlt").value.trim(), rows: tRowsEd.get(), alt_rows: tAltEd.get(), images: readTImgs(), labels: tLblEd ? tLblEd.get() : [] }; }
   function updVarsInfo() {
     const ks = tplVars(readTpl());
     $("#tVarsInfo").textContent = ks.length ? "Переменные в шаблоне: " + ks.map((k) => "{" + k + "}").join(", ") + (ks.includes(BUILTIN) ? " ({название} подставляется само)" : "") : "Переменных пока нет. Добавь, например, {триггер} в значение строки.";
@@ -902,7 +944,7 @@
     if (!tCur) return;
     const d = readTpl(); openTpl(null);
     $("#tName").value = ($("#tName").value || "") + ""; $("#tDesc").value = d.description; $("#tAlt").value = d.alt_note;
-    tRowsEd.set(d.rows); tAltEd.set(d.alt_rows); drawTImgs(d.images); $("#tName").value = (tplList.find((x) => x.id === $("#tplPick").value) || { name: "Шаблон" }).name + " (копия)"; updVarsInfo();
+    tRowsEd.set(d.rows); tAltEd.set(d.alt_rows); drawTImgs(d.images); tLblEd.set(d.labels); $("#tName").value = (tplList.find((x) => x.id === $("#tplPick").value) || { name: "Шаблон" }).name + " (копия)"; updVarsInfo();
   });
   on("#tSave", "click", async () => {
     const out = $("#tplMsg"), name = $("#tName").value.trim();
