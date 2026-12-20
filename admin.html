@@ -42,6 +42,7 @@
       <!-- @admin --><button data-tab="artx">Статьи</button>
       <button data-tab="linkx">Ссылки</button><!-- @end -->
       <button data-tab="tplx">Шаблоны</button>
+      <!-- @admin --><button data-tab="statx">Статистика</button><!-- @end -->
       <button data-tab="setx">Настройки</button>
     </nav>
 
@@ -164,6 +165,15 @@
     <!-- @end -->
 
     <!-- НАСТРОЙКИ -->
+    <!-- @admin --><section id="statx" hidden>
+      <div class="panel">
+        <div class="toolbar"><h2 style="margin:0">Статистика</h2>
+          <select id="stDays"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select>
+          <button class="btn small" type="button" id="stReload">Обновить</button></div>
+        <p class="dim">Считаются открытия постов, поиск и копирование тегов. Без личных данных: только случайный номер браузера, повторы за 10 минут не учитываются.</p>
+        <div id="stBox"></div>
+      </div>
+    </section><!-- @end -->
     <section id="tplx" hidden>
       <div class="panel">
         <h3>Шаблоны постов</h3>
@@ -284,6 +294,11 @@
               <select name="kind" id="pKind"><option value="lora">Готовые LoRA</option><option value="mix">Миксы/Меши</option></select></div><!-- @end -->
             <div><label>Это вариант чужого поста? (необязательно)</label>
               <select name="variant_of" id="pVariant"></select></div>
+          </div>
+          <div class="inline3 pubrow" style="grid-template-columns:1fr 1fr 1fr">
+            <div><label>Публикация</label><label class="chkl"><input type="checkbox" name="draft"> Черновик (пока не показывать)</label></div>
+            <div><label>Опубликовать в (необязательно)</label><input type="datetime-local" name="publish_at"></div>
+            <!-- @admin --><div><label>Закреп</label><label class="chkl"><input type="checkbox" name="pinned"> Закрепить сверху</label></div><!-- @end -->
           </div>
           <div class="tplbox">
             <div class="tplhead"><div><label>Шаблон поста</label><select id="pTpl"></select></div>

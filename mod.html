@@ -41,6 +41,7 @@
       <button data-tab="qax">Вопрос-ответ <span id="qaBadge"></span></button>
       
       <button data-tab="tplx">Шаблоны</button>
+      
       <button data-tab="setx">Настройки</button>
     </nav>
 
@@ -78,6 +79,7 @@
     
 
     <!-- НАСТРОЙКИ -->
+    
     <section id="tplx" hidden>
       <div class="panel">
         <h3>Шаблоны постов</h3>
@@ -162,6 +164,11 @@
             
             <div><label>Это вариант чужого поста? (необязательно)</label>
               <select name="variant_of" id="pVariant"></select></div>
+          </div>
+          <div class="inline3 pubrow" style="grid-template-columns:1fr 1fr 1fr">
+            <div><label>Публикация</label><label class="chkl"><input type="checkbox" name="draft"> Черновик (пока не показывать)</label></div>
+            <div><label>Опубликовать в (необязательно)</label><input type="datetime-local" name="publish_at"></div>
+            
           </div>
           <div class="tplbox">
             <div class="tplhead"><div><label>Шаблон поста</label><select id="pTpl"></select></div>

@@ -301,6 +301,7 @@
       tags: Array.isArray(p.tags) ? p.tags : [],
       alt_tags: Array.isArray(p.alt_tags) ? p.alt_tags : [],
       labels: Array.isArray(p.labels) ? p.labels : [],
+      pinned: !!p.pinned, draft: !!p.draft, publish_at: p.publish_at || null,
       audience: aud(p.audience),
       hearts: p.hearts || 0,
       images: (by[p.id] || []).map((i) => ({ ...i, audience: aud(i.audience) })).sort((a, b) => a.position - b.position)
@@ -308,6 +309,7 @@
   }
 
   // в публичной таблице нет отменённых, отклонённых и архивных заявок
+  const liveP = (p) => !p.draft && (!p.publish_at || new Date(p.publish_at) <= new Date());
   const visibleReq = (r) => r.status !== "cancelled" && r.status !== "rejected" && !r.archived;
   const normTxt = (t) => String(t || "").toLowerCase().replace(/[\s\-_.,:;!?()\[\]{}'"`~@#$%^&*+=\/\\|<>«»]+/g, "");
   const urlKey = (u) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[\/#?]+$/, "");
@@ -317,17 +319,19 @@
 
     // ---------- публичная часть ----------
     async board() {
-      if (!live) return demoDb().requests.filter((r) => visibleReq(r) && aud(r.audience) === "all").map(boardRow).sort(byUpdated);
+      if (!live) { const d = demoDb(); return d.requests.filter((r) => visibleReq(r) && aud(r.audience) === "all").map((r) => ({ ...boardRow(r), votes: ((d.rvotes || {})[r.id] || []).length })).sort(byUpdated); }
       const { data, error } = await sb.from("board").select("*").order("updated_at", { ascending: false });
       if (error) throw error;
-      return data;
+      const cnt = {};
+      try { const v = await sb.rpc("request_vote_counts"); (v.data || []).forEach((x) => { cnt[x.request_id] = x.votes; }); } catch (e) {}
+      return data.map((r) => ({ ...r, votes: cnt[r.id] || 0 }));
     },
     // таблица закрытой версии: все заявки, включая секретные; неверный пароль -> null
     async altBoard(password) {
       if (!live) {
         const d = demoDb();
         if (!password || password !== (d.settings && d.settings.alt_password)) return null;
-        return d.requests.filter(visibleReq).map(boardRow).sort(byUpdated);
+        return d.requests.filter(visibleReq).map((r) => ({ ...boardRow(r), votes: ((d.rvotes || {})[r.id] || []).length })).sort(byUpdated);
       }
       const { data, error } = await sb.rpc("alt_board", { p_password: password });
       if (error) {
@@ -340,9 +344,9 @@
     async posts() {
       if (!live) {
         const d = demoDb();
-        const posts = d.posts.filter((p) => aud(p.audience) === "all" && (!p.variant_of || aud((d.posts.find((m) => m.id === p.variant_of) || {}).audience) === "all")).map((p) => ({
+        const posts = d.posts.filter((p) => aud(p.audience) === "all" && liveP(p) && (!p.variant_of || (aud((d.posts.find((m) => m.id === p.variant_of) || {}).audience) === "all" && liveP(d.posts.find((m) => m.id === p.variant_of) || {})))).map((p) => ({
           id: p.id, title: p.title, lora_type: p.lora_type, description: p.description,
-          civitai_url: p.civitai_url, created_at: p.created_at, hearts: (d.hearts[p.id] || []).length,
+          civitai_url: p.civitai_url, created_at: p.publish_at || p.created_at, pinned: !!p.pinned, hearts: (d.hearts[p.id] || []).length,
           kind: p.kind || "lora", variant_of: p.variant_of || null, author_name: p.author_name || null, author_role: p.author_role || null, author_tag: p.author_tag || null,
           tags: p.tags || [], labels: p.labels || []
         }));
@@ -362,7 +366,7 @@
       if (!live) {
         const d = demoDb();
         if (!password || password !== (d.settings && d.settings.alt_password)) return null;
-        const posts = d.posts.map((p) => ({ ...p, hearts: (d.hearts[p.id] || []).length }));
+        const posts = d.posts.filter(liveP).map((p) => ({ ...p, created_at: p.publish_at || p.created_at, hearts: (d.hearts[p.id] || []).length }));
         return assemble(posts, d.post_images).sort(byCreated);
       }
       const { data, error } = await sb.rpc("alt_content", { p_password: password });
@@ -384,6 +388,41 @@
       const { data, error } = await sb.rpc("my_hearts", { p_voter: voterId() });
       if (error) throw error;
       return data || [];
+    },
+    async myRequestVotes() {
+      if (!live) { const d = demoDb(), v = voterId(); return Object.keys(d.rvotes || {}).filter((id) => d.rvotes[id].includes(v)); }
+      const { data, error } = await sb.rpc("my_request_votes", { p_voter: voterId() });
+      if (error) return [];
+      return data || [];
+    },
+    async toggleRequestVote(reqId) {
+      if (!live) {
+        const d = demoDb(), v = voterId();
+        d.rvotes = d.rvotes || {};
+        const arr = (d.rvotes[reqId] = d.rvotes[reqId] || []);
+        const i = arr.indexOf(v);
+        if (i >= 0) arr.splice(i, 1); else arr.push(v);
+        demoSave(d);
+        return { voted: i < 0, votes: arr.length };
+      }
+      const { data, error } = await sb.rpc("toggle_request_vote", { p_req: reqId, p_voter: voterId() });
+      if (error) throw error;
+      const r = Array.isArray(data) ? data[0] : data;
+      return { voted: !!r.voted, votes: r.votes };
+    },
+    // статистика: тихо, без ошибок для посетителя
+    track(kind, ref) {
+      try {
+        ref = String(ref || "").trim().toLowerCase().slice(0, 80);
+        if (!ref) return;
+        if (!live) {
+          const d = demoDb(); d.events = d.events || [];
+          d.events.push({ kind, ref, at: new Date().toISOString() });
+          if (d.events.length > 2000) d.events.splice(0, d.events.length - 2000);
+          demoSave(d); return;
+        }
+        sb.rpc("track_event", { p_kind: kind, p_ref: ref, p_voter: voterId() }).then(() => {}, () => {});
+      } catch (e) {}
     },
     async toggleHeart(postId) {
       if (!live) {
@@ -848,7 +887,8 @@
           title: post.title, lora_type: post.lora_type, audience: aud(post.audience),
           description: post.description || null, alt_note: post.alt_note || null, civitai_url: post.civitai_url || null,
           kind: post.kind === "mix" ? "mix" : "lora",
-          tags: cleanRows(post.tags), alt_tags: cleanRows(post.alt_tags), labels: cleanLabels(post.labels)
+          tags: cleanRows(post.tags), alt_tags: cleanRows(post.alt_tags), labels: cleanLabels(post.labels),
+          pinned: !!post.pinned, draft: !!post.draft, publish_at: post.publish_at || null
         };
         if (post.variant_of) row.variant_of = post.variant_of;
         if (!live) {
@@ -1057,6 +1097,26 @@
       },
 
       // ---------- Шаблоны постов ----------
+      async stats(days) {
+        days = Math.min(Math.max(+days || 30, 1), 180);
+        if (!live) {
+          const d = demoDb(), since = Date.now() - days * 864e5;
+          const ev = (d.events || []).filter((e) => new Date(e.at).getTime() >= since);
+          const top = (kind, byPost) => {
+            const m = {}; ev.filter((e) => e.kind === kind).forEach((e) => { m[e.ref] = (m[e.ref] || 0) + 1; });
+            return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 15).map(([ref, n]) => byPost ? { id: ref, title: ((d.posts.find((p) => p.id.toLowerCase() === ref) || {}).title) || "(удалён)", n } : { q: ref, n });
+          };
+          return {
+            days,
+            totals: { open: ev.filter((e) => e.kind === "open").length, search: ev.filter((e) => e.kind === "search").length, copy: ev.filter((e) => e.kind === "copy").length },
+            open: top("open", true), copy: top("copy", true), search: top("search", false),
+            requests: Object.entries(d.rvotes || {}).map(([id, v]) => ({ id, name: (d.requests.find((r) => r.id === id) || {}).character_name || "?", n: v.length })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n).slice(0, 15)
+          };
+        }
+        const { data, error } = await sb.rpc("admin_stats", { p_days: days });
+        if (error) throw error;
+        return data;
+      },
       async templateList() {
         if (!live) { const d = demoDb(); d.templates = d.templates || []; const me = demoMe(); return d.templates.map((t) => ({ ...t, mine: me.role === "admin" || t.created_by === me.user_id })).sort((a, b) => a.name.localeCompare(b.name)); }
         const { data, error } = await sb.from("post_templates").select("*").order("name", { ascending: true });

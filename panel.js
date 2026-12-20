@@ -54,9 +54,13 @@
   }));
 
   let rows = [], posts = [], gallery = [], qa = [], bans = [], flagsState = {};
+  const toIso = (v) => { if (!v) return null; const d = new Date(v); return isNaN(d) ? null : d.toISOString(); };
+  const toLocalInput = (iso) => { if (!iso) return ""; const d = new Date(iso); if (isNaN(d)) return ""; const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+  const postState = (p) => (p.draft ? `<span class="badge" style="color:var(--red)">📝 черновик</span>` : p.publish_at && new Date(p.publish_at) > new Date() ? `<span class="badge">⏰ выйдет ${esc(fmt(p.publish_at))}</span>` : "") + (p.pinned ? `<span class="badge">📌 закреплён</span>` : "");
   async function refresh() {
     try {
       if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadLimit(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
+      if (IS_ADMIN) loadStats();
       flagsState = await api.flags(); drawFlags();
       try { tplList = await A.templateList(); } catch (e) { tplList = []; }
       drawTplPick(); drawFormTpl();
@@ -158,7 +162,7 @@
       const variantId = f.elements.variant_of.value || null;
       const mainPost = variantId ? posts.find((x) => x.id === variantId) : null;
       const kind = mainPost ? (mainPost.kind || "lora") : (f.elements.kind ? f.elements.kind.value : "lora");
-      await A.postCreate({ title: f.title.value.trim(), lora_type: f.lora_type.value, audience: f.audience.value, description: f.description.value.trim(), alt_note: f.alt_note.value.trim(), civitai_url: civ, kind, variant_of: variantId, tags: tagsEd.get(), alt_tags: altTagsEd.get(), labels: labelsEd.get() }, items);
+      await A.postCreate({ title: f.title.value.trim(), lora_type: f.lora_type.value, audience: f.audience.value, description: f.description.value.trim(), alt_note: f.alt_note.value.trim(), civitai_url: civ, kind, variant_of: variantId, draft: f.draft.checked, publish_at: toIso(f.publish_at.value), pinned: IS_ADMIN && !!f.pinned && f.pinned.checked, tags: tagsEd.get(), alt_tags: altTagsEd.get(), labels: labelsEd.get() }, items);
       f.reset(); setLinkLabel();
       Object.keys(fv).forEach((k) => delete fv[k]); dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false }; labelsEd.set([]); drawFormTpl(true);
       say(out, "ok", "Пост опубликован."); refresh();
@@ -194,7 +198,7 @@
     const list = posts.filter((p) => !flt || (flt === "mine" ? (ME && p.created_by === ME.id) : kindOf(p) === flt));
     const byId = {}; posts.forEach((p) => (byId[p.id] = p));
     $("#postList").innerHTML = list.length ? list.map((p) => {
-      const head = `<div class="dim" style="margin:0 0 8px">${kindOf(p) === "mix" ? "Микс" : "LoRA"}${p.variant_of ? " · вариант поста «" + esc((byId[p.variant_of] || {}).title || "?") + "»" : ""} · автор: ${esc(p.author_name || "Тоня")}${p.author_tag ? " · тег «" + esc(p.author_tag) + "»" : ""}</div>`;
+      const head = `<div class="dim" style="margin:0 0 8px">${kindOf(p) === "mix" ? "Микс" : "LoRA"}${p.variant_of ? " · вариант поста «" + esc((byId[p.variant_of] || {}).title || "?") + "»" : ""} · автор: ${esc(p.author_name || "Тоня")}${p.author_tag ? " · тег «" + esc(p.author_tag) + "»" : ""} ${postState(p)}</div>`;
       if (!canEdit(p)) {
         const hasMine = posts.some((v) => v.variant_of === p.id && ME && v.created_by === ME.id);
         return `<div class="panel post ro" data-id="${esc(p.id)}"><div class="toolbar"><b>${esc(p.title)}</b>
@@ -209,8 +213,11 @@
           <div><label>Тип</label><select class="ptype">${typeOpts(p.lora_type)}</select></div>
           <div><label>${kindOf(p) === "mix" ? "Пост в Telegram" : "Civitai"}</label><input class="pciv" value="${esc(p.civitai_url || "")}" placeholder="https://…"></div>
         </div>
-        <div class="inline3" style="grid-template-columns:1fr 3fr">
+        <div class="inline3" style="grid-template-columns:1fr 1fr 1fr 1fr">
           <div><label>Кто видит пост</label><select class="paud">${audOpts(p.audience)}</select></div>
+          <div><label>Публикация</label><label class="chkl"><input type="checkbox" class="pdraft" ${p.draft ? "checked" : ""}> Черновик</label></div>
+          <div><label>Опубликовать в</label><input type="datetime-local" class="ppub" value="${esc(toLocalInput(p.publish_at))}"></div>
+          ${IS_ADMIN ? `<div><label>Закреп</label><label class="chkl"><input type="checkbox" class="ppin" ${p.pinned ? "checked" : ""}> Сверху</label></div>` : ""}
         </div>
         <label>Описание</label>
         <textarea class="pdesc" maxlength="3000" data-fmt>${esc(p.description || "")}</textarea>
@@ -268,7 +275,7 @@
         if (civ === null) return say($("#globalMsg"), "err", "Ссылка должна начинаться с https://");
         const title = box.querySelector(".pt").value.trim();
         if (!title) return say($("#globalMsg"), "err", "У поста должно быть название.");
-        await A.postUpdate(p.id, { title, lora_type: box.querySelector(".ptype").value, audience: box.querySelector(".paud").value, civitai_url: civ || null, description: box.querySelector(".pdesc").value.trim() || null, alt_note: box.querySelector(".pnote").value.trim() || null, labels: postEds[p.id] ? postEds[p.id].labels.get() : p.labels, tags: postEds[p.id] ? postEds[p.id].tags.get() : p.tags, alt_tags: postEds[p.id] ? postEds[p.id].alt.get() : p.alt_tags });
+        await A.postUpdate(p.id, { draft: box.querySelector(".pdraft").checked, publish_at: toIso(box.querySelector(".ppub").value), ...(IS_ADMIN ? { pinned: box.querySelector(".ppin").checked } : {}), title, lora_type: box.querySelector(".ptype").value, audience: box.querySelector(".paud").value, civitai_url: civ || null, description: box.querySelector(".pdesc").value.trim() || null, alt_note: box.querySelector(".pnote").value.trim() || null, labels: postEds[p.id] ? postEds[p.id].labels.get() : p.labels, tags: postEds[p.id] ? postEds[p.id].tags.get() : p.tags, alt_tags: postEds[p.id] ? postEds[p.id].alt.get() : p.alt_tags });
         t.textContent = "Готово ✓"; setTimeout(() => (t.textContent = "Сохранить"), 1200);
         posts = await A.posts();
       } else if (t.classList.contains("pdel")) {
@@ -746,6 +753,24 @@
     bn.image = ""; $("#bnOn").checked = false; drawBnPrev();
     try { await A.bannerSet({ on: false, image: "", link: $("#bnLink").value.trim(), alt: $("#bnAlt").value.trim() }); say($("#bnMsg"), "ok", "Картинка убрана."); } catch (err) { say($("#bnMsg"), "err", errText(err)); }
   });
+
+  // ---------------- СТАТИСТИКА (только админ) ----------------
+  async function loadStats() {
+    const box = $("#stBox"); if (!box) return;
+    box.innerHTML = `<p class="dim">Загрузка…</p>`;
+    try {
+      const s = await A.stats(+$("#stDays").value || 30);
+      const tbl = (title, rows, cols) => `<div class="stcol"><h3>${title}</h3>${rows && rows.length ? `<table class="sttbl">${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td>${cols(r)}</td><td class="c">${r.n}</td></tr>`).join("")}</table>` : `<p class="dim">пока пусто</p>`}</div>`;
+      box.innerHTML = `<div class="stsum"><div><b>${s.totals.open}</b><span>открытий постов</span></div><div><b>${s.totals.search}</b><span>поисковых запросов</span></div><div><b>${s.totals.copy}</b><span>копирований тегов</span></div></div>
+        <div class="stgrid">
+          ${tbl("Чаще всего открывают", s.open, (r) => esc(r.title))}
+          ${tbl("Чаще всего копируют теги", s.copy, (r) => esc(r.title))}
+          ${tbl("Что ищут", s.search, (r) => esc(r.q))}
+          ${tbl("Самые востребованные заявки («мне тоже нужно»)", s.requests, (r) => esc(r.name))}
+        </div>`;
+    } catch (err) { box.innerHTML = `<p class="msg err">Не удалось загрузить: ${esc((err && err.message) || err)}</p>`; }
+  }
+  on("#stReload", "click", loadStats); on("#stDays", "change", loadStats);
 
   // ---------------- МЕТКИ (Anima, SDXL…) ----------------
   function knownLabels() {
