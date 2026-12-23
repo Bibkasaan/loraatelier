@@ -7,7 +7,7 @@
 <title>Админка — LoRA Atelier</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=11">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-panel="admin">
@@ -40,7 +40,8 @@
       <button data-tab="galx">Галерея LoRA <span id="galBadge"></span></button>
       <button data-tab="qax">Вопрос-ответ <span id="qaBadge"></span></button>
       <!-- @admin --><button data-tab="artx">Статьи</button>
-      <button data-tab="linkx">Ссылки</button><!-- @end -->
+      <button data-tab="linkx">Ссылки</button>
+      <button data-tab="phonex">Телефон</button><!-- @end -->
       <button data-tab="tplx">Шаблоны</button>
       <!-- @admin --><button data-tab="statx">Статистика</button><!-- @end -->
       <button data-tab="setx">Настройки</button>
@@ -161,6 +162,44 @@
         <div id="linkMsg"></div>
       </div>
       <div id="linkRows"></div>
+    </section>
+
+    <!-- ТЕЛЕФОН -->
+    <section id="phonex" hidden>
+      <div class="panel">
+        <h3>Новый ответ телефона</h3>
+        <p class="dim" style="margin:0 0 6px">Посетитель пишет фразу в трубку, телефон отвечает. Большие буквы, знаки препинания и «ё» не важны. Если ответов несколько, телефон каждый раз выбирает случайный. Списка фраз посетители не видят.</p>
+        <form id="fPhone">
+          <div class="inline3" style="grid-template-columns:1fr 1fr">
+            <div><label>Что пишет посетитель (каждая фраза с новой строки) *</label><textarea name="phrases" rows="4" required placeholder="привет&#10;алло"></textarea></div>
+            <div><label>Что отвечает телефон (каждый вариант с новой строки) *</label><textarea name="replies" rows="4" required placeholder="Ателье слушает."></textarea></div>
+          </div>
+          <div class="inline3" style="grid-template-columns:2fr 1fr auto;align-items:end">
+            <div><label>Когда отвечать</label><select name="match"><option value="exact">Фраза написана целиком</option><option value="contains">Фраза встречается в сообщении</option></select></div>
+            <div><label>Порядок (меньше = важнее)</label><input name="position" type="number" value="0"></div>
+            <button class="btn red" type="submit">Добавить</button>
+          </div>
+        </form>
+        <div id="phoneMsg"></div>
+      </div>
+      <div class="panel">
+        <h3>Если фраза незнакома</h3>
+        <form id="fPhoneDef">
+          <label>Ответы (каждый вариант с новой строки). Если пусто, телефон скажет «Не узнаю тебя.»</label>
+          <textarea name="def" rows="3" maxlength="4000"></textarea>
+          <div class="row"><button class="btn red" type="submit">Сохранить</button></div>
+        </form>
+        <div id="phoneDefMsg"></div>
+      </div>
+      <div class="panel">
+        <h3>Проверить</h3>
+        <form id="fPhoneTest" class="inline" style="grid-template-columns:1fr auto;align-items:end">
+          <div><label>Фраза</label><input name="t" maxlength="200" required autocomplete="off"></div>
+          <button class="btn" type="submit">Спросить телефон</button>
+        </form>
+        <div id="phoneTestMsg"></div>
+      </div>
+      <div id="phoneRows"></div>
     </section>
     <!-- @end -->
 
@@ -356,7 +395,7 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="api.js"></script>
-<script src="panel.js"></script>
+<script src="api.js?v=11"></script>
+<script src="panel.js?v=11"></script>
 </body>
 </html>

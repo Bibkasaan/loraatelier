@@ -60,7 +60,7 @@
   async function refresh() {
     try {
       if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadLimit(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
-      if (IS_ADMIN) loadStats();
+      if (IS_ADMIN) { loadStats(); loadPhone(); }
       flagsState = await api.flags(); drawFlags();
       try { tplList = await A.templateList(); } catch (e) { tplList = []; }
       drawTplPick(); drawFormTpl();
@@ -585,6 +585,67 @@
     } catch (err) { say($("#globalMsg"), "err", err.message || String(err)); }
   });
 
+  // ---------------- ТЕЛЕФОН (ответы на фразы) ----------------
+  const lines = (v) => String(v || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  function readPhone(p) {
+    const phrases = [...new Set(lines(p.phrases))], replies = lines(p.replies);
+    if (!phrases.length || !replies.length) throw new Error("Нужна хотя бы одна фраза и один ответ");
+    if (phrases.some((x) => !/[\p{L}\p{N}]/u.test(x))) throw new Error("В каждой фразе должна быть хотя бы одна буква или цифра");
+    if (phrases.some((x) => x.length > 200)) throw new Error("Фраза не длиннее 200 символов");
+    if (phrases.length > 30 || replies.length > 20) throw new Error("Не больше 30 фраз и 20 ответов в одной карточке");
+    if (replies.some((x) => x.length > 600)) throw new Error("Ответ не длиннее 600 символов");
+    return { phrases, replies, match: p.match, enabled: p.enabled !== false, position: parseInt(p.position, 10) || 0 };
+  }
+  // пока в базе нет таблицы, остальная админка должна работать
+  async function loadPhone() {
+    const box = $("#phoneRows"); if (!box) return;
+    try {
+      const list = await A.phoneList();
+      box.innerHTML = list.length ? list.map((l) => `
+        <div class="panel phone" data-id="${esc(l.id)}">
+          <div class="inline3" style="grid-template-columns:1fr 1fr">
+            <div><label>Фразы посетителя</label><textarea class="php" rows="${Math.min(8, Math.max(2, l.phrases.length))}">${esc(l.phrases.join("\n"))}</textarea></div>
+            <div><label>Ответы телефона</label><textarea class="phr" rows="${Math.min(8, Math.max(2, l.replies.length))}">${esc(l.replies.join("\n"))}</textarea></div>
+          </div>
+          <div class="inline3" style="grid-template-columns:2fr 1fr 1fr">
+            <div><label>Когда отвечать</label><select class="phm">${opt("exact", l.match, "Фраза написана целиком")}${opt("contains", l.match, "Фраза встречается в сообщении")}</select></div>
+            <div><label>Порядок</label><input class="phpos" type="number" value="${l.position || 0}"></div>
+            <div><label>Работает</label><label class="chkl"><input type="checkbox" class="phon" ${l.enabled ? "checked" : ""}> Включено</label></div>
+          </div>
+          <div class="phmsg"></div>
+          <div class="row"><button class="btn small danger phdel" type="button">Удалить</button><button class="btn small red phsave" type="button">Сохранить</button></div>
+        </div>`).join("") : `<p class="empty">ответов пока нет</p>`;
+      $("#fPhoneDef").def.value = await A.settingGet("phone_unknown");
+    } catch (err) { box.innerHTML = `<div class="msg err">Телефон пока не настроен: запусти обновление базы в Supabase.</div>`; }
+  }
+  on("#fPhone", "submit", async (e) => {
+    e.preventDefault(); const f = e.target, out = $("#phoneMsg");
+    try { await A.phoneSave(readPhone({ phrases: f.phrases.value, replies: f.replies.value, match: f.match.value, position: f.position.value })); f.reset(); say(out, "ok", "Добавлено."); loadPhone(); }
+    catch (err) { say(out, "err", err.message || String(err)); }
+  });
+  on("#fPhoneDef", "submit", async (e) => {
+    e.preventDefault(); const out = $("#phoneDefMsg");
+    try { await A.settingSet("phone_unknown", lines(e.target.def.value).join("\n")); say(out, "ok", "Сохранено."); } catch (err) { say(out, "err", errText(err)); }
+  });
+  on("#fPhoneTest", "submit", async (e) => {
+    e.preventDefault(); const out = $("#phoneTestMsg");
+    const r = await api.phoneSay(e.target.t.value);
+    say(out, r.hit ? "ok" : "err", r.hit ? "Телефон: " + r.reply : "Фраза незнакома. Телефон: " + (r.reply || "Не узнаю тебя."));
+  });
+  on("#phoneRows", "click", async (e) => {
+    const box = e.target.closest(".phone"); if (!box) return;
+    const id = box.dataset.id, v = (c) => box.querySelector(c);
+    try {
+      if (e.target.classList.contains("phsave")) {
+        await A.phoneSave({ id, ...readPhone({ phrases: v(".php").value, replies: v(".phr").value, match: v(".phm").value, position: v(".phpos").value, enabled: v(".phon").checked }) });
+        v(".phmsg").innerHTML = ""; e.target.textContent = "Готово ✓"; setTimeout(() => (e.target.textContent = "Сохранить"), 1200);
+      } else if (e.target.classList.contains("phdel")) {
+        if (!confirm("Удалить этот ответ?")) return;
+        await A.phoneDelete(id); loadPhone();
+      }
+    } catch (err) { say(v(".phmsg"), "err", err.message || String(err)); }
+  });
+
   // ---------------- СТАТЬИ (черновики и публикация) ----------------
   let artList = [], art = null;
   async function loadArticlesAdmin() { artList = await A.articleList(); drawArtRows(); }
@@ -759,6 +820,7 @@
     const box = $("#stBox"); if (!box) return;
     box.innerHTML = `<p class="dim">Загрузка…</p>`;
     try {
+      if (typeof A.stats !== "function") throw new Error("файл api.js на сайте старой версии: замени его на новый из архива и обнови страницу (Ctrl+F5)");
       const s = await A.stats(+$("#stDays").value || 30);
       const tbl = (title, rows, cols) => `<div class="stcol"><h3>${title}</h3>${rows && rows.length ? `<table class="sttbl">${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td>${cols(r)}</td><td class="c">${r.n}</td></tr>`).join("")}</table>` : `<p class="dim">пока пусто</p>`}</div>`;
       box.innerHTML = `<div class="stsum"><div><b>${s.totals.open}</b><span>открытий постов</span></div><div><b>${s.totals.search}</b><span>поисковых запросов</span></div><div><b>${s.totals.copy}</b><span>копирований тегов</span></div></div>

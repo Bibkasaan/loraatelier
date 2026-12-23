@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoRA Atelier — таблица заявок</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';document.documentElement.dataset.design=localStorage.getItem('lora_design')||'v2';if(localStorage.getItem('lora_side')==='0')document.documentElement.dataset.side='off';}catch(e){document.documentElement.dataset.design='v2';}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}</script>
+<script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';var d=localStorage.getItem('lora_design')||'v3';if(['v1','v2','v3'].indexOf(d)<0)d='v3';document.documentElement.dataset.design=d;if(d==='v2')document.documentElement.dataset.split='';if(d==='v3')document.documentElement.dataset.theme='dark';if(localStorage.getItem('lora_side')==='0')document.documentElement.dataset.side='off';}catch(e){document.documentElement.dataset.design='v2';document.documentElement.dataset.split='';}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=11">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
+
+
 <style>/* метки: продублировано здесь, чтобы рамки были, даже если style.css в кэше */
 .lbls{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
 .lbl{display:inline-block;padding:1px 9px;border:1px solid var(--line2,#44444b);color:var(--accent-text,#8fb4ff);font-size:.85rem;letter-spacing:.04em;background:transparent;font-family:inherit}
@@ -25,24 +30,44 @@
 .pnav button{cursor:pointer;border:1px solid var(--line2,#44444b);background:transparent;color:var(--dim,#aaa);padding:3px 12px;font:inherit}
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 </head>
 <body>
 <div class="bg2" aria-hidden="true"></div>
+<div class="bg3" aria-hidden="true"></div>
 <div class="wrap">
 <button class="navtoggle" id="navToggle" type="button" aria-label="Меню разделов" aria-expanded="false" title="Разделы">‹</button>
 <div class="navscrim" id="navScrim"></div>
 
+  <div class="cloth7" aria-hidden="true"><i class="fab"></i><i class="xs l"></i><i class="xs r"></i><i class="xs t"></i><i class="xs b"></i></div>
+  <button type="button" class="snd7" id="snd7" title="Звуки сайта" aria-label="Звуки сайта">♪</button>
   <div class="themewrap">
     <button class="themebtn" id="themeBtn" type="button" title="Оформление" aria-label="Оформление" aria-haspopup="true" aria-expanded="false">☾</button>
     <div class="themepop" id="themePop" hidden>
       <div class="tp-h">Оформление</div>
       <button type="button" class="tp-opt" data-design="v1">Классика</button>
       <button type="button" class="tp-opt" data-design="v2">Классика 2.0</button>
-      <div class="tp-h">Тема</div>
-      <button type="button" class="tp-opt" data-mode="dark">☾ Тёмная</button>
-      <button type="button" class="tp-opt" data-mode="light">☀ Светлая</button>
+      <button type="button" class="tp-opt" data-design="v3">Классика 3.0</button>
+      <div class="tp-h tp-mode">Тема</div>
+      <button type="button" class="tp-opt tp-mode" data-mode="dark">☾ Тёмная</button>
+      <button type="button" class="tp-opt tp-mode" data-mode="light">☀ Светлая</button>
     </div>
+  </div>
+
+  <div class="v3head v3only">
+    <div class="v3banner"><img class="bimg" src="g5-banner5.webp" alt="" draggable="false">
+      <h1 class="v3title" aria-label="LoRA Atelier"><svg viewBox="-3 -3 577 92" aria-hidden="true"><path fill-rule="evenodd" d="M187.2 76.0C186.6 75.9 185.4 75.4 184.5 74.9C179.9 72.7 177.9 69.9 176.2 63.4C175.2 59.9 173.0 54.8 171.2 52.1C169.4 49.2 166.3 47.3 162.6 46.7C160.8 46.3 160.5 46.5 159.5 48.6C158.0 51.5 155.6 53.6 152.2 55.1C149.8 56.1 149.8 56.3 152.1 57.6C152.9 58.1 154.3 59.1 155.1 59.8C161.1 64.9 165.4 65.3 170.2 61.4C172.0 60.0 172.3 60.6 171.3 62.9C168.3 69.5 160.3 74.1 154.5 72.7C151.8 72.0 150.3 71.1 147.5 68.5C143.1 64.2 141.5 63.4 137.5 63.4C133.2 63.4 130.4 64.8 128.9 67.8C127.9 69.6 126.9 68.8 126.9 66.1C127.0 63.5 128.3 61.5 131.3 59.3C135.9 56.0 136.7 54.4 136.7 49.0C136.7 46.3 136.7 45.8 136.4 44.8C133.9 36.7 134.4 29.6 137.8 25.0C140.0 22.1 132.1 26.2 128.6 29.8C126.8 31.7 126.1 32.9 125.8 34.8C125.4 36.4 125.4 36.4 124.8 35.7C124.0 34.8 123.6 32.1 124.0 29.7C125.4 20.9 132.4 14.7 141.9 14.0C144.3 13.8 146.9 13.4 149.4 12.8C151.8 12.2 151.9 12.4 149.7 14.7C147.9 16.7 146.7 18.4 145.9 20.7C144.1 25.4 144.0 34.0 145.7 41.8C146.7 46.8 145.9 50.0 143.0 53.2C141.4 55.0 141.5 55.7 143.4 55.4C146.9 55.0 150.5 50.2 150.5 45.8C150.5 44.9 149.7 39.7 149.4 38.3C149.3 37.7 149.1 36.3 149.0 35.2C148.9 34.1 148.7 32.4 148.6 31.2C147.5 23.1 148.9 18.9 154.2 15.1C154.9 14.5 156.0 13.7 156.5 13.3C158.2 12.1 160.5 10.7 162.1 9.9C167.1 7.4 174.3 8.4 179.0 12.1C182.7 15.0 183.9 17.6 183.9 22.2L183.9 24.8L183.3 26.3C181.7 30.2 178.9 33.9 175.2 37.1C173.9 38.1 172.4 39.4 171.7 39.9C171.1 40.5 170.2 41.2 169.6 41.6C167.9 42.7 168.2 43.0 171.1 43.8C181.0 46.1 186.8 51.8 189.8 62.2C190.5 64.9 190.6 65.1 191.5 66.0C193.2 67.9 196.1 67.3 197.5 64.9C198.7 63.0 199.2 63.7 199.2 67.0L199.2 69.1L198.5 70.5C196.3 75.1 191.9 77.2 187.2 76.0ZM59.6 76.0C58.8 75.8 58.2 75.5 56.1 74.1C51.2 70.8 44.2 67.9 39.4 67.1C38.9 67.0 37.3 66.8 36.0 66.6C32.4 66.0 27.1 65.8 22.4 66.0L18.5 66.1L16.9 66.9C15.3 67.7 14.7 68.3 14.4 69.4C14.0 71.1 12.7 70.5 12.9 68.7C13.2 65.5 17.1 60.8 21.4 58.5C24.6 56.8 25.9 55.7 27.1 53.8C28.7 51.4 28.7 49.7 27.1 46.4C25.5 43.0 25.2 38.8 26.4 36.3C26.5 36.1 26.8 35.3 27.1 34.6C27.7 32.8 27.6 32.7 25.5 33.8C23.7 34.8 21.0 35.7 19.4 36.0C15.2 36.7 12.7 38.7 11.8 42.0C11.5 42.9 11.3 43.8 11.2 44.0C10.9 44.5 10.4 44.4 10.2 43.9C7.2 36.2 12.4 27.3 21.4 24.6C23.4 24.0 26.2 23.0 27.7 22.3C31.3 20.6 32.9 19.7 35.3 18.1C38.2 16.2 38.4 16.1 38.7 16.4C38.9 16.7 38.8 16.8 37.4 19.8C35.5 23.5 34.3 26.9 34.0 29.5C33.8 31.0 33.9 35.5 34.1 36.5C34.4 37.3 35.4 40.0 36.0 41.5C38.3 47.0 36.6 51.8 30.5 56.2C28.9 57.4 28.6 57.7 28.7 58.1C28.9 58.4 29.3 58.4 32.5 57.9C36.9 57.2 37.1 57.1 38.8 54.6C41.7 50.4 42.1 46.4 40.1 41.2C37.9 35.7 37.7 34.5 37.7 30.7C37.7 25.5 38.8 22.6 42.8 17.1C46.2 12.5 51.5 8.5 54.1 8.5C55.8 8.5 59.0 9.9 62.2 12.1C69.3 16.9 72.4 17.3 77.7 14.0C79.4 13.0 79.6 13.8 78.2 16.2C76.3 19.4 73.2 22.7 70.4 24.7C64.6 28.7 55.4 26.5 48.6 19.5C46.2 17.0 45.9 17.1 44.7 19.9C43.4 23.0 43.7 26.5 45.6 29.5C48.0 33.4 49.7 38.9 49.7 42.6C49.7 47.9 47.3 52.0 41.9 55.6C40.1 56.8 40.5 57.2 44.2 57.3C49.0 57.6 54.2 58.8 59.8 60.9C60.7 61.3 61.7 61.6 62.1 61.8C62.6 62.0 62.8 62.0 63.1 61.7L63.5 61.5L63.4 57.5C63.0 46.7 63.5 36.7 64.4 36.4C65.2 36.1 66.0 50.0 65.8 58.3C65.7 63.3 65.5 63.1 69.5 63.0C72.5 62.9 75.9 61.9 79.0 60.1C81.8 58.5 82.5 58.3 82.5 58.8C82.5 60.0 74.2 68.8 70.2 71.8C65.0 75.7 62.6 76.7 59.6 76.0ZM99.7 72.2C96.9 71.2 89.5 66.4 87.8 64.6C87.2 63.9 87.2 63.4 88.1 61.7C89.2 59.5 89.2 59.0 89.1 52.6C88.9 42.3 88.9 42.4 86.9 41.4C86.2 41.1 86.0 40.9 86.0 40.6C86.0 40.0 88.1 37.8 91.5 35.0C93.1 33.6 95.0 31.9 95.7 31.3C98.3 28.7 105.1 23.6 107.5 22.4C108.3 22.0 109.4 22.1 111.4 22.8C115.1 24.2 117.5 25.9 119.9 28.7C121.3 30.4 121.4 30.9 121.1 32.7C120.7 34.9 120.5 39.0 120.5 45.6C120.5 55.7 120.2 57.6 117.9 60.5C115.6 63.5 109.3 68.2 103.3 71.3C101.3 72.3 100.5 72.5 99.7 72.2ZM230.9 72.1C229.4 71.7 227.0 70.4 225.5 69.3C220.5 65.5 217.8 64.5 215.5 65.8C214.5 66.3 214.2 66.8 213.7 68.0C213.1 69.9 211.7 67.9 212.2 65.8C213.1 61.3 219.0 57.3 227.2 55.8C230.0 55.2 231.9 54.2 232.8 52.5C233.2 51.7 233.2 47.0 232.8 44.8C232.1 41.3 232.0 40.1 232.0 38.0C232.2 33.4 234.2 29.9 238.3 27.3C240.0 26.2 239.9 25.7 237.9 25.2C235.7 24.6 230.0 23.4 228.2 23.1C227.3 22.9 225.5 22.6 224.1 22.4C216.8 21.3 212.5 22.0 208.2 25.2C203.4 28.9 202.0 34.0 204.8 37.8C205.8 39.1 205.7 39.4 204.6 38.9C200.0 37.0 199.1 27.4 202.9 20.6C206.8 13.4 215.8 8.3 224.6 8.3C230.2 8.3 236.8 10.2 240.7 12.9C242.0 13.9 245.4 15.6 246.6 16.0C247.0 16.1 247.4 16.3 247.7 16.4C248.4 16.8 253.1 17.5 254.3 17.5C256.9 17.3 258.8 15.6 258.8 13.5C258.8 11.3 259.7 11.8 264.6 16.6C268.9 20.7 269.3 24.0 266.3 32.2C265.7 33.9 265.1 36.8 264.8 39.4C264.6 40.5 264.4 42.2 264.2 43.2C263.4 48.9 264.0 61.5 265.1 63.7C266.1 65.7 267.3 65.9 271.7 64.9C275.4 64.1 270.6 68.5 265.8 70.4C263.8 71.2 259.8 72.0 258.7 71.8C256.5 71.3 254.4 68.6 253.9 65.6C253.6 63.5 253.3 57.5 253.3 52.8L253.3 49.2L252.9 48.9C252.5 48.5 250.3 48.4 243.9 48.3C242.4 48.2 242.0 48.5 241.8 49.5C240.9 53.3 238.0 56.2 234.1 57.3C231.5 57.9 231.4 58.3 233.6 59.6C234.5 60.1 235.7 61.1 236.7 62.0C239.3 64.6 240.2 64.9 242.3 63.9C243.9 63.2 244.2 63.7 243.5 65.8C242.4 69.0 239.8 71.5 236.9 72.1C235.4 72.4 232.0 72.4 230.9 72.1ZM328.0 72.2C327.1 72.0 324.6 70.7 323.5 70.0C318.5 66.4 316.4 65.3 314.6 65.3C312.6 65.3 311.2 66.2 310.7 68.0C310.5 69.0 310.4 69.1 310.0 68.9C308.9 68.2 308.7 66.1 309.7 64.3C311.6 60.3 316.8 57.2 323.9 55.8C329.6 54.7 330.9 52.6 329.9 46.1C328.8 38.6 328.8 39.0 329.0 37.3C329.5 33.0 331.7 29.5 335.3 27.2C336.4 26.6 336.7 26.1 336.3 25.7C335.5 24.9 321.6 22.2 316.8 21.9C310.6 21.5 305.3 24.0 301.6 28.9C299.9 31.2 300.0 35.6 301.7 37.7C302.7 39.0 302.8 39.2 302.1 39.1C300.7 38.9 298.6 36.5 298.0 34.3C296.4 28.8 298.4 21.1 302.8 16.5C305.9 13.2 311.4 10.0 315.4 9.1C323.1 7.4 331.8 9.0 338.0 13.2C342.9 16.5 350.4 18.4 353.3 17.0C355.0 16.2 355.8 15.0 355.8 13.6C355.8 11.7 356.3 11.7 358.9 14.1C365.2 19.6 366.1 21.5 364.7 27.4C364.5 28.4 364.1 29.9 363.8 30.8C362.8 33.6 362.2 36.3 361.9 38.2C361.8 39.2 361.6 40.7 361.4 41.5C361.0 43.8 360.8 50.4 361.0 55.2C361.4 65.1 362.4 66.6 368.1 65.1C370.3 64.5 370.6 64.8 369.2 66.4C367.0 68.7 362.6 70.9 358.8 71.4C355.3 71.9 354.5 71.7 352.9 70.0C350.8 67.5 350.5 65.9 350.5 55.8C350.5 49.7 350.5 49.2 349.8 48.8C349.2 48.4 339.9 48.1 339.4 48.4C339.2 48.5 338.8 49.3 338.4 50.4C337.1 54.0 334.7 56.3 331.2 57.2C328.5 58.0 328.4 58.1 330.5 59.5C331.3 60.0 332.7 61.2 333.7 62.1C336.3 64.5 337.4 64.9 339.3 63.9C340.9 63.1 341.2 63.6 340.4 65.8C339.3 69.2 336.9 71.4 333.9 72.1C332.6 72.4 329.2 72.4 328.0 72.2ZM426.2 72.2C424.2 71.9 416.8 67.5 412.7 64.3C410.4 62.4 410.3 62.1 411.3 60.7C411.6 60.3 412.0 59.6 412.3 59.0L412.8 58.0L412.8 54.2C412.8 50.0 412.6 44.6 412.3 43.2C412.1 42.2 411.4 41.5 410.3 41.2C408.5 40.7 408.3 40.4 408.7 39.5C409.4 38.2 415.6 32.4 419.5 29.4C420.3 28.8 421.8 27.8 422.7 27.0C425.0 25.3 428.3 23.1 429.5 22.5C431.5 21.6 435.3 22.0 437.8 23.5C441.0 25.4 444.8 31.3 444.8 34.3C444.8 36.6 443.3 38.2 438.1 41.6C434.6 43.7 427.2 46.7 425.0 46.7C423.8 46.7 423.6 48.1 424.2 53.6C424.6 57.6 425.0 58.6 427.4 60.7C430.2 63.0 433.2 63.9 436.2 63.2C438.2 62.8 438.5 63.2 437.3 64.9C434.8 68.3 428.4 72.6 426.2 72.2ZM454.6 72.1C452.9 71.5 450.4 68.8 448.4 65.4C447.5 64.1 447.5 63.7 448.2 62.6C449.1 61.2 449.5 60.2 449.6 59.1C449.9 57.5 450.2 46.7 450.3 31.9C450.4 16.8 450.3 17.6 451.6 15.3C454.2 11.1 459.3 8.2 463.3 8.8C464.8 9.0 464.9 9.3 463.4 10.7C461.7 12.3 461.3 13.2 460.1 18.7C459.9 19.8 459.8 58.0 460.0 59.1C460.2 59.9 460.9 61.3 462.1 62.9C463.1 64.4 463.0 64.6 460.8 67.9C458.6 71.2 456.4 72.7 454.6 72.1ZM503.6 72.0C500.2 70.8 492.7 66.2 489.9 63.6C488.4 62.3 488.4 61.9 489.3 60.7C489.6 60.4 490.0 59.6 490.4 59.0L490.9 57.9L490.9 53.8C490.9 51.5 490.7 48.1 490.6 46.3C490.3 41.9 490.1 41.5 487.9 41.0C485.9 40.5 486.1 40.0 489.0 37.0C493.4 32.6 498.7 28.2 504.9 24.0C507.6 22.2 507.9 22.1 510.4 22.1C514.3 22.1 517.2 23.8 519.8 27.5C522.6 31.4 523.4 34.2 522.4 36.3C521.7 37.8 518.3 40.4 513.9 42.8C511.0 44.4 504.8 46.7 503.2 46.7C501.5 46.7 501.5 47.1 502.3 55.3C502.8 60.2 509.2 64.5 514.0 63.2C516.8 62.5 516.6 63.7 513.5 66.9C511.5 68.9 507.8 71.3 505.6 72.1C504.6 72.4 504.6 72.4 503.6 72.0ZM535.2 71.5C533.1 70.1 529.6 66.2 528.9 64.5C528.5 63.6 528.6 63.1 529.4 61.9C530.8 59.7 530.8 60.6 530.8 48.2L530.8 37.2L530.3 36.3C529.6 34.9 528.6 33.9 527.5 33.6C525.8 33.0 525.6 32.4 526.6 30.8C529.2 26.8 531.9 23.8 532.9 23.8C534.4 23.8 537.3 25.7 539.7 28.0C541.5 29.8 541.4 29.8 543.3 27.3C545.8 24.2 549.5 21.8 551.3 22.2C555.3 23.1 559.5 25.8 561.5 28.7C562.5 30.2 562.4 30.9 560.8 32.3C559.3 33.6 557.1 37.0 556.4 38.8C556.3 39.2 556.1 39.8 556.0 40.0C555.5 41.2 554.8 41.0 553.4 39.0C550.5 35.1 546.5 32.3 543.9 32.3C542.5 32.3 541.9 32.9 540.9 35.4L540.4 36.6L540.4 47.5C540.3 60.0 540.2 59.0 541.8 61.4C543.0 63.1 543.0 63.4 542.3 65.3C541.4 67.7 539.8 69.9 537.9 71.5C536.9 72.4 536.5 72.4 535.2 71.5ZM386.4 71.2C383.9 69.4 380.3 64.8 380.3 63.5C380.3 63.2 380.6 62.6 381.0 62.0C382.5 59.8 382.4 60.2 382.4 51.7C382.5 43.4 382.4 42.7 382.0 42.1C381.4 41.4 378.2 41.4 375.6 42.3C374.4 42.6 373.8 42.7 373.8 42.3C373.8 41.8 376.0 38.8 378.2 36.3C378.8 35.6 380.0 34.2 381.0 33.1C386.1 27.2 390.3 23.0 390.9 23.0C391.6 23.0 391.7 23.3 391.7 28.1C391.7 32.6 391.7 33.2 392.3 33.4C392.4 33.5 394.6 33.5 397.1 33.5L401.7 33.5L403.1 33.0C405.3 32.2 405.5 32.5 404.1 35.3C401.3 40.9 400.7 41.3 393.9 41.8C392.7 41.9 392.4 41.9 392.1 42.3L391.7 42.7L391.7 50.8C391.8 59.9 391.6 59.1 393.2 61.4C394.0 62.7 394.0 62.8 393.9 63.7C393.8 65.5 391.7 69.1 389.8 71.0C388.4 72.3 387.9 72.4 386.4 71.2ZM475.1 71.5C473.8 70.6 471.4 67.9 470.6 66.1C470.0 65.0 470.1 64.5 470.9 62.8C472.0 60.5 472.1 60.3 471.9 51.9C471.7 40.0 471.7 39.7 470.1 37.5C469.5 36.7 469.6 36.1 470.6 34.1C472.2 31.0 473.1 29.8 474.9 28.9C477.2 27.7 479.9 29.9 482.4 35.1C483.1 36.5 483.1 36.7 482.3 37.9C481.1 39.8 481.2 39.4 481.2 50.2L481.2 59.9L481.7 61.1C482.0 61.8 482.3 62.6 482.5 62.9C483.1 64.0 482.8 65.3 481.4 67.3C479.8 69.8 479.2 70.4 478.1 71.2C476.7 72.2 476.2 72.2 475.1 71.5ZM108.3 63.5C108.8 63.2 109.7 61.4 110.4 59.2L110.9 57.6L111.0 50.7C111.1 40.1 110.8 38.6 108.5 36.3C105.4 33.3 100.4 31.9 99.4 33.8C98.3 36.1 98.4 54.4 99.6 57.2C100.0 58.3 104.5 62.0 106.7 63.2C107.9 63.8 107.7 63.7 108.3 63.5ZM425.2 45.4C425.5 45.2 426.5 44.7 427.3 44.2C430.1 42.6 432.7 39.6 432.7 37.8C432.7 36.0 430.1 31.4 427.9 29.4C426.6 28.1 426.1 28.0 425.4 28.8C423.6 30.7 423.1 33.7 423.5 41.0C423.7 44.7 423.8 45.4 424.2 45.7C424.5 45.9 424.5 45.9 425.2 45.4ZM503.2 45.4C503.5 45.2 504.2 44.8 504.8 44.5C508.3 42.5 510.6 39.9 510.6 37.8C510.5 34.7 505.6 27.7 503.9 28.3C503.4 28.5 502.3 30.3 501.9 31.4C501.2 33.6 501.2 44.8 501.9 45.5C502.3 45.9 502.6 45.9 503.2 45.4ZM162.3 41.1C163.8 40.2 168.5 36.1 169.6 34.8C171.2 32.9 172.8 29.1 172.8 27.6C172.8 25.9 171.5 22.3 170.0 20.1C167.4 16.3 161.0 12.7 159.8 14.3C158.4 16.3 158.4 27.9 159.8 35.6C159.9 36.0 160.2 37.4 160.3 38.7C160.8 41.6 161.1 41.9 162.3 41.1ZM253.7 40.4C253.9 40.2 254.1 39.5 254.2 38.7C254.4 38.0 254.6 36.9 254.7 36.2C254.9 35.6 255.0 34.6 255.1 34.1C255.1 33.5 255.3 32.6 255.5 31.9C256.4 28.6 256.2 28.4 253.0 28.3C249.9 28.1 248.0 27.9 246.5 27.5C243.2 26.7 241.9 27.1 240.4 29.6C239.6 31.0 239.7 35.2 240.6 38.3C241.3 40.8 240.9 40.6 248.0 40.6C253.1 40.7 253.5 40.6 253.7 40.4ZM350.7 40.2C351.0 39.9 351.2 39.5 351.2 38.8C351.4 37.6 352.6 31.0 352.8 30.3C353.3 28.6 353.1 28.4 349.2 28.2C346.8 28.1 345.3 27.9 343.4 27.5C340.6 26.9 340.0 26.9 339.1 27.6C338.3 28.3 337.4 29.6 337.1 30.4C336.4 32.2 337.1 37.6 338.2 40.0C338.5 40.6 339.1 40.6 344.7 40.7L350.2 40.7L350.7 40.2ZM474.5 24.2C471.5 22.6 468.2 18.9 468.2 17.3C468.2 16.7 468.6 15.9 470.2 13.5C474.3 7.4 477.5 7.3 481.6 13.2C484.0 16.6 484.0 16.7 482.6 19.0C481.0 21.8 479.6 23.2 477.6 24.3C476.4 25.0 475.8 25.0 474.5 24.2Z"/></svg></h1>
+      <button type="button" class="btn red cta7" data-open="dlgSubmit">Оставить заявку</button></div>
+    <button type="button" id="burger7" aria-label="Меню" aria-expanded="false">☰</button>
+    <nav class="v3nav" id="v3nav">
+      <button class="on" data-tab="home">Главная</button>
+      <button data-tab="board">Заявки</button>
+      <div class="dd7"><button type="button" class="ddb" aria-haspopup="true">Работы ▾</button><div class="ddm"><button data-tab="gallery">Готовые LoRA</button><button data-tab="mixes">Миксы и меши</button><button data-tab="top">Топ ♥</button></div></div>
+      <button data-tab="articles">Статьи</button>
+      <button data-tab="qa">Вопрос-ответ</button>
+      <button data-tab="links">Ссылки</button>
+    </nav>
+    <div class="v3slot" id="v3slot"></div>
   </div>
 
   <div class="layout" id="layout">
@@ -98,10 +123,75 @@
     <button class="btn" data-open="dlgCheck">Проверить статус заявки</button>
     <button class="btn" data-open="dlgCancel">Отменить предыдущую заявку</button>
   </div>
-  <div class="views" id="views">
+  <div class="frame3"><div class="views" id="views">
+
+  <!-- Главная (только «Классика 3.0») -->
+  <section id="home" hidden class="v3only">
+    <div class="at7">
+      <div class="at-news">
+      
+        <div class="pp p-car"><span class="deco tape7"></span>
+          <div class="car7" id="car7" role="region" aria-roledescription="карусель" aria-label="Новости">
+            <div class="vp"><div class="trk" id="trk7"></div>
+              <button type="button" class="ar7 p" data-car="-1" aria-label="Предыдущая новость"><span>‹</span></button><button type="button" class="ar7 n" data-car="1" aria-label="Следующая новость"><span>›</span></button>
+              <div class="dots7" id="dots7"></div></div>
+          </div></div>
+        <aside class="pp p-side"><img class="deco needle7" src="g5-needle7.webp" alt=""><h2>Что нового</h2><ul class="log7" id="log7"></ul></aside>
+      </div>
+      <div class="at-what">
+        <article class="pp p-what"><img class="deco sciss" src="g5-d-scissors.webp" alt=""><h2 id="welcomeTitle"></h2><div class="fmt" id="welcomeText"></div><p style="margin-top:1.1em"><button type="button" class="btn red" data-open="dlgSubmit">Заказать LoRA</button></p></article>
+        <article class="pp p-func"><img class="deco butter" src="g5-butter.webp" alt=""><h2>Что здесь есть</h2>
+          <ul class="fn7">
+            <li><button type="button" data-tab="board">Заявки</button><br>Открой ящик шкафа, выбери статус и посмотри, что в очереди, в работе или уже готово.</li>
+            <li><button type="button" data-tab="gallery">Готовые LoRA</button><br>Примеры, теги и триггер-слова, которые копируются одной кнопкой.</li>
+            <li><button type="button" data-tab="mixes">Миксы и меши</button><br>Мои смеси стилей с картинками-примерами.</li>
+            <li><button type="button" data-tab="top">Топ</button><br>Работы, которые собрали больше всего сердечек.</li>
+            <li><button type="button" data-tab="articles">Статьи</button> и <button type="button" data-tab="links">ссылки</button><br>Разборы, инструкции и полезные материалы.</li>
+            <li><button type="button" data-tab="qa">Вопрос-ответ</button><br>Можно спросить без регистрации.</li>
+          </ul></article>
+      </div>
+      <div class="at-me" id="me7"><div class="logo7" aria-hidden="true"><span class="eyelogo"><img class="logo" src="sitelogo-noeye.png" alt=""><span class="eyeclip"><img class="iris" src="sitelogo-iris.png" alt=""></span></span></div><h2 class="sec7">Обо мне</h2>
+        <div class="me7">
+          <article class="pp"><h2 id="aboutTitle"></h2><div class="fmt" id="aboutText"></div></article>
+          <article class="pp"><h2 id="aboutTitle2"></h2><div class="fmt" id="aboutText2"></div></article>
+          <article class="pp"><h2 id="aboutTitle3"></h2><div class="fmt" id="aboutText3"></div></article>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Таблица заявок -->
-  <section id="board">
+  <section id="board" data-v="cab" data-st="requested">
+    <div class="cab3 v3only" id="cab3">
+      <div class="cab-btns">
+        <button class="btn red" data-open="dlgSubmit">Добавить заявку</button>
+        <button class="btn red" data-open="dlgCheck">Проверить статус заявки</button>
+        <button class="btn red" data-open="dlgCancel">Отменить заявку</button>
+      </div>
+      <div class="cab-stage" id="cabStage">
+        <img class="cab-img" src="g4-cab.webp" alt="Шкаф с ящиками и телефоном" draggable="false">
+        <button type="button" class="cab-hot" data-go="pick" style="left:8.2%;top:19%;width:34%;height:62%" aria-label="Открыть ящики с заявками"></button>
+        <button type="button" class="cab-hot" data-go="pick" style="left:58.2%;top:19%;width:34%;height:62%" aria-label="Открыть ящики с заявками"></button>
+        <button type="button" class="cab-hot niche" data-go="pick" style="left:43.6%;top:58%;width:12.8%;height:23%" aria-label="Открыть ящики с заявками"></button>
+        <button type="button" class="cab-phone" id="phoneBtn" style="left:45.7%;top:21.5%;width:8.6%;height:28.5%" aria-label="Телефон"></button>
+        <img class="line7" src="g5-phone-line.webp" alt="">
+      </div>
+      <p class="cab-hint">Открой ящики, чтобы увидеть заявки</p>
+    </div>
+    <div class="pick3 v3only" id="pick3">
+      <div class="pick-top"><button type="button" class="btn small" data-go="cab">← К шкафу</button></div>
+      <div class="shelf3" id="shelf3">
+        <img src="g4-shelf.webp" alt="" draggable="false">
+        <button type="button" class="label3" id="label3" data-pos="0" aria-label="Открыть заявки этого статуса"><span class="l3t" id="label3t">Заявлено</span><em class="l3n" id="label3n"></em></button>
+        <button type="button" class="sh7" data-shelf="0" style="top:3%"><span>Заявлено</span></button><button type="button" class="sh7" data-shelf="1" style="top:35%"><span>В процессе</span></button><button type="button" class="sh7" data-shelf="2" style="top:66%"><span>Готово</span></button>
+        <div class="arrows3"><button type="button" id="arrUp" aria-label="Ярлык выше">▲</button><button type="button" id="arrDn" aria-label="Ярлык ниже">▼</button></div>
+      </div>
+      <p class="cab-hint">Нажми на полку: ярлык переедет к ней и откроет заявки</p>
+    </div>
+    <div class="blist3 v3only" id="blist3">
+      <div class="blist-top"><button type="button" class="btn small" data-go="pick">← К ярлыку</button><h2 id="bTitle">Заявлено</h2></div>
+      <div class="controls"><input type="search" id="bSearch" placeholder="Поиск по названию…" autocomplete="off"><select id="bType"></select></div>
+    </div>
     <div class="chips" id="boardChips"></div>
     <div class="cols">
       <div class="col requested"><h2>Заявлено <span id="n-requested"></span></h2><div id="c-requested"></div></div>
@@ -179,13 +269,19 @@
   </section>
 
   <footer>
+    <div class="ft7"><a class="btn red" id="tg3" href="#" target="_blank" rel="noopener">Telegram-канал</a><button type="button" class="btn" data-tab="qa">Задать вопрос</button></div>
     <div class="lace"></div>
     <span class="gothic">CatatonicPsychosis</span><br>
     заявки принимаются без регистрации · сохрани код заявки, он нужен для проверки и отмены
   </footer>
+  </div></div>
   </div>
   </div>
-  </div>
+</div>
+<div class="call3" id="call3" hidden>
+  <div class="call-dim"></div>
+  <img class="call-cab" id="callCab" src="g5-phone-cab.webp" alt="" draggable="false"><div class="call-vig"></div><button type="button" class="btn red skip7" id="skip7">Пропустить звонок</button>
+  <div class="call-ph" id="callPh"><img class="ph-on" src="g4-phone.webp" alt="" draggable="false"><img class="ph-off" src="g4-phone-off.webp" alt="" draggable="false"></div>
 </div>
 <div id="toast"></div>
 
@@ -249,15 +345,17 @@
 
 <!-- Кто это? (открывается кликом на логотип) -->
 <dialog id="dlgAlt">
+  <button type="button" class="snd" id="sndBtn" title="Звук телефона" aria-label="Звук телефона">♪</button>
   <h2 id="altTitle">Кто это?</h2>
   <form id="fAlt" autocomplete="off">
-    <label>Назови себя</label>
-    <input type="password" name="pw" required autocomplete="off">
+    <div id="altSay" class="altsay" aria-live="polite"></div>
+    <label for="altPw">Скажи что-нибудь в трубку</label>
+    <div class="altfield"><input type="text" name="pw" id="altPw" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="alteye" id="altEye" aria-pressed="false" title="Скрыть буквы" aria-label="Скрыть буквы">скрыть</button></div>
     <label class="check"><input type="checkbox" name="remember"> Запомнить меня</label>
     <div id="altMsg"></div>
     <div class="row">
       <button type="button" class="btn" data-close>Закрыть</button>
-      <button class="btn red" type="submit">Это я</button>
+      <button class="btn red" type="submit">Сказать</button>
     </div>
   </form>
   <div id="altOut" hidden>
@@ -275,7 +373,7 @@
   <div class="row"><button type="button" class="btn" data-close>Закрыть</button></div>
 </dialog>
 
-<dialog id="dlgQa" class="wide">
+<dialog id="dlgQa" class="wide"><div class="pp pqa"><span class="orch6" aria-hidden="true"><i></i><i></i></span>
   <h2 id="qaFormTitle">Новый вопрос</h2>
   <form id="fQa" autocomplete="off">
     <label>Ник (необязательно)</label>
@@ -297,15 +395,17 @@
       <button type="submit" class="btn red">Отправить</button>
     </div>
   </form>
-</dialog>
+</div></dialog>
 
 <dialog id="dlgPost" class="wide">
-  <div id="postBox"></div>
+  <button type="button" class="pseal p" data-pstep="-1" aria-label="Предыдущий пост" title="Предыдущий пост (←)" hidden><span>‹</span></button>
+  <button type="button" class="pseal n" data-pstep="1" aria-label="Следующий пост" title="Следующий пост (→)" hidden><span>›</span></button>
+  <div id="postBox" tabindex="-1" autofocus></div>
   <div class="row"><button type="button" class="btn" data-close>Закрыть</button></div>
 </dialog>
 
 <script src="config.js"></script>
-<script src="api.js"></script>
+<script src="api.js?v=11"></script>
 <script>
 (function () {
   const C = window.SITE_CONFIG, api = window.LoraApi;
@@ -335,6 +435,19 @@
 
   $("#author").textContent = C.AUTHOR || "CatatonicPsychosis";
   $("#tg").href = C.TELEGRAM_URL || "#";
+  $("#burger7").addEventListener("click", () => { const h = document.querySelector(".v3head"), o = h.classList.toggle("open"); $("#burger7").setAttribute("aria-expanded", o ? "true" : "false"); });
+  $("#v3nav").addEventListener("click", (e) => { if (e.target.closest("[data-tab]")) { document.querySelector(".v3head").classList.remove("open"); if (document.activeElement) document.activeElement.blur(); } });
+  $("#tg3").href = C.TELEGRAM_URL || "#";
+  // главная «Классики 3.0»: тексты можно заменить в config.js (WELCOME_TITLE, WELCOME_TEXT, ABOUT_TITLE, ABOUT_TEXT)
+  const paras = (t) => String(t || "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${F ? F.line(x) : esc(x)}</p>`).join("");
+  $("#welcomeTitle").textContent = C.WELCOME_TITLE || "Что такое LoRA Atelier";
+  $("#welcomeText").innerHTML = paras(C.WELCOME_TEXT || "Это мастерская, где LoRA делают на заказ: персонажей, стили и концепты.\n\nLoRA учит нейросеть рисовать то, чего она раньше не знала: нужного персонажа, стиль художника, деталь или приём.\n\n**Как заказать.** Оставь заявку, регистрация не нужна. Сайт выдаст код: сохрани его, по нему можно проверить статус или отменить заявку.\n\nЕсли нужная тебе LoRA уже в очереди, нажми под ней «Мне тоже нужно».");
+  $("#aboutTitle").textContent = C.ABOUT_TITLE || "Кто я";
+  $("#aboutText").innerHTML = paras(C.ABOUT_TEXT || "Я Тоня! Обучаю LoRA, делаю меши/миксы и иногда устраиваю лотереи на персонажей, которые были созданы мной в порыве вдохновения. Спасибо, что заинтересовались моим сайтом, я очень рада этому!");
+  $("#aboutTitle2").textContent = C.ABOUT_TITLE_2 || "Что я делаю";
+  $("#aboutText2").innerHTML = paras(C.ABOUT_TEXT_2 || "Беру заявки, обучаю, проверяю на разных моделях и выкладываю сюда с примерами и готовыми тегами.\n\nПро новинки пишу в моём тг-канале.");
+  $("#aboutTitle3").textContent = C.ABOUT_TITLE_3 || "Зачем";
+  $("#aboutText3").innerHTML = paras(C.ABOUT_TEXT_3 || "Чтобы любимых персонажей и редкие стили можно было использовать в генерациях, даже если большие модели их не знают.");
 
   // ---- оформление: фон, логотип, тема ----
   const bgEl = document.createElement("div");
@@ -377,13 +490,13 @@
   let eyePt = null, eyeRaf = 0;
   function eyeLook() {
     eyeRaf = 0;
-    const clip = document.querySelector(".eyeclip"); if (!clip) return;
+    document.querySelectorAll(".eyeclip").forEach((clip) => {
     const iris = clip.firstElementChild, r = clip.getBoundingClientRect();
     if (!eyePt || !r.width) { iris.style.setProperty("--ex", "0%"); iris.style.setProperty("--ey", "0%"); return; }
     const dx = eyePt.x - (r.left + r.width / 2), dy = eyePt.y - (r.top + r.height / 2);
     const dist = Math.hypot(dx, dy) || 1, k = Math.min(1, dist / 160);
     iris.style.setProperty("--ex", ((dx / dist) * k * 23).toFixed(1) + "%");   // не более ±6 px логотипа по горизонтали
-    iris.style.setProperty("--ey", ((dy / dist) * k * 9.6).toFixed(1) + "%");  // не более ±2,5 px по вертикали
+    iris.style.setProperty("--ey", ((dy / dist) * k * 9.6).toFixed(1) + "%"); });  // не более ±2,5 px по вертикали
   }
   const eyeMove = (e) => { eyePt = { x: e.clientX, y: e.clientY }; if (!eyeRaf) eyeRaf = requestAnimationFrame(eyeLook); };
   window.addEventListener("pointermove", eyeMove, { passive: true });
@@ -424,22 +537,46 @@
   root.dataset.labels = C.TAB_LABELS_V2 === "ru" ? "ru" : "en";
   function syncPop() {
     $$("#themePop [data-design]").forEach((b) => b.classList.toggle("on", b.dataset.design === root.dataset.design));
+    $$("#themePop [data-look]").forEach((b) => b.classList.toggle("on", b.dataset.look === root.dataset.look));
     $$("#themePop [data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === (root.dataset.theme === "light" ? "light" : "dark")));
   }
   function setPop(open) { $("#themePop").hidden = !open; $("#themeBtn").setAttribute("aria-expanded", open ? "true" : "false"); if (open) syncPop(); }
+  // в «Классике 3.0» плашки с шапки боковой панели переезжают под меню, при смене оформления возвращаются
+  const slotHome = {};
+  function relocate() {
+    const v3 = root.dataset.design === "v3", slot = $("#v3slot");
+    ["bannerSlot", "skinRow", "author2"].forEach((id) => {
+      const el = $("#" + id); if (!el || !slot) return;
+      if (!slotHome[id]) slotHome[id] = { p: el.parentNode, n: el.nextSibling };
+      if (v3) slot.appendChild(el);
+      else { const h = slotHome[id]; h.p.insertBefore(el, h.n && h.n.parentNode === h.p ? h.n : null); }
+    });
+  }
+  function v3Tab() {
+    const v3 = root.dataset.design === "v3", cur = (TABS.find((id) => !$("#" + id).hidden)) || "board";
+    if (v3 && cur !== "home" && !location.hash) showTab("home", true);
+    else if (!v3 && cur === "home") showTab("board", true);
+  }
   function applyDesign(d) {
-    root.dataset.design = d === "v1" ? "v1" : "v2";
+    root.dataset.design = ["v1", "v3"].includes(d) ? d : "v2";
+    if (root.dataset.design === "v2") root.dataset.split = ""; else delete root.dataset.split;
     store.set("lora_design", root.dataset.design);
+    const want = root.dataset.design === "v3" ? "dark" : (store.get("lora_theme") === "light" ? "light" : "dark");   // в 3.0 всегда тёмная
+    if (root.dataset.theme !== want) applyTheme(want);
+    relocate(); v3Tab();
     syncPop();
   }
-  if (!["v1", "v2"].includes(root.dataset.design)) root.dataset.design = C.DEFAULT_DESIGN === "v1" ? "v1" : "v2";
-  if (!store.get("lora_design") && C.DEFAULT_DESIGN === "v1") root.dataset.design = "v1";
+  if (!["v1", "v2", "v3"].includes(root.dataset.design)) root.dataset.design = C.DEFAULT_DESIGN === "v1" ? "v1" : "v2";
+  if (!store.get("lora_design") && ["v1", "v2", "v3"].includes(C.DEFAULT_DESIGN)) root.dataset.design = C.DEFAULT_DESIGN;
+  if (root.dataset.design === "v2") root.dataset.split = ""; else delete root.dataset.split;
+  if (root.dataset.design === "v3" && root.dataset.theme !== "dark") applyTheme("dark");
   $("#themeBtn").addEventListener("click", (e) => { e.stopPropagation(); setPop($("#themePop").hidden); });
   $("#themePop").addEventListener("click", (e) => {
     e.stopPropagation();
     const b = e.target.closest(".tp-opt"); if (!b) return;
+    if (b.dataset.look) { root.dataset.look = b.dataset.look; store.set("lora_look", b.dataset.look); syncPop(); }
     if (b.dataset.design) applyDesign(b.dataset.design);
-    if (b.dataset.mode) { store.set("lora_theme", b.dataset.mode); applyTheme(b.dataset.mode); syncPop(); }
+    if (b.dataset.mode && root.dataset.design !== "v3") { store.set("lora_theme", b.dataset.mode); applyTheme(b.dataset.mode); syncPop(); }
   });
   document.addEventListener("click", () => setPop(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setPop(false); });
@@ -470,9 +607,116 @@
   function openAlt() {
     $("#fAlt").hidden = alt; $("#altOut").hidden = !alt;
     $("#altTitle").textContent = alt ? "Свои" : "Кто это?";
-    $("#altMsg").innerHTML = ""; $("#fAlt").pw.value = "";
+    $("#altMsg").innerHTML = ""; $("#altSay").innerHTML = ""; $("#fAlt").pw.value = "";
     dlgAlt.showModal();
   }
+  // ---- звук старого телефона (синтез в браузере, без файлов): звонок, щелчок трубки, гудок, набор, занято ----
+  const SND = (() => {
+    let ctx = null, master = null, dial = null, on = store.get("lora_snd7") !== "0";
+    const ac = () => {
+      if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = .85; master.connect(ctx.destination); } catch (e) { return null; } }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    };
+    const env = (g, t, dur, vol) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.setValueAtTime(vol, t + dur - .02); g.gain.linearRampToValueAtTime(0.0001, t + dur); };
+    const beep = (freqs, dur, vol = .16, at = 0) => {
+      const c = ac(); if (!c || !on) return; const t = c.currentTime + at, g = c.createGain(); g.connect(master); env(g, t, dur, vol);
+      freqs.forEach((f) => { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + dur + .02); });
+    };
+    const DT = { r: [697, 770, 852, 941], c: [1209, 1336, 1477] };
+    const SRC = { ring: "g5-snd-ring.mp3", open: "g5-snd-open.mp3", close: "g5-snd-close.mp3", hang: "g5-snd-hang.mp3", paper: "g5-snd-paper.mp3", fold: "g5-snd-fold.mp3" }, FILES = {};
+    // файлы играют через Web Audio: так браузер не глушит их после первого клика
+    const bufs = {}, live = {};
+    const load = (n) => bufs[n] || (bufs[n] = fetch(SRC[n]).then((r) => { if (!r.ok) throw new Error("нет файла " + SRC[n]); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, no) => { const c = ac(); if (!c) return no(new Error("нет Web Audio")); const p = c.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); }))
+      .catch((e) => { delete bufs[n]; throw e; }));
+    const GAIN = { ring: 1.1, open: 1.6, close: 1.3, hang: 1.5, paper: 1.4, fold: 1.15 };
+    return {
+      get on() { return on; }, get ctx() { return ctx; }, get out() { return master; },
+      init() { ac(); Object.keys(SRC).forEach((n) => load(n).catch(() => {})); },
+      set(v) { on = !!v; store.set("lora_snd7", on ? "1" : "0"); if (!on) this.stop(); },
+      ring() {   // два звонка механического звонка: молоточек бьёт ~20 раз в секунду
+        const c = ac(); if (!c || !on) return;
+        for (let r = 0; r < 2; r++) {
+          const s = c.currentTime + .1 + r * 1.35, g = c.createGain(); g.gain.value = 0; g.connect(master);
+          [[1318, .5], [1760, .32], [2637, .2], [3520, .09]].forEach(([f, v]) => { const o = c.createOscillator(), og = c.createGain(); o.type = "sine"; o.frequency.value = f; og.gain.value = v; o.connect(og); og.connect(g); o.start(s); o.stop(s + .95); });
+          for (let k = 0; k < 18; k++) { const ts = s + k * .05; g.gain.setValueAtTime(0, ts); g.gain.linearRampToValueAtTime(.55, ts + .004); g.gain.exponentialRampToValueAtTime(.0001, ts + .046); }
+        }
+      },
+      click() {  // щелчок снятой трубки
+        const c = ac(); if (!c || !on) return; const t = c.currentTime, n = c.createBufferSource(), len = c.sampleRate * .06, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+        n.buffer = buf; const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1800; const g = c.createGain(); g.gain.value = .9; n.connect(f); f.connect(g); g.connect(master); n.start(t);
+        const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(50, t + .08); og.gain.setValueAtTime(.5, t); og.gain.exponentialRampToValueAtTime(.0001, t + .1); o.connect(og); og.connect(master); o.start(t); o.stop(t + .12);
+      },
+      dialTone() {   // непрерывный гудок 425 Гц
+        const c = ac(); if (!c || !on || dial) return; const g = c.createGain(), o = c.createOscillator(), t = c.currentTime;
+        o.frequency.value = 425; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .25); o.connect(g); g.connect(master); o.start(t); dial = { o, g };
+      },
+      stopDial() { if (!dial || !ctx) { dial = null; return; } const t = ctx.currentTime; dial.g.gain.cancelScheduledValues(t); dial.g.gain.setValueAtTime(dial.g.gain.value, t); dial.g.gain.linearRampToValueAtTime(0, t + .06); dial.o.stop(t + .08); dial = null; },
+      key(ch) {      // тон набора (DTMF)
+        this.stopDial(); const code = (ch || "0").toString().charCodeAt(0) || 48, i = code % 12;
+        const rr = DT.r[Math.floor(i / 3)], cc = DT.c[i % 3]; beep([rr, cc], .13, .12);
+      },
+      busy() { this.stopDial(); for (let i = 0; i < 4; i++) beep([425], .34, .14, i * .68); },
+      play(n) {
+        const c = ac(); if (!c || !on) return;
+        const tok = live[n] = {};
+        Promise.all([load(n), c.state === "running" ? null : c.resume()]).then(([b]) => {
+          if (live[n] !== tok || !on) return;
+          const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = GAIN[n] || 1; s.connect(g); g.connect(master); s.start(); tok.s = s;
+        }).catch(() => { if (n === "ring" && live[n] === tok) this.ring(); });
+      },
+      stopFile(n) { const x = live[n]; live[n] = null; if (x && x.s) { try { x.s.stop(); } catch (e) {} } },
+      stop() { this.stopDial(); this.stopFile("ring"); }
+    };
+  })();
+  const sndBtn = $("#sndBtn");
+  document.addEventListener("pointerdown", () => { if (SND.on) SND.init(); }, { once: true });   // первый клик будит звук заранее
+  const snd7 = $("#snd7");
+  snd7.addEventListener("click", () => { SND.set(!SND.on); syncSnd(); if (SND.on) SND.play("close"); });
+  const syncSnd = () => { snd7.classList.toggle("off", !SND.on); snd7.title = SND.on ? "Звуки включены" : "Звуки выключены"; sndBtn.classList.toggle("off", !SND.on); sndBtn.textContent = SND.on ? "♪" : "×"; };
+  sndBtn.addEventListener("click", () => { SND.set(!SND.on); syncSnd(); if (SND.on) SND.dialTone(); });
+  syncSnd();
+
+  // телефон на шкафу («Классика 3.0»): приближение, звонок, трубка снимается, облачко «Кто это?»
+  const call3 = $("#call3"), reduceMo = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let callT = [];
+  function openCall() {
+    callT.forEach(clearTimeout); callT = []; SND.init();
+    const vw = innerWidth, vh = innerHeight, ph = $("#callPh"), cab = $("#callCab"), ar = 861.1 / 1248;
+    const H = Math.min(vh * 0.86, 840, (vw * (vw > 900 ? 0.42 : 0.92)) / ar), Wb = H * ar;
+    const left = vw > 900 ? vw * 0.34 - Wb / 2 : (vw - Wb) / 2, top = vw > 900 ? (vh - H) / 2 : Math.max(8, (vh - H) / 2 - vh * 0.08);
+    Object.assign(ph.style, { left: left + "px", top: top + "px", width: Wb + "px", height: H + "px" });
+    // фон: доска между ящиками стоит ровно под аппаратом, картинка всегда закрывает весь экран
+    const cx = left + Wb * 0.5169, cy = vh / 2, k = Math.max(H / 1248 * 2.12, (cy + 4) / 358, (vh - cy) / 760, Math.max(cx, vw - cx) / 1096);
+    Object.assign(cab.style, { width: 2208 * k + "px", height: 1168 * k + "px", left: cx - 1103 * k + "px", top: cy - 358 * k + "px", transformOrigin: 1103 * k + "px " + 358 * k + "px" });
+    call3.style.setProperty("--vx", cx + "px"); call3.style.setProperty("--vy", cy + "px"); call3.style.setProperty("--vr", Wb * 0.95 + "px"); call3.style.setProperty("--vh", H * 0.78 + "px");
+    $("#dlgAlt").style.setProperty("--bx", vw > 900 ? Math.max(10, left + Wb * 0.72) + "px" : "");
+    call3.hidden = false; call3.classList.remove("up", "ring"); void call3.offsetWidth; call3.classList.add("on");
+    const ringing = SND.on;
+    if (ringing) { if (!reduceMo) call3.classList.add("ring"); callT.push(setTimeout(() => SND.play("ring"), 350)); }
+    const tUp = ringing ? 3350 : (reduceMo ? 50 : 1100), tAlt = ringing ? 3950 : (reduceMo ? 150 : 1900);
+    callT.push(setTimeout(() => { call3.classList.remove("ring"); call3.classList.add("up"); SND.stopFile("ring"); SND.click(); }, tUp), setTimeout(() => { openAlt(); SND.dialTone(); }, tAlt));
+  }
+  // клик, Enter или пробел во время звонка: сразу к разговору
+  function skipCall() {
+    if (dlgAlt.open || !call3.classList.contains("on")) return;
+    callT.forEach(clearTimeout); callT = []; call3.classList.remove("ring"); call3.classList.add("up"); SND.stopFile("ring"); SND.click();
+    openAlt(); SND.dialTone();
+  }
+  function hangUp() {
+    callT.forEach(clearTimeout); call3.classList.remove("on", "up", "ring"); SND.stop(); SND.play("hang");
+    callT = [setTimeout(() => { call3.hidden = true; }, 700)];
+  }
+  $("#phoneBtn").addEventListener("click", openCall);
+  dlgAlt.addEventListener("close", hangUp);
+  call3.addEventListener("click", skipCall);
+  document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !call3.hidden && !dlgAlt.open) { e.preventDefault(); skipCall(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !call3.hidden && !dlgAlt.open) hangUp(); });
+  // набор кода: каждая буква, как нажатая кнопка телефона; неверный код — короткие гудки «занято»
+  $("#fAlt").pw.addEventListener("input", (e) => { SND.key(e.inputType === "deleteContentBackward" ? "#" : (e.data || "0")); });
+  new MutationObserver(() => { if ($("#altMsg .err")) SND.busy(); }).observe($("#altMsg"), { childList: true });
   // чувствительна только середина логотипа (сердце с глазом): крылья и пустые поля не срабатывают, чтобы не нажимать случайно на телефоне
   logoBox.addEventListener("click", (e) => {
     const t = logoBox.querySelector("img.logo, svg.heart, img, svg");
@@ -497,13 +741,35 @@
     if (last) d.querySelectorAll('input[name="code"]').forEach((i) => { if (!i.value) i.value = last; });
     d.showModal();
   }));
+  // письмо: окна заявки, проверки и отмены оборачиваются бумагой и конвертом (видно только в «Классике 3.0»)
+  ["dlgSubmit", "dlgCheck", "dlgCancel"].forEach((id) => {
+    const d = $("#" + id); if (!d) return;
+    const mk = (tag, cls) => { const x = document.createElement(tag); x.className = cls; return x; };
+    const env = mk("div", "env3"), paper = mk("div", "env3-paper"), win = mk("div", "env3-win");
+    const back = mk("div", "env3-back"), front = mk("div", "env3-front");
+    back.setAttribute("aria-hidden", "true"); front.setAttribute("aria-hidden", "true"); front.textContent = "L";
+    const h = d.querySelector(":scope > h2"); if (h) paper.appendChild(h);
+    while (d.firstChild) win.appendChild(d.firstChild);
+    paper.appendChild(win); env.append(back, paper, front); d.appendChild(env);
+  });
+  // шелест бумаги: письма, посты, новый вопрос; до первого клика по странице браузер звук не даёт, поэтому молчим
+  const rustle = (n) => { if (root.dataset.design === "v3" && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) SND.play(n); };
+  ["dlgSubmit", "dlgCheck", "dlgCancel", "dlgQa", "dlgPost"].forEach((id) => {
+    const d = $("#" + id), show = d.showModal;
+    d.showModal = function () { show.call(d); rustle("paper"); };
+    d.addEventListener("close", () => rustle("fold"));
+  });
+  document.addEventListener("click", (e) => {   // статьи и вопросы открываются прямо на странице
+    if (e.target.closest("#artBack, #qaBack")) rustle("fold");
+    else if (e.target.closest("button[data-thread]") || (e.target.closest("[data-art]") && !e.target.closest("[data-art] :is(a, button)"))) rustle("paper");
+  }, true);
   $$("dialog").forEach((d) => {
     d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
     d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => d.close()));
   });
 
   // ---- вкладки ----
-  const TABS = ["board", "gallery", "mixes", "top", "articles", "qa", "links"];
+  const TABS = ["home", "board", "gallery", "mixes", "top", "articles", "qa", "links"];
   function setNav(open) {
     const r = document.documentElement;
     if (open) r.dataset.nav = "open"; else delete r.dataset.nav;
@@ -519,11 +785,13 @@
     document.documentElement.dataset.page = name; setNav(false);
     TABS.forEach((id) => ($("#" + id).hidden = name !== id));
     if (!keepHash) setHash("");
+    if (name === "board" && root.dataset.design === "v3") boardView("cab");
+    { const v = $("#views"); if (v) { v.classList.add("enter"); clearTimeout(showTab._t); showTab._t = setTimeout(() => v.classList.remove("enter"), 1100); } }
     if (name === "qa") loadQa();
     if (name === "articles") loadArticles();
     if (name === "links") loadLinks();
   }
-  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => { showTab(b.dataset.tab); const v = $("#views"); if (v) v.scrollTop = 0; }));
+  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => { showTab(b.dataset.tab); if (root.dataset.design === "v3" && b.closest("#home, footer")) window.scrollTo({ top: 0 }); const v = $("#views"); if (v) v.scrollTop = 0; }));
 
   // ---- ссылки на конкретные записи: #lora=ID, #mix=ID, #article=ID, #qa=ID ----
   const baseUrl = () => location.href.split("#")[0];
@@ -610,7 +878,9 @@
     } catch (err) { b.disabled = false; toast("Не получилось: " + ((err && err.message) || "заявка уже закрыта")); }
   });
   function renderBoard() {
-    const rows = boardRows.filter((r) => !boardType || (r.lora_type || "character") === boardType);
+    const bq = (($("#bSearch") || {}).value || "").trim().toLowerCase();
+    const rows = boardRows.filter((r) => (!boardType || (r.lora_type || "character") === boardType)
+      && (!bq || String(r.character_name || "").toLowerCase().includes(bq) || String(r.source || "").toLowerCase().includes(bq)));
     ["requested", "in_progress", "done"].forEach((st) => {
       const list = rows.filter((r) => r.status === st).sort((a, b) => (st === "done" ? 0 : (b.votes || 0) - (a.votes || 0)));
       $("#n-" + st).textContent = list.length;
@@ -624,10 +894,50 @@
           ${st !== "done" ? `<div><button type="button" class="vote ${myVotes.has(r.id) ? "on" : ""}" data-vote="${esc(r.id)}" title="Если эта LoRA нужна и тебе, нажми, а не отправляй такую же заявку">${myVotes.has(r.id) ? "✓ Мне тоже нужно" : "＋ Мне тоже нужно"} <small>${r.votes || 0}</small></button></div>` : ""}
         </article>`).join("") : `<p class="empty">пока пусто</p>`;
     });
+    updatePick();
   }
+  // «Классика 3.0»: шкаф, ярлык статуса и список заявок одного статуса
+  const ST_ORDER = ["requested", "in_progress", "done"];
+  let pickIdx = 0;
+  function updatePick() {
+    const st = ST_ORDER[pickIdx], lb = $("#label3"); if (!lb) return;
+    lb.dataset.pos = pickIdx;
+    $("#label3t").textContent = ST[st];
+    const n = boardRows.filter((r) => r.status === st).length;
+    $("#label3n").textContent = n ? "· " + n : "";
+    $$(".sh7").forEach((b) => b.classList.toggle("on", +b.dataset.shelf === pickIdx));
+    $("#arrUp").disabled = pickIdx === 0; $("#arrDn").disabled = pickIdx === ST_ORDER.length - 1;
+  }
+  function boardView(v) {
+    const b = $("#board");
+    if (v === "list") { const st = ST_ORDER[pickIdx]; b.dataset.st = st; $("#bTitle").textContent = ST[st]; }
+    const prev = b.dataset.v;
+    if (prev === "cab" && v === "pick") SND.play("open");
+    if (prev === "pick" && v === "cab") SND.play("close");
+    b.dataset.v = v;
+    if (v === "pick") updatePick();
+    if (v === "list") renderBoard();
+  }
+  document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) boardView(g.dataset.go); });
+  $("#arrUp").addEventListener("click", () => { pickIdx = Math.max(0, pickIdx - 1); updatePick(); });
+  $("#arrDn").addEventListener("click", () => { pickIdx = Math.min(ST_ORDER.length - 1, pickIdx + 1); updatePick(); });
+  let shT; $("#label3").addEventListener("click", () => { clearTimeout(shT); boardView("list"); });
+  $$(".sh7").forEach((b) => b.addEventListener("click", () => {
+    pickIdx = +b.dataset.shelf; updatePick(); clearTimeout(shT);
+    shT = setTimeout(() => { if ($("#board").dataset.v === "pick" && !$("#board").hidden) boardView("list"); }, 560);
+  }));
+  document.addEventListener("keydown", (e) => {
+    if (root.dataset.design !== "v3" || $("#board").hidden || $("#board").dataset.v !== "pick" || document.querySelector("dialog[open]")) return;
+    if (e.key === "ArrowUp") { pickIdx = Math.max(0, pickIdx - 1); updatePick(); }
+    else if (e.key === "ArrowDown") { pickIdx = Math.min(ST_ORDER.length - 1, pickIdx + 1); updatePick(); }
+    else if (e.key === "Enter" && document.activeElement === document.body) boardView("list");
+  });
+  $("#bType").innerHTML = [["", "Все типы"], ...Object.entries(TYPES)].map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  $("#bType").addEventListener("change", () => { boardType = $("#bType").value; renderChips(); renderBoard(); });
+  $("#bSearch").addEventListener("input", renderBoard);
 
   // ---- готовые LoRA и миксы (один и тот же каталог, разные вкладки) ----
-  let posts = [], mine = new Set(), openId = null, navList = [];
+  let posts = [], mine = new Set(), openId = null, navList = [], navNews = [];
   const CATS = {
     lora: { type: "#gType", sort: "#gSort", search: "#gSearch", fav: "#gFav", rand: "#gRand", grid: "#grid", lbls: "#gLbls", sel: new Set(), favOnly: false, noun: "LoRA" },
     mix:  { type: "#mType", sort: "#mSort", search: "#mSearch", fav: "#mFav", rand: "#mRand", grid: "#mgrid", lbls: "#mLbls", sel: new Set(), favOnly: false, noun: "микс" }
@@ -723,7 +1033,39 @@
       navList = c.last || []; openPost(t.dataset.id);
     }));
   }
-  function renderGallery() { renderCatalog("lora"); renderCatalog("mix"); renderTop(); }
+  function renderGallery() { renderCatalog("lora"); renderCatalog("mix"); renderTop(); renderNews(); }
+  // новости главной: пять последних постов (LoRA и миксы), по клику открывается сам пост
+  // карусель новостей и журнал справа: собираются из последних постов сами
+  let car7 = 0, carN = 0, carT;
+  function renderNews() {
+    const trk = $("#trk7"); if (!trk) return;
+    const list = posts.filter((p) => !p.variant_of).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
+    navNews = list.map((p) => p.id); carN = list.length; car7 = Math.min(car7, Math.max(0, carN - 1));
+    const isMix = (p) => (p.kind || "lora") === "mix";
+    trk.innerHTML = list.length ? list.map((p, i) => `<button type="button" class="sl7" data-news="${esc(p.id)}" aria-label="${esc(p.title)}: открыть пост"><span class="im" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}"></span>
+        <span class="cap"><span class="tag">${isMix(p) ? "Новая меша" : "Новая LoRA"}</span><b>${esc(p.title)}</b></span></button>`).join("") : `<p class="empty">Пока тихо. Новая LoRA появится здесь.</p>`;
+    $("#dots7").innerHTML = list.map((p, i) => `<button type="button" data-dot="${i}" aria-label="Новость ${i + 1}"></button>`).join("");
+    $("#log7").innerHTML = list.map((p, i) => { const l = labelsOf(p); return `<li><button type="button" data-dot="${i}"><small>${fmt(p.created_at)} · ${isMix(p) ? "добавлена новая меша" + (l.length ? " для " + esc(l.join(", ")) : "") : "добавлена LoRA"}</small><b>+ ${esc(p.title)}</b></button></li>`; }).join("");
+    carGo(car7);
+  }
+  function carGo(i) {
+    if (!carN) return; car7 = (i + carN) % carN;
+    $("#trk7").style.transform = `translateX(${-100 * car7}%)`;
+    $$("#home [data-dot]").forEach((b) => b.classList.toggle("on", +b.dataset.dot === car7));
+    $$("#trk7 .sl7").forEach((s, k) => { s.tabIndex = k === car7 ? 0 : -1; });
+  }
+  const carAuto = () => { clearInterval(carT); if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) carT = setInterval(() => { if (!$("#home").hidden && !document.hidden && !document.querySelector("dialog[open]") && !$("#car7").matches(":hover, :focus-within")) carGo(car7 + 1); }, 7000); };
+  { let x0 = null, moved = false; const el = $("#car7"); carAuto();
+    el.addEventListener("pointerdown", (e) => { x0 = e.clientX; moved = false; });
+    window.addEventListener("pointerup", (e) => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 45) { moved = true; carGo(car7 + (d < 0 ? 1 : -1)); carAuto(); setTimeout(() => { moved = false; }, 60); } });
+    el.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+    el.style.touchAction = "pan-y"; }
+  document.addEventListener("click", (e) => {
+    const s = e.target.closest("[data-car]"), d = e.target.closest("[data-dot]"), b = e.target.closest("[data-news]");
+    if (s) { carGo(car7 + +s.dataset.car); carAuto(); }
+    else if (d) { carGo(+d.dataset.dot); carAuto(); }
+    else if (b) { navList = navNews; openPost(b.dataset.news); }
+  });
 
   function renderTop() {
     const list = posts.filter((p) => !p.variant_of && p.hearts > 0)
@@ -775,7 +1117,7 @@
   const navIdx = () => navList.indexOf(openId);
   function navHtml(p) {
     const i = navIdx(); if (i < 0 || navList.length < 2) return "";
-    return `<div class="pnav"><button type="button" data-pnav="-1" title="Предыдущая (←)">← назад</button><span class="dim">${i + 1} из ${navList.length}</span><button type="button" data-pnav="1" title="Следующая (→)">дальше →</button></div>`;
+    return `<p class="pcount">${i + 1} из ${navList.length}</p>`;
   }
   function stepPost(d) {
     const i = navIdx(); if (i < 0 || navList.length < 2) return;
@@ -795,8 +1137,8 @@
     const cur = (varSel && vs.find((v) => v.id === varSel)) || p;
     const vsw = vs.length ? `<div class="vswitch">${[p, ...vs].map((v) => `<button type="button" data-var="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.author_name || (v === p ? "Тоня" : "Вариант"))}</button>`).join("")}</div>` : "";
     $("#postBox").innerHTML =
-      `${typeBadges(cur)}<h2>${esc(p.title)}</h2>${lblsHtml(p)}
-       ${navHtml(p)}<div class="post-acts">${heartBtn(p)}${favBtn(p)}${linkBtn(cur)}<button class="linkbtn" type="button" data-copylink="${(p.kind || "lora") === "mix" ? "mix" : "lora"}:${esc(p.id)}" title="Скопировать ссылку на этот пост">🔗 Ссылка</button></div>
+      `<div class="pp ppost"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span>
+       <div class="phead"><div>${typeBadges(cur)}</div><h2>${esc(p.title)}</h2>${lblsHtml(p)}${navHtml(p)}</div><div class="post-acts">${heartBtn(p)}${favBtn(p)}${linkBtn(cur)}<button class="linkbtn" type="button" data-copylink="${(p.kind || "lora") === "mix" ? "mix" : "lora"}:${esc(p.id)}" title="Скопировать ссылку на этот пост">🔗 Ссылка</button></div>
        ${vsw}
        <div class="ptabs">
          <button type="button" data-ptab="info" class="${postTab === "info" ? "on" : ""}">Описание</button>
@@ -825,9 +1167,11 @@
            </form>
          </details>
          <div class="gal-grid" id="galGrid">${galGridHtml()}</div>
-       </div>`;
+       </div></div>`;
+    $$("#dlgPost [data-pstep]").forEach((b) => { b.hidden = navIdx() < 0 || navList.length < 2; });
   }
 
+  $$("#dlgPost [data-pstep]").forEach((b) => b.addEventListener("click", () => stepPost(+b.dataset.pstep)));
   // вкладки поста, увеличение картинки, загрузка в галерею
   $("#postBox").addEventListener("click", (e) => {
     { const nb = e.target.closest("[data-pnav]"); if (nb) { stepPost(+nb.dataset.pnav); return; } }
@@ -961,19 +1305,36 @@
     } catch (e) { $("#grid").innerHTML = `<p class="empty" style="grid-column:1/-1">Не удалось загрузить посты.</p>`; }
   }
   renderChips();
+  relocate();
+  if (root.dataset.design === "v3") showTab("home", true);
   load().then(applyHash);
 
   const msg = (el, cls, html) => { el.innerHTML = `<div class="msg ${cls}">${html}</div>`; };
+
+  // ---- ответ телефона ----
+  function phoneReply(said, reply) {
+    const hidden = $("#altPw").type === "password";
+    $("#altSay").innerHTML = `<p class="me">${hidden ? "•••" : esc(said)}</p><div class="ph fmt">${F.block(reply)}</div>`;
+    $("#altSay").scrollTop = 0; $("#altPw").value = ""; $("#altPw").focus();
+  }
+  $("#altEye").addEventListener("click", () => {
+    const i = $("#altPw"), hide = i.type === "text"; i.type = hide ? "password" : "text";
+    const b = $("#altEye"); b.textContent = hide ? "показать" : "скрыть"; b.title = hide ? "Показать буквы" : "Скрыть буквы"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", hide ? "true" : "false"); i.focus();
+  });
 
   // ---- вход / выход ----
   $("#fAlt").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target, out = $("#altMsg"), btn = f.querySelector("button.red");
     const pw = f.pw.value;
-    btn.disabled = true;
+    if (!pw.trim()) return;
+    btn.disabled = true; out.innerHTML = "";
     try {
-      const list = await api.altPosts(pw);
-      if (!list) { msg(out, "err", "Не узнаю тебя."); return; }
+      // сначала фразы из админки, потом код; короткие слова кодом быть не могут и попыткой входа не считаются
+      const say = await api.phoneSay(pw);
+      if (say.hit) { phoneReply(pw, say.reply); return; }
+      const list = pw.length >= 6 ? await api.altPosts(pw) : null;
+      if (!list) { phoneReply(pw, say.reply || "Не узнаю тебя."); SND.busy(); return; }
       clearPw(); altPw = pw; savePw(pw, f.remember.checked);
       posts = list; applySkin(true); renderGallery();
       try { boardRows = await loadBoard(); renderBoard(); } catch (e) {}
@@ -1268,7 +1629,7 @@
   }
 
   // ---- Статьи ----
-  let arts = [], artMine = new Set(), artTag = "", artFavOnly = false, artOpen = null, artTabIdx = 0, artLoaded = false;
+  let arts = [], artMine = new Set(), artTag = "", artFavOnly = false, artOpen = null, artTabIdx = 0, artLoaded = false, artNav = [];
   const AFAV_KEY = "lora_art_favs";
   let artFavs = new Set();
   try { artFavs = new Set(JSON.parse(localStorage.getItem(AFAV_KEY) || "[]")); } catch (e) {}
@@ -1292,6 +1653,7 @@
     $("#aFav").textContent = (artFavOnly ? "★" : "☆") + " Избранное" + (favCount ? " (" + favCount + ")" : "");
     $("#aFav").classList.toggle("on", artFavOnly);
     const list = arts.filter((a) => (!artTag || a.tags.includes(artTag)) && (!q || a.title.toLowerCase().includes(q)) && (!artFavOnly || artFavs.has(a.id)));
+    artNav = list.map((a) => a.id);
     $("#artList").innerHTML = list.length ? list.map((a) => `<article class="artcard" data-art="${esc(a.id)}">
         <div class="cv" style="${a.cover_url ? `background-image:url('${esc(a.cover_url)}')` : ""}">${a.cover_url ? "" : "✝"}</div>
         <div class="tx">
@@ -1314,23 +1676,27 @@
     $("#artListView").hidden = true;
     const r = $("#artReader"); r.hidden = false; setHash("article=" + a.id);
     r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">← ко всем статьям</button><span style="display:flex;gap:8px"><button class="linkbtn" type="button" data-copylink="article:${esc(a.id)}" title="Скопировать ссылку на эту статью">🔗 Ссылка</button>${aHeart(a)}${aFavBtn(a)}</span></div>
-      <div class="artview qthread">
+      <div class="preader">${artNav.length > 1 && artNav.includes(a.id) ? `<div class="pseals"><button type="button" class="pseal p" data-astep="-1" aria-label="Предыдущая статья" title="Предыдущая статья"><span>‹</span></button><button type="button" class="pseal n" data-astep="1" aria-label="Следующая статья" title="Следующая статья"><span>›</span></button></div>` : ""}
+      <div class="pp ppost artview"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span><div class="phead">
         <h2>${esc(a.title)}</h2>
         ${a.description ? `<p class="dim">${F.inline(a.description)}</p>` : ""}
         ${a.tags.length ? `<p>${a.tags.map((x) => `<span class="tg badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
+        ${artNav.length > 1 && artNav.includes(a.id) ? `<p class="pcount">${artNav.indexOf(a.id) + 1} из ${artNav.length}</p>` : ""}</div><div class="aclr"></div>
         ${tabs.length > 1 ? `<div class="ptabs">${tabs.map((x, i) => `<button type="button" data-atab="${i}" class="${i === artTabIdx ? "on" : ""}">${esc(x.title || "Вкладка " + (i + 1))}</button>`).join("")}</div>` : ""}
         ${t ? t.blocks.map((b) => `<div class="art-block">
             ${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.caption || "")}" loading="lazy" data-azoom>` : ""}
             ${b.caption ? `<div class="cap fmt">${F.line(b.caption)}</div>` : ""}
             ${b.note ? `<div class="nt fmt">${F.block(b.note)}</div>` : ""}
           </div>${b.divider ? `<div class="art-div"></div>` : ""}`).join("") || `<p class="empty">В этой вкладке пока пусто.</p>` : `<p class="empty">В статье пока нет содержимого.</p>`}
-      </div>`;
+      </div></div>`;
     toTop();
   }
   $("#articles").addEventListener("click", (e) => {
     const t = e.target;
     const card = t.closest("[data-art]");
     if (card && !t.closest("[data-aheart], [data-afav]")) { artOpen = card.dataset.art; artTabIdx = 0; renderReader(); return; }
+    const sb = t.closest("[data-astep]");
+    if (sb) { artOpen = artNav[(artNav.indexOf(artOpen) + +sb.dataset.astep + artNav.length) % artNav.length]; artTabIdx = 0; renderReader(); return; }
     if (t.id === "artBack") { artOpen = null; setHash(""); $("#artReader").hidden = true; $("#artListView").hidden = false; renderArticles(); return; }
     const tb = t.closest("[data-atab]");
     if (tb) { artTabIdx = +tb.dataset.atab; renderReader(); return; }
@@ -1354,5 +1720,6 @@
   F.attachAll(document);
 })();
 </script>
+<!-- Шрифт Greengoth: Дмитрий Антонов, Blue Curve, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/deed.ru -->
 </body>
 </html>

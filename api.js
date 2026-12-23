@@ -314,6 +314,20 @@
   const normTxt = (t) => String(t || "").toLowerCase().replace(/[\s\-_.,:;!?()\[\]{}'"`~@#$%^&*+=\/\\|<>«»]+/g, "");
   const urlKey = (u) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[\/#?]+$/, "");
 
+  // телефон в демо-режиме: те же правила, что в базе
+  const phoneNorm = (s) => String(s || "").toLowerCase().replace(/ё/g, "е").replace(/[\s\-_.,:;!?()\[\]{}'"`~@#$%^&*+=/\\|<>«»„“”’…–—]+/g, " ").trim();
+  const demoPhone = (d) => d.phone || [
+    { id: "ph1", phrases: ["привет", "алло"], replies: ["Алло? Говорите громче, тут шумит швейная машинка.", "Ателье слушает."], match: "exact", enabled: true, position: 0 },
+    { id: "ph2", phrases: ["кто ты"], replies: ["Я телефон. А вот кто **ты**?"], match: "contains", enabled: true, position: 1 }];
+  function demoPhoneSay(text) {
+    const d = demoDb(), t = phoneNorm(text), pick = (a) => a[Math.floor(Math.random() * a.length)], eq = (l) => l.phrases.some((p) => phoneNorm(p) === t);
+    const on = demoPhone(d).filter((l) => l.enabled).sort((x, y) => x.position - y.position);
+    const l = t && (on.find(eq) || on.find((x) => x.match === "contains" && x.phrases.some((p) => phoneNorm(p) && (" " + t + " ").includes(" " + phoneNorm(p) + " "))));
+    if (l && text !== (d.settings && d.settings.alt_password)) return { hit: true, reply: pick(l.replies) };
+    const def = String((d.settings && d.settings.phone_unknown) || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    return { hit: false, reply: def.length ? pick(def) : null };
+  }
+
   const api = {
     live, TYPES, voterId,
 
@@ -371,7 +385,7 @@
       }
       const { data, error } = await sb.rpc("alt_content", { p_password: password });
       if (error) {
-        if (/locked/.test(error.message)) throw new Error("Слишком много неверных попыток. Подожди 10 минут.");
+        if (/locked/.test(error.message)) throw new Error("Линия перегружена. Перезвони через 10 минут.");
         throw error;
       }
       if (data == null) return null;
@@ -653,6 +667,15 @@
       const { data, error } = await sb.rpc("site_flags");
       if (error) return def;
       return { ...def, ...data };
+    },
+
+    // ---------- Телефон: ответы на фразы ----------
+    // { hit, reply }: hit = фраза из админки; если база ещё не обновлена, просто идём дальше, к проверке кода
+    async phoneSay(text) {
+      if (!live) return demoPhoneSay(text);
+      const { data, error } = await sb.rpc("phone_say", { p_text: String(text || "").slice(0, 200) });
+      if (error || !data) return { hit: false, reply: null };
+      return { hit: !!data.hit, reply: data.reply || null };
     },
 
     // ---------- Полезные ссылки ----------
@@ -1151,6 +1174,29 @@
         if (error) throw error;
       },
 
+      // ---------- Телефон: ответы на фразы ----------
+      async phoneList() {
+        if (!live) return demoPhone(demoDb()).slice().sort((x, y) => x.position - y.position);
+        const { data, error } = await sb.from("phone_lines").select("*").order("position", { ascending: true }).order("created_at", { ascending: true });
+        if (error) throw error;
+        return data || [];
+      },
+      async phoneSave(l) {
+        const row = { phrases: l.phrases, replies: l.replies, match: l.match === "contains" ? "contains" : "exact", enabled: !!l.enabled, position: l.position || 0 };
+        if (!live) {
+          const d = demoDb(); d.phone = demoPhone(d);
+          if (l.id) Object.assign(d.phone.find((x) => x.id === l.id), row); else d.phone.push({ id: uuid(), ...row });
+          return demoSave(d);
+        }
+        const { error } = await (l.id ? sb.from("phone_lines").update(row).eq("id", l.id) : sb.from("phone_lines").insert(row));
+        if (error) throw error;
+      },
+      async phoneDelete(id) {
+        if (!live) { const d = demoDb(); d.phone = demoPhone(d).filter((x) => x.id !== id); return demoSave(d); }
+        const { error } = await sb.from("phone_lines").delete().eq("id", id);
+        if (error) throw error;
+      },
+
       // ---------- Полезные ссылки ----------
       async linkSave(l) {
         const row = { title: l.title, body: l.body || null, author_name: l.author_name || null, author_url: l.author_url || null, site_url: l.site_url || null, position: l.position || 0 };
@@ -1327,6 +1373,7 @@
       async settingGet(key) {
         if (!live) {
           const d = demoDb();
+          if (key === "phone_unknown") return (d.settings && d.settings.phone_unknown) || "";
           return key === "qa_premod" ? (d.settings && d.settings.qa_premod ? "1" : "0") : String(demoLimit(d));
         }
         const { data, error } = await sb.rpc("admin_setting_get", { p_key: key });
@@ -1336,7 +1383,8 @@
       async settingSet(key, value) {
         if (!live) {
           const d = demoDb(); d.settings = d.settings || {};
-          if (key === "qa_premod") d.settings.qa_premod = value === "1";
+          if (key === "phone_unknown") d.settings.phone_unknown = String(value || "");
+          else if (key === "qa_premod") d.settings.qa_premod = value === "1";
           else d.settings.request_limit = parseInt(value, 10);
           return demoSave(d);
         }
