@@ -249,35 +249,35 @@ label.check { display: flex; align-items: center; margin-top: 14px; cursor: poin
 
 /* ---------- закрытая версия: больше синего, меньше красного ---------- */
 :root[data-skin="alt"][data-theme="dark"] {
-  --bg: #03060c; --bg-glow: #0c1a36;
-  --panel: #080d17; --panel2: #0f1829; --input: #050911;
-  --line: #1c2b48; --line2: #35507f;
-  --ink: #e8eefb; --dim: #8a97b2; --faint: #56627c;
-  --red: #1c4aa8; --red2: #4f8bff; --blue: #4f8bff; --accent-text: #bcd3ff;
-  --col-req: #cdd7ea; --col-prog: #7fb2ff; --col-done: #7fe0e8;
-  --note-bg: rgba(47,123,255,.14); --note-line: rgba(79,139,255,.4); --note-ink: #cfe0ff;
-  --ok-bg: rgba(127,224,232,.1); --ok-line: rgba(127,224,232,.4); --ok-ink: #cdf4f7;
-  --lace: #b8c6e6; --heart-on: #6ea8ff;
-  --btn-a: #2f6fe0; --btn-b: #1c4aa8; --btn-line: #5b93ff; --btn-glow: rgba(79,139,255,.5);
-  --logo-glow: rgba(79,139,255,.3); --logo-accent: #4f8bff;
-  --web: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%238fb4ff' stroke-opacity='.22'%3E%3Cpath d='M0 0L200 0M0 0L190 70M0 0L150 150M0 0L70 190M0 0L0 200'/%3E%3Cpath d='M50 0Q40 40 0 50M100 0Q80 80 0 100M150 0Q120 120 0 150M200 0Q160 160 0 200'/%3E%3C/svg%3E");
+  --bg: #030b0c; --bg-glow: #0c3236;
+  --panel: #081517; --panel2: #0f2629; --input: #051011;
+  --line: #1c4448; --line2: #35787f;
+  --ink: #eaf7f8; --dim: #8aaeb2; --faint: #56787c;
+  --red: #10666e; --red2: #4ec9d4; --blue: #4ec9d4; --accent-text: #b6e8eb;
+  --col-req: #cde7ea; --col-prog: #4ec9d4; --col-done: #b6e8eb;
+  --note-bg: rgba(78,201,212,.14); --note-line: rgba(78,201,212,.4); --note-ink: #d5f3f5;
+  --ok-bg: rgba(182,232,235,.1); --ok-line: rgba(182,232,235,.4); --ok-ink: #eaf7f8;
+  --lace: #b8e1e6; --heart-on: #4ec9d4;
+  --btn-a: #1a8f9a; --btn-b: #10666e; --btn-line: #4ec9d4; --btn-glow: rgba(78,201,212,.5);
+  --logo-glow: rgba(78,201,212,.3); --logo-accent: #4ec9d4;
+  --web: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%238be0e7' stroke-opacity='.22'%3E%3Cpath d='M0 0L200 0M0 0L190 70M0 0L150 150M0 0L70 190M0 0L0 200'/%3E%3Cpath d='M50 0Q40 40 0 50M100 0Q80 80 0 100M150 0Q120 120 0 150M200 0Q160 160 0 200'/%3E%3C/svg%3E");
 }
 :root[data-skin="alt"][data-theme="light"] {
-  --bg: #edf2fb; --bg-glow: #ffffff;
-  --panel: #ffffff; --panel2: #e3ebf8; --input: #ffffff;
-  --line: #cbd8ee; --line2: #8fa6cd;
-  --ink: #0d1526; --dim: #5a6784; --faint: #8e9ab3;
-  --red: #1d4fcf; --red2: #1d4fcf; --blue: #1d4fcf; --accent-text: #1a3f9f;
-  --col-req: #34405a; --col-prog: #1d4fcf; --col-done: #0b7f94;
-  --note-bg: rgba(29,79,207,.08); --note-line: rgba(29,79,207,.35); --note-ink: #173a91;
-  --ok-bg: rgba(11,127,148,.08); --ok-line: rgba(11,127,148,.4); --ok-ink: #0b5f70;
-  --lace: #5c6d92; --heart-on: #2a62e0;
-  --btn-a: #2f6fe0; --btn-b: #1c4aa8; --btn-line: #1d4fcf; --btn-glow: rgba(29,79,207,.4);
-  --logo-glow: rgba(29,79,207,.22); --logo-accent: #1d4fcf;
-  --web: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%231d4fcf' stroke-opacity='.2'%3E%3Cpath d='M0 0L200 0M0 0L190 70M0 0L150 150M0 0L70 190M0 0L0 200'/%3E%3Cpath d='M50 0Q40 40 0 50M100 0Q80 80 0 100M150 0Q120 120 0 150M200 0Q160 160 0 200'/%3E%3C/svg%3E");
+  --bg: #eaf7f8; --bg-glow: #ffffff;
+  --panel: #ffffff; --panel2: #e3f6f8; --input: #ffffff;
+  --line: #cbeaee; --line2: #8fc7cd;
+  --ink: #0b1213; --dim: #566769; --faint: #8eafb3;
+  --red: #127680; --red2: #127680; --blue: #127680; --accent-text: #10666e;
+  --col-req: #34565a; --col-prog: #127680; --col-done: #0d4f56;
+  --note-bg: rgba(26,143,154,.08); --note-line: rgba(26,143,154,.35); --note-ink: #0d565d;
+  --ok-bg: rgba(16,102,110,.08); --ok-line: rgba(16,102,110,.4); --ok-ink: #0d4f56;
+  --lace: #5c8d92; --heart-on: #1a8f9a;
+  --btn-a: #1a8f9a; --btn-b: #10666e; --btn-line: #127680; --btn-glow: rgba(26,143,154,.4);
+  --logo-glow: rgba(26,143,154,.22); --logo-accent: #127680;
+  --web: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%231a8f9a' stroke-opacity='.2'%3E%3Cpath d='M0 0L200 0M0 0L190 70M0 0L150 150M0 0L70 190M0 0L0 200'/%3E%3Cpath d='M50 0Q40 40 0 50M100 0Q80 80 0 100M150 0Q120 120 0 150M200 0Q160 160 0 200'/%3E%3C/svg%3E");
 }
 /* красное сердце-логотип перекрашивается в синий (если не задан свой LOGO_URL_ALT) */
-html[data-skin="alt"]:not([data-logo="custom"]) .logo { filter: hue-rotate(215deg) saturate(1.05); }
+html[data-skin="alt"]:not([data-logo="custom"]) .logo { filter: hue-rotate(195deg) saturate(1.5) brightness(1.15); }
 
 .skin-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 10px; }
 .skin-gif { display: block; height: 44px; width: 44px; object-fit: contain; }
@@ -333,7 +333,7 @@ body::before, body::after { display: none; }
 /* Вопрос-ответ */
 :root { --green: #8ab85a; --hl: rgba(212,50,77,.16); }
 :root[data-theme="light"] { --green: #3f7d1e; --hl: rgba(142,26,46,.12); }
-:root[data-skin="alt"] { --hl: rgba(79,139,255,.18); }
+:root[data-skin="alt"] { --hl: rgba(78,201,212,.18); }
 .qthread { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 12px 14px; margin: 0 0 12px; }
 .qreplies { margin-left: 18px; border-left: 2px solid var(--line); padding-left: 12px; }
 .qpost { padding: 8px 10px; margin: 0 0 8px; border-radius: 3px; transition: background .4s; }
@@ -571,7 +571,7 @@ html[data-split][data-theme="light"] .artcard:hover h3, html[data-split][data-th
 .eyeclip { position: absolute; left: 46.15%; top: 48.21%; width: 8.205%; height: 13.571%; border-radius: 50%; overflow: hidden; pointer-events: none; }
 .eyeclip .iris { position: absolute; left: 46.9%; top: 48.4%; width: 81.25%; height: auto; max-width: none; max-height: none; pointer-events: none;
   transform: translate(calc(-50% + var(--ex, 0%)), calc(-50% + var(--ey, 0%))); transition: transform .08s linear; }
-html[data-skin="alt"]:not([data-logo="custom"]) .eyeclip .iris { filter: hue-rotate(215deg) saturate(1.05); }
+html[data-skin="alt"]:not([data-logo="custom"]) .eyeclip .iris { filter: hue-rotate(195deg) saturate(1.5) brightness(1.15); }
 
 /* мобильная версия «Классики 2.0»: вкладки выезжают по стрелке справа */
 .navtoggle, .navscrim { display: none; }
@@ -1539,3 +1539,12 @@ html[data-design="v3"] #dlgAlt:has(.altsay:not(:empty)) h2 { font-size: calc(var
   html[data-design="v3"] #dlgAlt::before { content: ""; display: block; position: absolute; z-index: -1; inset: auto 0 0; width: auto; height: auto; aspect-ratio: 1010 / 754; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; opacity: 1; transform: none; pointer-events: none; background: url("g5-bubble-m.webp") 0 0 / 100% 100% no-repeat; }
   html[data-design="v3"] #dlgAlt[open] { transform-origin: 28% -24%; }
 }
+
+/* закрытая версия: синие детали, заданные вне переменных, в бирюзовых оттенках */
+html[data-skin="alt"] :is(.btn.ghost:hover) { box-shadow: 0 0 16px rgba(78,201,212,.35); }
+html[data-skin="alt"]:not([data-design="v3"]) :is(input, select, textarea):focus { box-shadow: 0 0 10px rgba(78,201,212,.3); }
+html[data-skin="alt"][data-design="v3"] .btn.ghost { border-color: rgba(78,201,212,.55); }
+html[data-skin="alt"][data-design="v3"] .env3-win .pill.in_progress { color: #10666e; border-color: rgba(16,102,110,.55); }
+html[data-skin="alt"][data-design="v3"] body :is(.toprow, .linkcard, .qthread, .qreplies .qpost, .cols .card, .pqa) { --blue: #10666e; --col-prog: #10666e; }
+html[data-skin="alt"][data-design="v3"] .ppost { --col-prog: #10666e; }
+html[data-skin="alt"][data-theme="dark"] .tile .newb { color: #0b1213; }
