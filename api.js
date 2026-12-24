@@ -678,6 +678,15 @@
       return { hit: !!data.hit, reply: data.reply || null };
     },
 
+    // ---------- Личный вход ----------
+    // верный код -> { css, html, js }, неверный -> null
+    async ownEnter(code) {
+      if (!live) { const w = window.OWN_DEMO; return w && code === w.code ? w : null; }
+      const { data, error } = await sb.rpc("own_enter", { p_code: String(code || "").slice(0, 200) });
+      if (error) throw error;
+      return data || null;
+    },
+
     // ---------- Полезные ссылки ----------
     async links() {
       if (!live) return demoDb().links.slice().sort((a, b) => (a.position - b.position) || byCreated(a, b)).map((l) => ({ ...l }));
@@ -1390,6 +1399,20 @@
         }
         const { error } = await sb.rpc("admin_setting_set", { p_key: key, p_value: String(value) });
         if (error) throw error;
+      },
+
+      // личный код автора
+      async ownCodeSet() {
+        if (!live) return false;
+        const { data, error } = await sb.rpc("own_code_is_set");
+        if (error) throw error;
+        return !!data;
+      },
+      async setOwnCode(code) {
+        if (String(code || "").length < 8) throw new Error("Код должен быть не короче 8 символов");
+        if (!live) throw new Error("В демо-режиме личный код не сохраняется");
+        const { error } = await sb.rpc("own_code_set", { p_code: code });
+        if (error) throw /same_as_alt/.test(error.message) ? new Error("Этот код уже занят паролем закрытой версии, придумай другой") : error;
       },
 
       // пароль закрытой версии

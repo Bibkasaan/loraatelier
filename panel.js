@@ -59,7 +59,7 @@
   const postState = (p) => (p.draft ? `<span class="badge" style="color:var(--red)">📝 черновик</span>` : p.publish_at && new Date(p.publish_at) > new Date() ? `<span class="badge">⏰ выйдет ${esc(fmt(p.publish_at))}</span>` : "") + (p.pinned ? `<span class="badge">📌 закреплён</span>` : "");
   async function refresh() {
     try {
-      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadLimit(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
+      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadOwnState(); loadLimit(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
       if (IS_ADMIN) { loadStats(); loadPhone(); }
       flagsState = await api.flags(); drawFlags();
       try { tplList = await A.templateList(); } catch (e) { tplList = []; }
@@ -179,6 +179,18 @@
     e.preventDefault();
     const f = e.target, out = $("#pwMsg");
     try { await A.setAltPassword(f.pw.value); f.reset(); say(out, "ok", "Пароль сохранён. Старый больше не работает."); loadPwState(); }
+    catch (err) { say(out, "err", errText(err)); }
+  });
+
+  async function loadOwnState() {
+    if (!$("#ownState")) return;
+    try { $("#ownState").textContent = (await A.ownCodeSet()) ? "Код задан. Увидеть его нельзя, можно только заменить." : "Код ещё не задан."; }
+    catch (e) { $("#ownState").textContent = ""; }
+  }
+  on("#fOwn", "submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, out = $("#ownMsg");
+    try { await A.setOwnCode(f.code.value); f.reset(); say(out, "ok", "Код сохранён. Старый больше не работает."); loadOwnState(); }
     catch (err) { say(out, "err", errText(err)); }
   });
 

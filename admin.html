@@ -316,6 +316,16 @@
         </form>
         <div id="pwMsg"></div>
       </div>
+      <div class="panel">
+        <h3>Мой личный код</h3>
+        <p class="dim" style="margin:0 0 6px">Открывает версию только для тебя. Код вводится в телефон, как и пароль закрытой версии. Никому его не говори.</p>
+        <div id="ownState" class="dim"></div>
+        <form id="fOwn" class="inline3" style="grid-template-columns:2fr auto">
+          <div><label>Новый код (от 8 символов)</label><input name="code" type="text" autocomplete="off" minlength="8" maxlength="200" required></div>
+          <button class="btn red" type="submit" style="align-self:end">Сохранить код</button>
+        </form>
+        <div id="ownMsg"></div>
+      </div>
       <!-- @end -->
       <div class="panel">
         <h3>Новый пост</h3>
@@ -395,7 +405,7 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="api.js?v=11"></script>
-<script src="panel.js?v=11"></script>
+<script src="api.js?v=12"></script>
+<script src="panel.js?v=12"></script>
 </body>
 </html>

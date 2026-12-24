@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoRA Atelier — таблица заявок</title>
-<script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';var d=localStorage.getItem('lora_design')||'v3';if(['v1','v2','v3'].indexOf(d)<0)d='v3';document.documentElement.dataset.design=d;if(d==='v2')document.documentElement.dataset.split='';if(d==='v3')document.documentElement.dataset.theme='dark';if(localStorage.getItem('lora_side')==='0')document.documentElement.dataset.side='off';}catch(e){document.documentElement.dataset.design='v2';document.documentElement.dataset.split='';}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}</script>
+<script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';var d=localStorage.getItem('lora_design')||'v3';if(['v1','v2','v3'].indexOf(d)<0)d='v3';document.documentElement.dataset.design=d;if(d==='v2')document.documentElement.dataset.split='';if(d==='v3')document.documentElement.dataset.theme='dark';if(localStorage.getItem('lora_side')==='0')document.documentElement.dataset.side='off';}catch(e){document.documentElement.dataset.design='v2';document.documentElement.dataset.split='';}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}try{if(sessionStorage.getItem('lora_o')||localStorage.getItem('lora_o')){var o=document.documentElement;o.dataset.skin='own';o.dataset.design='v3';o.dataset.theme='dark';delete o.dataset.split;var s=document.createElement('style');s.id='ownCss';s.textContent=localStorage.getItem('lora_oc')||'';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(s);});}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
@@ -405,7 +405,7 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="api.js?v=11"></script>
+<script src="api.js?v=12"></script>
 <script>
 (function () {
   const C = window.SITE_CONFIG, api = window.LoraApi;
@@ -459,7 +459,21 @@
   const readPw = () => { try { return sessionStorage.getItem(PW_KEY) || localStorage.getItem(PW_KEY) || ""; } catch (e) { return ""; } };
   const savePw = (pw, remember) => { try { sessionStorage.setItem(PW_KEY, pw); if (remember) localStorage.setItem(PW_KEY, pw); } catch (e) {} };
   const clearPw = () => { try { sessionStorage.removeItem(PW_KEY); localStorage.removeItem(PW_KEY); } catch (e) {} };
-  let altPw = readPw();
+  // ---- личный вход: стили, разметка и код приходят с сервера только после верного кода ----
+  const OWN_KEY = "lora_o", OWN_CSS = "lora_oc";
+  const readOwn = () => { try { return sessionStorage.getItem(OWN_KEY) || localStorage.getItem(OWN_KEY) || ""; } catch (e) { return ""; } };
+  const clearOwn = () => { try { [OWN_KEY, OWN_CSS].forEach((k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); }); } catch (e) {} };
+  let own = !!readOwn();
+  function mountOwn(p) {
+    own = true;
+    let s = $("#ownCss"); if (!s) { s = document.createElement("style"); s.id = "ownCss"; }
+    s.textContent = p.css || ""; document.head.appendChild(s);
+    try { localStorage.setItem(OWN_CSS, p.css || ""); } catch (e) {}
+    applyDesign("v3");
+    document.documentElement.dataset.skin = "own";
+    new Function("ctx", p.js || "")({ html: p.html || "", tabs: TABS, showTab, toast: (t) => toast(t, true) });
+  }
+  let altPw = own ? "" : readPw();
   let alt = !!altPw;   // пока предположение; реальная проверка идёт при загрузке
 
   const pick = (...list) => list.find(Boolean) || "";
@@ -605,8 +619,8 @@
   // клик по логотипу
   const dlgAlt = $("#dlgAlt");
   function openAlt() {
-    $("#fAlt").hidden = alt; $("#altOut").hidden = !alt;
-    $("#altTitle").textContent = alt ? "Свои" : "Кто это?";
+    $("#fAlt").hidden = alt || own; $("#altOut").hidden = !(alt || own);
+    $("#altTitle").textContent = own ? "Это ты" : alt ? "Свои" : "Кто это?";
     $("#altMsg").innerHTML = ""; $("#altSay").innerHTML = ""; $("#fAlt").pw.value = "";
     dlgAlt.showModal();
   }
@@ -1308,6 +1322,10 @@
   relocate();
   if (root.dataset.design === "v3") showTab("home", true);
   load().then(applyHash);
+  if (own) api.ownEnter(readOwn()).then((p) => {
+    if (p) { mountOwn(p); return; }
+    clearOwn(); location.reload();   // код сменили — выходим
+  }).catch(() => {});                // нет связи: вход не сбрасываем
 
   const msg = (el, cls, html) => { el.innerHTML = `<div class="msg ${cls}">${html}</div>`; };
 
@@ -1330,6 +1348,12 @@
     if (!pw.trim()) return;
     btn.disabled = true; out.innerHTML = "";
     try {
+      const mineP = pw.length >= 8 ? await api.ownEnter(pw).catch(() => null) : null;
+      if (mineP) {
+        clearPw(); clearOwn();
+        try { sessionStorage.setItem(OWN_KEY, pw); if (f.remember.checked) localStorage.setItem(OWN_KEY, pw); } catch (e) {}
+        mountOwn(mineP); dlgAlt.close(); return;
+      }
       // сначала фразы из админки, потом код; короткие слова кодом быть не могут и попыткой входа не считаются
       const say = await api.phoneSay(pw);
       if (say.hit) { phoneReply(pw, say.reply); return; }
@@ -1343,6 +1367,7 @@
     finally { btn.disabled = false; }
   });
   $("#altLogout").addEventListener("click", async () => {
+    if (own) { clearOwn(); location.reload(); return; }
     clearPw(); altPw = ""; applySkin(false);
     try { posts = await api.posts(); } catch (e) { posts = []; }
     renderGallery();
