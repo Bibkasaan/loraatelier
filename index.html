@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -436,7 +436,7 @@
   $("#author").textContent = C.AUTHOR || "CatatonicPsychosis";
   $("#tg").href = C.TELEGRAM_URL || "#";
   $("#burger7").addEventListener("click", () => { const h = document.querySelector(".v3head"), o = h.classList.toggle("open"); $("#burger7").setAttribute("aria-expanded", o ? "true" : "false"); });
-  $("#v3nav").addEventListener("click", (e) => { if (e.target.closest("[data-tab]")) { document.querySelector(".v3head").classList.remove("open"); if (document.activeElement) document.activeElement.blur(); } });
+  $("#v3nav").addEventListener("click", (e) => { if (e.target.closest("[data-tab]")) { document.querySelector(".v3head").classList.remove("open"); $("#burger7").setAttribute("aria-expanded", "false"); if (document.activeElement) document.activeElement.blur(); } });
   $("#tg3").href = C.TELEGRAM_URL || "#";
   // главная «Классики 3.0»: тексты можно заменить в config.js (WELCOME_TITLE, WELCOME_TEXT, ABOUT_TITLE, ABOUT_TEXT)
   const paras = (t) => String(t || "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${F ? F.line(x) : esc(x)}</p>`).join("");

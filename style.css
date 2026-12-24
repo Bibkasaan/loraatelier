@@ -1522,3 +1522,20 @@ html[data-design="v3"] #dlgAlt .altsay { width: 92%; margin-inline: auto; } html
 html[data-design="v3"] #dlgAlt:has(.altsay:not(:empty)) h2 { font-size: calc(var(--bwid) * .058); }
 @media (max-width: 900px) { html[data-design="v3"] #dlgAlt .altsay .me { display: none; } html[data-design="v3"] #dlgAlt:has(.altsay:not(:empty)) .check { margin-top: 2px; } }
 
+
+/* ===== мобильная версия: плавное меню, кнопки заявок, облачко с хвостиком к трубке ===== */
+@media (max-width: 1080px) {
+  html[data-design="v3"] .v3head { grid-template-rows: auto 0fr; transition: grid-template-rows .38s cubic-bezier(.4,0,.2,1); }
+  html[data-design="v3"] .v3head.open { grid-template-rows: auto 1fr; }
+  html[data-design="v3"] .v3nav { display: flex; flex-wrap: nowrap; align-self: stretch; min-height: 0; overflow: hidden; margin: 0; padding-block: 0; border-block-width: 0; opacity: 0; visibility: hidden;
+    transition: margin .38s cubic-bezier(.4,0,.2,1), padding .38s cubic-bezier(.4,0,.2,1), opacity .3s ease, visibility 0s .38s; }
+  html[data-design="v3"] .v3head.open .v3nav { margin: 12px 0; padding-block: 12px; border-block-width: 1px; opacity: 1; visibility: visible; transition-delay: 0s; }
+}
+@media (max-width: 1080px) and (prefers-reduced-motion: reduce) { html[data-design="v3"] .v3head, html[data-design="v3"] .v3nav { transition: none; } }
+@media (max-width: 900px) {
+  html[data-design="v3"] .cab-btns .btn { font-size: .888rem; padding: 8.7px 29px; }
+  /* облачко стоит по центру, хвостик выходит за верхний край окна, поэтому картинка лежит в ::before */
+  html[data-design="v3"] #dlgAlt { background: none; translate: calc(var(--bwid) * -.092) 0; }
+  html[data-design="v3"] #dlgAlt::before { content: ""; display: block; position: absolute; z-index: -1; inset: auto 0 0; width: auto; height: auto; aspect-ratio: 1010 / 754; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; opacity: 1; transform: none; pointer-events: none; background: url("g5-bubble-m.webp") 0 0 / 100% 100% no-repeat; }
+  html[data-design="v3"] #dlgAlt[open] { transform-origin: 28% -24%; }
+}
