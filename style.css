@@ -1482,7 +1482,7 @@ html[data-design="v3"] #artReader .ppost.artview h2 { text-align: center; }
 .ppost > .ptape, .ppost > .pgap, .ppost > .phead { --tw: min(620px, calc(100cqw + 60px)); } .ptape { width: var(--tw); } .phead { padding-top: calc(var(--tw) * .425 - 34px); }
 .pgap { width: max(calc(var(--tw) * .27), calc(var(--tw) * .27 + (100cqw - var(--tw)) * .42)); }
 @media (max-width: 900px) { .phead { padding-top: calc(var(--tw) * .425 + 4px); } .pgap { width: calc(var(--tw) * .21); height: calc(var(--tw) * .785 - 24px); }
-  html[data-look="e"][data-design="v3"] body .toprow, html[data-look="e"][data-design="v3"] body .toprow:nth-child(1) { --pb: 30px; padding: 32px 30px 30px 26px; grid-template-columns: 26px 50px 1fr; gap: 8px 10px; } html[data-look="e"][data-design="v3"] body .toprow .th { width: 50px; height: 50px; } html[data-look="e"][data-design="v3"] body .toprow b { font-size: 1.12rem; } }
+  html[data-look="e"][data-design="v3"] body .toprow, html[data-look="e"][data-design="v3"] body .toprow:nth-child(1) { --pb: 30px; padding: 32px 30px 30px 26px; grid-template-columns: 26px 50px 1fr; gap: 8px 10px; } html[data-look="e"][data-design="v3"] body .toprow .th { width: 50px; height: 50px; } html[data-look="e"][data-design="v3"] body .toprow b { font-size: 1.12rem; } html[data-look="e"][data-design="v3"] body .toprow .heart-btn { grid-column: 3; justify-self: start; } }
 .pqa input[type="file"]::file-selector-button { font: inherit; padding: 4px 14px; margin-right: 10px; cursor: pointer; color: #fff; background: #7a1428; border: 1px solid #4d0a1a; border-radius: 4px; }
 @media (max-width: 900px) { html[data-look="e"][data-design="v3"] body .toprow, html[data-look="e"][data-design="v3"] body .toprow:nth-child(1) { padding: 38px 34px 42px 36px; } }
 
