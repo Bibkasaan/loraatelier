@@ -142,6 +142,10 @@
 #pn .drop:hover, #pn .over .drop { background: rgba(255,255,255,.4); border-color: rgb(var(--w-8e1a2e)); } #pn .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 #pn .selbar { position: sticky; bottom: 74px; z-index: 15; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 12px; padding: 10px 14px; background: #1d1518; color: #f1e9de; box-shadow: 0 6px 16px rgba(0,0,0,.45); } #pn .selbar span { flex: 1; min-width: 150px; }
 
+#pn .ic-f span { padding: 0 10px; text-align: center; } #pn .ic-f small { display: block; margin-top: 4px; font-weight: 400; color: #5d4542; }
+#pn .ic-m { position: absolute; right: 0; bottom: 0; margin: 0; padding: 7px 10px; font-size: .9rem; line-height: 1.1; font-weight: 600; background: rgba(239,232,219,.94); color: rgb(var(--w-7a1428)); cursor: pointer; overflow: hidden; } #pn .ic-m:hover { background: rgb(var(--w-8e1a2e)); color: #fff; } #pn .ic-m input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } #pn .ic-u { right: auto; padding: 7px 10px; }
+#pn .drops { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; } #pn .drops .drop { margin: 0; align-content: center; } #pn #imgPanel.wait { cursor: progress; } #pn .wait :is(.igrid, .drops) { opacity: .6; pointer-events: none; }
+
 /* строки тегов и места шаблона */
 #pn .rowsed .trow, #pn .tslot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin: 0 0 7px; } #pn .tslot { grid-template-columns: minmax(0, 1fr) 150px auto; }
 #pn .rowsed .trow.tsep { grid-template-columns: 1fr auto; padding: 0 0 0 12px; letter-spacing: 0; color: var(--dim); background: none; border-left: 3px solid var(--line2); }
@@ -177,6 +181,7 @@
 #pn #loginBox { max-width: 460px; margin: 40px auto; --pad: 48px; } #pn #denied { max-width: 600px; margin: 40px auto; }
 #pn dialog { max-width: min(560px, 94vw); padding: 24px 26px; border-radius: 4px; } #pn dialog::before, #pn dialog::after { display: none; } #pn dialog h2 { font-size: 1.8rem; margin: 0 0 12px; color: var(--ivory); text-align: left; }
 #pn #dlgCol { max-width: min(1040px, 96vw); max-height: 96dvh; overflow-y: auto; }
+#pn #dlgCol > .row { position: sticky; bottom: -25px; z-index: 2; margin: 14px 0 0; padding: 12px 0; background: #0d0c0f; }
 #pn .colstage { display: grid; place-items: center; padding: 14px; background: #2a2529; } #pn #colWrap { position: relative; width: 100%; box-shadow: 0 8px 22px rgba(0,0,0,.6); } #pn #colCv { display: block; width: 100%; height: 100%; }
 #pn #colHot { position: absolute; inset: 0; } #pn #colHot button { position: absolute; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; } #pn #colHot button.on { box-shadow: inset 0 0 0 3px rgb(var(--w-d4324d)); } #pn #colHot button:active { cursor: grabbing; }
 #pn .coltools { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 10px 0; } #pn .coltools > div { display: flex; gap: 10px; align-items: center; } #pn .coltools :is(.lab, label) { margin: 0; } #pn .rng { display: flex; gap: 10px; align-items: center; } #pn .rng input[type="range"] { width: 130px; } #pn #colSize { flex: 1; white-space: nowrap; color: var(--dim); }
@@ -193,7 +198,8 @@
   #pn .ph { flex-wrap: wrap; gap: 8px 14px; padding: 12px 0 34px; } #pn .ph-logo img { width: 130px; } #pn .ph h1 { font-size: 1.4rem; } #pn .head h2 { font-size: 1.8rem; }
   #pn .g2, #pn .g3 { grid-template-columns: minmax(0, 1fr); } #pn .pgrid, #pn .ggrid { grid-template-columns: 1fr 1fr; gap: 12px; } #pn .igrid { grid-template-columns: 1fr 1fr; gap: 10px; } #pn .ic { padding: 6px; } #pn .ic-p { height: 170px; } #pn .ic-b { grid-template-columns: 1fr 1fr; } #pn .ic-b button { width: 100%; height: 40px; } #pn .ic-g { height: 40px; grid-area: 1 / 1 / 2 / 2; } #pn .ic-b [data-a="del"] { grid-area: 1 / 2 / 2 / 3; }
   #pn .rq { grid-template-columns: minmax(0, 1fr); } #pn .more { grid-column: 1; justify-self: start; } #pn .rowsed .trow { grid-template-columns: minmax(0, 1fr) auto; } #pn .rowsed .trow:not(.tsep) > :is(.tl, .tv) { grid-column: 1 / -1; } #pn .tslot { grid-template-columns: minmax(0, 1fr) auto; } #pn .tslot .tcap { grid-column: 1 / -1; }
+  #pn .drops { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   #pn .blk { grid-template-columns: minmax(0, 1fr); } #pn .fr { flex-wrap: wrap; } #pn .fr > details { flex-basis: 100%; order: -1; } #pn .li { flex-wrap: wrap; } #pn .li > div { flex-basis: 60%; }
-  #pn .tools > input { flex-basis: 100%; } #pn .seg button { padding: 8px 11px; } #pn .savebar { margin-inline: -12px; padding: 10px 14px; } #pn dialog { padding: 18px 14px; } #pn .colstage { padding: 8px; }
+  #pn .tools > input { flex-basis: 100%; } #pn .seg button { padding: 8px 11px; } #pn .savebar { margin-inline: -12px; padding: 10px 14px; } #pn dialog { padding: 18px 14px; } #pn .colstage { padding: 8px; } #pn #dlgCol > .row { bottom: -19px; gap: 8px; } #pn #colSize { display: none; } #pn #dlgCol > .row .btn { flex: 1 1 auto; padding-inline: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { #pn * { transition: none !important; } }

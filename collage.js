@@ -134,7 +134,9 @@
     finally { s.busy = false; btn.disabled = false; }
   }
 
-  async function open(items) {
+  // o: {caption: готовая подпись, split: показать кнопку «По отдельности»}; она возвращает {split: true}
+  async function open(items, o2) {
+    o2 = o2 || {};
     const frames = [];
     try { for (const f of await Promise.allSettled(items.map(load))) { if (f.status === "rejected") throw f.reason; frames.push(f.value); } }
     catch (e) { frames.forEach((f) => URL.revokeObjectURL(f.url)); throw e; }
@@ -142,7 +144,8 @@
     const p = new Promise((done) => { S = { frames, sel: 0, done, opt: { rows: 1, gap: o.gap == null ? 8 : +o.gap, color: /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : "#ffffff", mode: o.mode === "full" ? "full" : "same" } }; });
     $("#colHot").innerHTML = ""; msg("");
     $("#colGap").value = S.opt.gap; $("#colColor").value = S.opt.color; $("#colKeep").checked = false;
-    $("#colCap").value = [...new Set(items.map((i) => (i.caption || "").trim()).filter(Boolean))].join(" · ").slice(0, 1000);
+    $("#colSplit").hidden = !o2.split;
+    $("#colCap").value = o2.caption != null ? o2.caption : [...new Set(items.map((i) => (i.caption || "").trim()).filter(Boolean))].join(" · ").slice(0, 1000);
     // если хоть одна картинка только для своих, коллаж тоже закрытый
     $("#colAud").value = items.some((i) => i.audience === "alt") ? "alt" : "all";
     if (new Set(items.map((i) => i.audience)).size > 1) msg("Среди выбранных есть картинка только для своих, поэтому и коллаж увидят только свои. Это можно поменять в поле «Кто видит».", "ok");
@@ -157,6 +160,7 @@
     $("#colCancel").addEventListener("click", () => finish(null));
     $("#dlgCol").addEventListener("close", () => finish(null));
     $("#colOk").addEventListener("click", make);
+    $("#colSplit").addEventListener("click", () => { if (S && !S.busy) finish({ split: true }); });
     $("#colMode").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && S) { S.opt.mode = b.dataset.v; draw(); } });
     $("#colRows").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && S) { S.opt.rows = +b.dataset.v; draw(); } });
     $("#colGap").addEventListener("input", (e) => { if (S) { S.opt.gap = +e.target.value; draw(); } });

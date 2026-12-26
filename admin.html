@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Админка — LoRA Atelier</title>
 <link rel="stylesheet" href="style.css?v=15">
-<link rel="stylesheet" href="panel.css?v=1">
+<link rel="stylesheet" href="panel.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body id="pn" data-panel="admin">
@@ -96,9 +96,10 @@
             </div>
             <div class="panel" id="imgPanel">
               <h3>Картинки</h3>
-              <p class="hint">Перетаскивай картинки, чтобы поменять порядок. Первая станет обложкой поста. Отметь две или больше, чтобы склеить их в коллаж.</p>
+              <p class="hint">Перетаскивай картинки, чтобы поменять порядок. Первая станет обложкой поста. Чтобы сделать коллаж, выбери несколько файлов сразу или отметь галочками картинки, которые уже в посте.</p>
               <div id="imgGrid" class="igrid"></div>
-              <label class="drop" id="imgDrop"><input type="file" id="imgFiles" accept="image/*" multiple><b>Добавить картинки</b><span>выбери сразу несколько, перетащи сюда или вставь через Ctrl+V</span></label>
+              <div class="drops"><label class="drop" id="imgDrop"><input type="file" id="imgFiles" accept="image/*" multiple><b>Добавить картинки</b><span>выбери сразу несколько, перетащи сюда или вставь через Ctrl+V</span></label>
+              <label class="drop" id="colDrop"><input type="file" id="colFiles" accept="image/*" multiple><b>Добавить коллаж</b><span>выбери две картинки или больше, они сразу склеятся</span></label></div>
               <div class="selbar" id="selBar" hidden><span id="selInfo"></span><button type="button" class="btn small" id="selNone">Снять выбор</button><button type="button" class="btn small red" id="selCollage">Сделать коллаж</button></div>
               <div id="imgMsg"></div>
             </div>
@@ -392,7 +393,7 @@
       <label class="chk"><input type="checkbox" id="colKeep"> Оставить в посте и отдельные картинки</label></div>
   </div>
   <div id="colMsg"></div>
-  <div class="row"><span id="colSize"></span><button type="button" class="btn" id="colCancel">Отмена</button><button type="button" class="btn red" id="colOk">Вставить в пост</button></div>
+  <div class="row"><span id="colSize"></span><button type="button" class="btn" id="colCancel">Отмена</button><button type="button" class="btn" id="colSplit" hidden>По отдельности</button><button type="button" class="btn red" id="colOk">Вставить в пост</button></div>
 </dialog>
 
 <dialog id="dlgMod" aria-labelledby="modTitle">
@@ -415,7 +416,7 @@
 
 <script src="config.js"></script>
 <script src="api.js?v=13"></script>
-<script src="collage.js?v=1"></script>
-<script src="panel.js?v=13"></script>
+<script src="collage.js?v=2"></script>
+<script src="panel.js?v=14"></script>
 </body>
 </html>
