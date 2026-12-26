@@ -1,6 +1,8 @@
 // Слой данных: Supabase, а если ключи не заданы — демо-режим в localStorage.
 (function () {
   const C = window.SITE_CONFIG || {};
+  // перевод сообщений (i18n.js); в админке его нет, там всё по-русски
+  const { T, LOC } = window.LoraLang || { T: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)), LOC: "ru-RU" };
   // чиним типичные ошибки в адресе проекта: слэш в конце, /rest/v1, адрес из панели управления
   function cleanUrl(u) {
     u = String(u || "").trim();
@@ -42,7 +44,7 @@
     const start = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() - dow));
     return { start, reset: new Date(start.getTime() + 7 * 864e5) };
   }
-  const fmtWhen = (iso) => new Date(iso).toLocaleString("ru-RU", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const fmtWhen = (iso) => new Date(iso).toLocaleString(LOC, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const demoPid = (voter, key) => {
     let h = 5381; const t = String(voter) + String(key);
     for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
@@ -56,22 +58,22 @@
     const m = String((error && error.message) || error || "");
     let r = m.match(/banned\|([^|]*)\|([\s\S]*)/);
     if (r) {
-      const e = new Error("Ты заблокирован(а) " + (r[1] === "forever" ? "навсегда" : "до " + fmtWhen(r[1])) + (r[2] ? ". Причина: " + r[2] : "") + ".");
+      const e = new Error((r[1] === "forever" ? T("Ты заблокирован(а) навсегда") : T("Ты заблокирован(а) до {when}", { when: fmtWhen(r[1]) })) + (r[2] ? T(". Причина: {why}", { why: r[2] }) : "") + ".");
       e.banned = true; return e;
     }
     const map = {
-      too_fast: "Не так быстро: подожди 15 секунд между сообщениями.",
-      rate_limit: "Слишком много сообщений за последний час. Попробуй позже.",
-      too_long: "Текст слишком длинный.",
-      empty: "Напиши сообщение или добавь картинку.",
-      need_subject: "Укажи тему вопроса.",
-      name_reserved: "Этот ник занят, выбери другой.",
-      thread_not_found: "Этот вопрос больше не существует.",
-      not_allowed: "Не узнаю тебя. Войди заново, нажав на логотип.",
-      locked: "Слишком много неверных попыток. Подожди 10 минут.",
-      thread_full: "В этом вопросе уже слишком много ответов.",
-      bad_image: "Картинка не загрузилась, попробуй ещё раз.",
-      bad_voter: "Не получилось определить устройство. Обнови страницу."
+      too_fast: T("Не так быстро: подожди 15 секунд между сообщениями."),
+      rate_limit: T("Слишком много сообщений за последний час. Попробуй позже."),
+      too_long: T("Текст слишком длинный."),
+      empty: T("Напиши сообщение или добавь картинку."),
+      need_subject: T("Укажи тему вопроса."),
+      name_reserved: T("Этот ник занят, выбери другой."),
+      thread_not_found: T("Этот вопрос больше не существует."),
+      not_allowed: T("Не узнаю тебя. Войди заново, нажав на логотип."),
+      locked: T("Слишком много неверных попыток. Подожди 10 минут."),
+      thread_full: T("В этом вопросе уже слишком много ответов."),
+      bad_image: T("Картинка не загрузилась, попробуй ещё раз."),
+      bad_voter: T("Не получилось определить устройство. Обнови страницу.")
     };
     for (const k in map) if (m.indexOf(k) >= 0) return new Error(map[k]);
     return error instanceof Error ? error : new Error(m);
@@ -204,7 +206,7 @@
   }
   function demoSave(d) {
     try { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); }
-    catch (e) { throw new Error("Хранилище демо-режима переполнено"); }
+    catch (e) { throw new Error(T("Хранилище демо-режима переполнено")); }
   }
   const fileToDataUrl = (file) => new Promise((res, rej) => {
     const r = new FileReader();
@@ -215,10 +217,10 @@
 
   // сжать картинку перед загрузкой: JPEG, ограничение по длинной стороне и размеру файла (до ~2.8 МБ)
   async function prepareImage(file, maxSide, startQuality) {
-    if (!file || !/^image\//.test(file.type)) throw new Error("Это не картинка");
+    if (!file || !/^image\//.test(file.type)) throw new Error(T("Это не картинка"));
     let bmp;
     try { bmp = await createImageBitmap(file); }
-    catch (e) { throw new Error("Не удалось прочитать картинку: формат не поддерживается"); }
+    catch (e) { throw new Error(T("Не удалось прочитать картинку: формат не поддерживается")); }
     const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
     const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
     const cv = document.createElement("canvas");
@@ -232,7 +234,7 @@
       if (blob && blob.size <= 2.8 * 1024 * 1024) break;
       q -= 0.12;
     }
-    if (!blob || blob.size > 2.9 * 1024 * 1024) throw new Error("Картинка слишком тяжёлая, уменьши её");
+    if (!blob || blob.size > 2.9 * 1024 * 1024) throw new Error(T("Картинка слишком тяжёлая, уменьши её"));
     return blob;
   }
   const galUrl = (path) => sb.storage.from("gallery").getPublicUrl(path).data.publicUrl;
@@ -264,7 +266,7 @@
     const lost = () => up.error && /failed to fetch|networkerror|load failed/i.test(up.error.message || "");
     up = await send();
     if (lost()) { await new Promise((ok) => setTimeout(ok, 1200)); up = await send(); }   // короткий обрыв связи
-    if (lost()) throw new Error("не удалось отправить картинку «" + file.name + "». Проверь интернет, отключи на этой странице блокировщик рекламы или VPN и сохрани ещё раз. Всё введённое осталось в форме.");
+    if (lost()) throw new Error(T("не удалось отправить картинку «{name}». Проверь интернет, отключи на этой странице блокировщик рекламы или VPN и сохрани ещё раз. Всё введённое осталось в форме.", { name: file.name }));
     if (up.error) throw up.error;
     return sb.storage.from("previews").getPublicUrl(path).data.publicUrl;
   }
@@ -353,7 +355,7 @@
       }
       const { data, error } = await sb.rpc("alt_board", { p_password: password });
       if (error) {
-        if (/locked/.test(error.message)) throw new Error("Слишком много неверных попыток. Подожди 10 минут.");
+        if (/locked/.test(error.message)) throw new Error(T("Слишком много неверных попыток. Подожди 10 минут."));
         throw error;
       }
       return data == null ? null : data.map((r) => ({ ...r, audience: aud(r.audience) })).sort(byUpdated);
@@ -389,7 +391,7 @@
       }
       const { data, error } = await sb.rpc("alt_content", { p_password: password });
       if (error) {
-        if (/locked/.test(error.message)) throw new Error("Линия перегружена. Перезвони через 10 минут.");
+        if (/locked/.test(error.message)) throw new Error(T("Линия перегружена. Перезвони через 10 минут."));
         throw error;
       }
       if (data == null) return null;
@@ -471,7 +473,7 @@
       if (altPassword) {
         const r = await sb.rpc("alt_gallery", { p_password: altPassword, p_post: postId });
         if (r.error) {
-          if (/locked/.test(r.error.message)) throw new Error("Слишком много неверных попыток. Подожди 10 минут.");
+          if (/locked/.test(r.error.message)) throw new Error(T("Слишком много неверных попыток. Подожди 10 минут."));
           throw r.error;
         }
         if (r.data != null) return r.data.map(mapGal).sort(newest);
@@ -509,7 +511,7 @@
       if (!live) {
         const d = demoDb();
         const post = d.posts.find((p) => p.id === postId);
-        if (!post) throw new Error("Пост не найден");
+        if (!post) throw new Error(T("Пост не найден"));
         if (aud(post.audience) === "alt" && altPassword !== (d.settings && d.settings.alt_password)) return false;
         const blob = await prepareImage(file, 900, 0.8);
         d.gallery.push({ id: uuid(), post_id: postId, image_url: await fileToDataUrl(blob), caption: caption || null, uploader: uploader || null, status: "pending", created_at: new Date().toISOString() });
@@ -520,14 +522,14 @@
       const path = uuid() + ".jpg";
       const up = await sb.storage.from("gallery").upload(path, blob, { contentType: "image/jpeg" });
       if (up.error) {
-        if (/row-level security|policy|403|Unauthorized/i.test(up.error.message || "")) throw new Error("Сейчас загружают слишком много картинок. Попробуй позже.");
+        if (/row-level security|policy|403|Unauthorized/i.test(up.error.message || "")) throw new Error(T("Сейчас загружают слишком много картинок. Попробуй позже."));
         throw up.error;
       }
       const { data, error } = await sb.rpc("submit_gallery_image", { p_post: postId, p_path: path, p_caption: caption || null, p_uploader: uploader || null, p_password: altPassword || null });
       if (error) {
-        if (/rate_limit/.test(error.message)) throw new Error("Слишком много картинок ждут проверки. Попробуй позже.");
-        if (/locked/.test(error.message)) throw new Error("Слишком много неверных попыток. Подожди 10 минут.");
-        if (/not_found/.test(error.message)) throw new Error("Пост не найден");
+        if (/rate_limit/.test(error.message)) throw new Error(T("Слишком много картинок ждут проверки. Попробуй позже."));
+        if (/locked/.test(error.message)) throw new Error(T("Слишком много неверных попыток. Подожди 10 минут."));
+        if (/not_found/.test(error.message)) throw new Error(T("Пост не найден"));
         throw error;
       }
       return !!data;
@@ -578,7 +580,7 @@
         if (secret && altPassword !== (d.settings && d.settings.alt_password)) return null;
         const w = weekInfo();
         const used = d.requests.filter((r) => r.voter_id === voterId() && new Date(r.created_at) >= w.start).length;
-        if (used >= demoLimit(d)) throw new Error("Лимит заявок на этой неделе исчерпан. Лимит сбросится: " + fmtWhen(w.reset) + ".");
+        if (used >= demoLimit(d)) throw new Error(T("Лимит заявок на этой неделе исчерпан. Он сбросится: {when}.", { when: fmtWhen(w.reset) }));
         const code = rndCode();
         const now = new Date().toISOString();
         d.requests.push({
@@ -593,9 +595,9 @@
         : await sb.rpc("submit_request", { p_type: type, p_character: character, p_source: source, p_requester: requester, p_voter: voterId() });
       if (error) {
         const wl = String(error.message || "").match(/weekly_limit\|(\S+)/);
-        if (wl) throw new Error("Лимит заявок на этой неделе исчерпан. Лимит сбросится: " + fmtWhen(wl[1]) + ".");
-        if (/rate_limit/.test(error.message)) throw new Error("Слишком много заявок за последний час. Попробуй позже.");
-        if (/locked/.test(error.message)) throw new Error("Слишком много неверных попыток. Подожди 10 минут.");
+        if (wl) throw new Error(T("Лимит заявок на этой неделе исчерпан. Он сбросится: {when}.", { when: fmtWhen(wl[1]) }));
+        if (/rate_limit/.test(error.message)) throw new Error(T("Слишком много заявок за последний час. Попробуй позже."));
+        if (/locked/.test(error.message)) throw new Error(T("Слишком много неверных попыток. Подожди 10 минут."));
         throw error;
       }
       return data;
@@ -792,7 +794,7 @@
         const parent = thread ? d.qa.find((p) => p.id === thread && !p.thread_id && p.status === "approved") : null;
         if (thread && !parent) throw qaErr(new Error("thread_not_found"));
         const aud = parent ? (parent.audience === "alt" ? "alt" : "all") : (secret ? "alt" : "all");
-        if (aud === "alt" && password !== (d.settings && d.settings.alt_password)) throw new Error("Не узнаю тебя. Войди заново, нажав на логотип.");
+        if (aud === "alt" && password !== (d.settings && d.settings.alt_password)) throw new Error(T("Не узнаю тебя. Войди заново, нажав на логотип."));
         const img = file ? await fileToDataUrl(await prepareImage(file, 900, 0.8)) : null;
         const num = (d.qaNum = (d.qaNum || 0) + 1);
         const id = uuid();
@@ -810,7 +812,7 @@
         path = uuid() + ".jpg";
         const up = await sb.storage.from("qa").upload(path, blob, { contentType: "image/jpeg" });
         if (up.error) {
-          if (/row-level security|policy|403|Unauthorized/i.test(up.error.message || "")) throw new Error("Сейчас загружают слишком много картинок. Попробуй позже.");
+          if (/row-level security|policy|403|Unauthorized/i.test(up.error.message || "")) throw new Error(T("Сейчас загружают слишком много картинок. Попробуй позже."));
           throw up.error;
         }
       }
@@ -1456,7 +1458,7 @@
       t = t.replace(/`([^`\n]+)`/g, (m, c) => { stash.push("<code>" + c + "</code>"); return "\u0001" + (stash.length - 1) + "\u0001"; });
       t = t.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, u) => { stash.push('<a href="' + u + '" target="_blank" rel="noopener noreferrer nofollow">' + a + "</a>"); return "\u0001" + (stash.length - 1) + "\u0001"; });
       if (opts && opts.refs) t = t.replace(/&gt;&gt;(\d+)/g, '<a href="#" class="qref" data-ref="$1">&gt;&gt;$1</a>');
-      t = t.replace(/\|\|(.+?)\|\|/g, '<span class="sp" title="нажми, чтобы показать">$1</span>');
+      t = t.replace(/\|\|(.+?)\|\|/g, '<span class="sp" title="' + T("нажми, чтобы показать") + '">$1</span>');
       t = t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
       t = t.replace(/__(.+?)__/g, "<u>$1</u>");
       t = t.replace(/~~(.+?)~~/g, "<s>$1</s>");
@@ -1507,15 +1509,15 @@
       ta.dispatchEvent(new Event("input", { bubbles: true }));
     }
     const BTN = [
-      ["Ж", "жирный", (t) => wrap(t, "**", "**"), "b"],
-      ["К", "курсив", (t) => wrap(t, "*", "*"), "i"],
-      ["П", "подчёркнутый", (t) => wrap(t, "__", "__"), "u"],
-      ["З", "зачёркнутый", (t) => wrap(t, "~~", "~~"), "s"],
-      ["M", "моно", (t) => wrap(t, "`", "`"), "m"],
-      ["❝", "цитата", quote, "q"],
-      ["{ }", "блок кода", (t) => wrap(t, "```\n", "\n```"), "c"],
-      ["▮", "спойлер", (t) => wrap(t, "||", "||"), "sp"],
-      ["🔗", "ссылка", (t) => wrap(t, "[", "](https://)"), "l"]
+      [T("Ж"), T("жирный"), (t) => wrap(t, "**", "**"), "b"],
+      [T("К"), T("курсив"), (t) => wrap(t, "*", "*"), "i"],
+      [T("П"), T("подчёркнутый"), (t) => wrap(t, "__", "__"), "u"],
+      [T("З"), T("зачёркнутый"), (t) => wrap(t, "~~", "~~"), "s"],
+      ["M", T("моно"), (t) => wrap(t, "`", "`"), "m"],
+      ["❝", T("цитата"), quote, "q"],
+      ["{ }", T("блок кода"), (t) => wrap(t, "```\n", "\n```"), "c"],
+      ["▮", T("спойлер"), (t) => wrap(t, "||", "||"), "sp"],
+      ["🔗", T("ссылка"), (t) => wrap(t, "[", "](https://)"), "l"]
     ];
     function attach(ta) {
       if (!ta || ta.dataset.fmtOn) return;
