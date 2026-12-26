@@ -9,10 +9,11 @@
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';var d=localStorage.getItem('lora_design')||'v3';if(['v1','v2','v3'].indexOf(d)<0)d='v3';document.documentElement.dataset.design=d;if(d==='v2')document.documentElement.dataset.split='';if(d==='v3')document.documentElement.dataset.theme='dark';if(localStorage.getItem('lora_side')==='0')document.documentElement.dataset.side='off';}catch(e){document.documentElement.dataset.design='v2';document.documentElement.dataset.split='';}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}try{if(sessionStorage.getItem('lora_o')||localStorage.getItem('lora_o')){var o=document.documentElement;o.dataset.skin='own';o.dataset.design='v3';o.dataset.theme='dark';delete o.dataset.split;var s=document.createElement('style');s.id='ownCss';s.textContent=localStorage.getItem('lora_oc')||'';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(s);});}}catch(e){}</script>
+<script src="i18n.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -55,6 +56,14 @@
       <div class="tp-h tp-mode">Тема</div>
       <button type="button" class="tp-opt tp-mode" data-mode="dark">☾ Тёмная</button>
       <button type="button" class="tp-opt tp-mode" data-mode="light">☀ Светлая</button>
+    </div>
+    <div class="langwrap">
+      <button class="themebtn langbtn" id="langBtn" type="button" title="Язык" aria-label="Язык" aria-haspopup="true" aria-expanded="false">RU</button>
+      <div class="themepop langpop" id="langPop" hidden>
+        <button type="button" class="tp-opt" data-lang="ru" lang="ru">Русский</button>
+        <button type="button" class="tp-opt" data-lang="en" lang="en">English</button>
+        <button type="button" class="tp-opt" data-lang="he" lang="he">עברית</button>
+      </div>
     </div>
   </div>
 
@@ -408,34 +417,36 @@
   <div class="row"><button type="button" class="btn" data-close>Закрыть</button></div>
 </dialog>
 
+<script>LoraLang.apply(document.body)</script>
 <script src="config.js"></script>
-<script src="api.js?v=12"></script>
+<script src="api.js?v=13"></script>
 <script>
 (function () {
   const C = window.SITE_CONFIG, api = window.LoraApi;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
+  const { T, TC, LOC } = window.LoraLang;   // перевод: i18n.js
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => (/^https:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "");
-  const ST = { requested: "Заявлено", in_progress: "В процессе", done: "Готово", cancelled: "Отменено", rejected: "Отклонено" };
-  const TYPES = { character: "Персонаж", style: "Стиль", concept: "Концепт", other: "Другое" };
+  const ST = { requested: T("Заявлено"), in_progress: T("В процессе"), done: T("Готово"), cancelled: T("Отменено"), rejected: T("Отклонено") };
+  const TYPES = { character: T("Персонаж"), style: T("Стиль"), concept: T("Концепт"), other: T("Другое") };
   const FORM = {
-    character: { name: "Имя персонажа *", ph: "например: Linnea", src: "Источник (игра, аниме и т.п.)", sph: "например: Genshin Impact" },
-    style: { name: "Название стиля или имя художника *", ph: "например: акварельный стиль 90-х", src: "Референсы (ссылки на художника, примеры работ)", sph: "ссылки или описание стиля" },
-    concept: { name: "Название концепта *", ph: "например: витилиго", src: "Описание и референсы", sph: "что именно должно получаться, ссылки на примеры" },
-    other: { name: "Название *", ph: "что нужно?", src: "Описание и референсы", sph: "расскажи подробнее" }
+    character: { name: T("Имя персонажа *"), ph: T("например: Linnea"), src: T("Источник (игра, аниме и т.п.)"), sph: T("например: Genshin Impact") },
+    style: { name: T("Название стиля или имя художника *"), ph: T("например: акварельный стиль 90-х"), src: T("Референсы (ссылки на художника, примеры работ)"), sph: T("ссылки или описание стиля") },
+    concept: { name: T("Название концепта *"), ph: T("например: витилиго"), src: T("Описание и референсы"), sph: T("что именно должно получаться, ссылки на примеры") },
+    other: { name: T("Название *"), ph: T("что нужно?"), src: T("Описание и референсы"), sph: T("расскажи подробнее") }
   };
-  const fmt = (d) => new Date(d).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  const fmt = (d) => new Date(d).toLocaleDateString(LOC, { day: "numeric", month: "long" });
   const store = {
     get: (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
   };
   const F = window.LoraFmt;
   let flags = { variants: true, creator_tag: true, qa_rating: true, qa_pin: true };
-  const madeTag = (p) => (flags.creator_tag && p && p.author_tag ? `<span class="tag-made">${esc(p.author_tag)}</span>` : "");
+  const madeTag = (p) => (flags.creator_tag && p && p.author_tag ? `<span class="tag-made">${esc(TC(p.author_tag))}</span>` : "");
   const safeHttp = (u) => (/^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "");
   const badge = (t) => `<span class="badge ${esc(t)}">${esc(TYPES[t] || TYPES.other)}</span>`;
-  const typeBadges = (p) => madeTag(p) + badge(p.lora_type) + (p.audience === "alt" ? `<span class="badge alt">скрыто</span>` : "");
+  const typeBadges = (p) => madeTag(p) + badge(p.lora_type) + (p.audience === "alt" ? `<span class="badge alt">${T("скрыто")}</span>` : "");
 
   $("#author").textContent = C.AUTHOR || "CatatonicPsychosis";
   $("#tg").href = C.TELEGRAM_URL || "#";
@@ -444,14 +455,14 @@
   $("#tg3").href = C.TELEGRAM_URL || "#";
   // главная «Ателье»: тексты можно заменить в config.js (WELCOME_TITLE, WELCOME_TEXT, ABOUT_TITLE, ABOUT_TEXT)
   const paras = (t) => String(t || "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${F ? F.line(x) : esc(x)}</p>`).join("");
-  $("#welcomeTitle").textContent = C.WELCOME_TITLE || "Что такое LoRA Atelier";
-  $("#welcomeText").innerHTML = paras(C.WELCOME_TEXT || "Это мастерская, где LoRA делают на заказ: персонажей, стили и концепты.\n\nLoRA учит нейросеть рисовать то, чего она раньше не знала: нужного персонажа, стиль художника, деталь или приём.\n\n**Как заказать.** Оставь заявку, регистрация не нужна. Сайт выдаст код: сохрани его, по нему можно проверить статус или отменить заявку.\n\nЕсли нужная тебе LoRA уже в очереди, нажми под ней «Мне тоже нужно».");
-  $("#aboutTitle").textContent = C.ABOUT_TITLE || "Кто я";
-  $("#aboutText").innerHTML = paras(C.ABOUT_TEXT || "Я Тоня! Обучаю LoRA, делаю меши/миксы и иногда устраиваю лотереи на персонажей, которые были созданы мной в порыве вдохновения. Спасибо, что заинтересовались моим сайтом, я очень рада этому!");
-  $("#aboutTitle2").textContent = C.ABOUT_TITLE_2 || "Что я делаю";
-  $("#aboutText2").innerHTML = paras(C.ABOUT_TEXT_2 || "Беру заявки, обучаю, проверяю на разных моделях и выкладываю сюда с примерами и готовыми тегами.\n\nПро новинки пишу в моём тг-канале.");
-  $("#aboutTitle3").textContent = C.ABOUT_TITLE_3 || "Зачем";
-  $("#aboutText3").innerHTML = paras(C.ABOUT_TEXT_3 || "Чтобы любимых персонажей и редкие стили можно было использовать в генерациях, даже если большие модели их не знают.");
+  $("#welcomeTitle").textContent = C.WELCOME_TITLE || T("Что такое LoRA Atelier");
+  $("#welcomeText").innerHTML = paras(C.WELCOME_TEXT || T("Это мастерская, где LoRA делают на заказ: персонажей, стили и концепты.\n\nLoRA учит нейросеть рисовать то, чего она раньше не знала: нужного персонажа, стиль художника, деталь или приём.\n\n**Как заказать.** Оставь заявку, регистрация не нужна. Сайт выдаст код: сохрани его, по нему можно проверить статус или отменить заявку.\n\nЕсли нужная тебе LoRA уже в очереди, нажми под ней «Мне тоже нужно»."));
+  $("#aboutTitle").textContent = C.ABOUT_TITLE || T("Кто я");
+  $("#aboutText").innerHTML = paras(C.ABOUT_TEXT || T("Я Тоня! Обучаю LoRA, делаю меши/миксы и иногда устраиваю лотереи на персонажей, которые были созданы мной в порыве вдохновения. Спасибо, что заинтересовались моим сайтом, я очень рада этому!"));
+  $("#aboutTitle2").textContent = C.ABOUT_TITLE_2 || T("Что я делаю");
+  $("#aboutText2").innerHTML = paras(C.ABOUT_TEXT_2 || T("Беру заявки, обучаю, проверяю на разных моделях и выкладываю сюда с примерами и готовыми тегами.\n\nПро новинки пишу в моём тг-канале."));
+  $("#aboutTitle3").textContent = C.ABOUT_TITLE_3 || T("Зачем");
+  $("#aboutText3").innerHTML = paras(C.ABOUT_TEXT_3 || T("Чтобы любимых персонажей и редкие стили можно было использовать в генерациях, даже если большие модели их не знают."));
 
   // ---- оформление: фон, логотип, тема ----
   const bgEl = document.createElement("div");
@@ -529,10 +540,10 @@
     // второй автор виден только в закрытой версии; название собирается в коде
     const a2 = $("#author2");
     a2.hidden = !alt;
-    a2.innerHTML = alt ? `<span>Автор ${String.fromCharCode(73, 100, 101, 97, 109, 97, 107, 101, 114, 46, 97, 105)}: <b class="gothic">Ареку</b> <span class="dim">(@AgeevAlex)</span></span>` : "";
+    a2.innerHTML = alt ? `<span>${T("Автор")} ${String.fromCharCode(73, 100, 101, 97, 109, 97, 107, 101, 114, 46, 97, 105)}: <b class="gothic">${T("Ареку")}</b> <span class="dim">(@AgeevAlex)</span></span>` : "";
     // гифка создаётся только в закрытой версии, чтобы посторонние её даже не загружали
     // галочка «секретный реквест» создаётся только в закрытой версии
-    $("#secretBox").innerHTML = alt ? `<label class="check"><input type="checkbox" name="secret"> 🔒 Секретный реквест: увидят только пользователи ${WHO}</label>` : "";
+    $("#secretBox").innerHTML = alt ? `<label class="check"><input type="checkbox" name="secret"> ${T("🔒 Секретный реквест: увидят только пользователи {who}", { who: WHO })}</label>` : "";
     $("#skinGif").innerHTML = alt ? `<img class="skin-gif" src="mascot.gif" alt="" onerror="this.remove()">` : "";
     const url = logoUrl(t);
     const eye = url && C.LOGO_EYE !== false && (url === "sitelogo.png" || C.LOGO_EYE === true);
@@ -558,7 +569,20 @@
     $$("#themePop [data-look]").forEach((b) => b.classList.toggle("on", b.dataset.look === root.dataset.look));
     $$("#themePop [data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === (root.dataset.theme === "light" ? "light" : "dark")));
   }
-  function setPop(open) { $("#themePop").hidden = !open; $("#themeBtn").setAttribute("aria-expanded", open ? "true" : "false"); if (open) syncPop(); }
+  // выбор языка: перевод подставляется при загрузке, поэтому страница перезагружается и остаётся на той же вкладке
+  const LANG = window.LoraLang;
+  $("#langBtn").textContent = { ru: "RU", en: "EN", he: "עב" }[LANG.lang];
+  $$("#langPop [data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === LANG.lang));
+  function setLangPop(open) { $("#langPop").hidden = !open; $("#langBtn").setAttribute("aria-expanded", open ? "true" : "false"); }
+  $("#langBtn").addEventListener("click", (e) => { e.stopPropagation(); const open = $("#langPop").hidden; setPop(false); setLangPop(open); });
+  $("#langPop").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const b = e.target.closest("[data-lang]"); if (!b) return;
+    setLangPop(false);
+    try { sessionStorage.setItem("lora_tab", root.dataset.page || ""); } catch (err) {}
+    LANG.set(b.dataset.lang);
+  });
+  function setPop(open) { if (open) setLangPop(false); $("#themePop").hidden = !open; $("#themeBtn").setAttribute("aria-expanded", open ? "true" : "false"); if (open) syncPop(); }
   // в «Ателье» плашки с шапки боковой панели переезжают под меню, при смене оформления возвращаются
   const slotHome = {};
   function relocate() {
@@ -597,15 +621,15 @@
     if (b.dataset.design) applyDesign(b.dataset.design);
     if (b.dataset.mode && root.dataset.design !== "v3") { store.set("lora_theme", b.dataset.mode); applyTheme(b.dataset.mode); syncPop(); }
   });
-  document.addEventListener("click", () => setPop(false));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setPop(false); });
+  document.addEventListener("click", () => { setPop(false); setLangPop(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { setPop(false); setLangPop(false); } });
 
   // правая панель можно скрыть стрелкой (только в «Классике 2.0» на широком экране)
   function applySide(off) {
     if (off) root.dataset.side = "off"; else delete root.dataset.side;
     const b = $("#sideToggle");
     b.setAttribute("aria-expanded", off ? "false" : "true");
-    b.title = off ? "Показать правую панель" : "Скрыть правую панель";
+    b.title = off ? T("Показать правую панель") : T("Скрыть правую панель");
     store.set("lora_side", off ? "0" : "1");
   }
   applySide(root.dataset.side === "off");
@@ -625,8 +649,8 @@
   const dlgAlt = $("#dlgAlt");
   function openAlt() {
     $("#fAlt").hidden = alt || own; $("#altOut").hidden = !(alt || own);
-    { const at = root.dataset.design === "v3"; $("#altLbl").textContent = at ? "Скажи что-нибудь в трубку" : "Назови себя"; $("#altGo").textContent = at ? "Сказать" : "Это я"; }
-    $("#altTitle").textContent = own ? "Это ты" : alt ? "Свои" : "Кто это?";
+    { const at = root.dataset.design === "v3"; $("#altLbl").textContent = at ? T("Скажи что-нибудь в трубку") : T("Назови себя"); $("#altGo").textContent = at ? T("Сказать") : T("Это я"); }
+    $("#altTitle").textContent = own ? T("Это ты") : alt ? T("Свои") : T("Кто это?");
     $("#altMsg").innerHTML = ""; $("#altSay").innerHTML = ""; $("#fAlt").pw.value = "";
     dlgAlt.showModal();
   }
@@ -696,7 +720,7 @@
   document.addEventListener("pointerdown", () => { if (SND.on) SND.init(); }, { once: true });   // первый клик будит звук заранее
   const snd7 = $("#snd7");
   snd7.addEventListener("click", () => { SND.set(!SND.on); syncSnd(); if (SND.on) SND.play("close"); });
-  const syncSnd = () => { snd7.classList.toggle("off", !SND.on); snd7.title = SND.on ? "Звуки включены" : "Звуки выключены"; sndBtn.classList.toggle("off", !SND.on); sndBtn.textContent = SND.on ? "♪" : "×"; };
+  const syncSnd = () => { snd7.classList.toggle("off", !SND.on); snd7.title = SND.on ? T("Звуки включены") : T("Звуки выключены"); sndBtn.classList.toggle("off", !SND.on); sndBtn.textContent = SND.on ? "♪" : "×"; };
   sndBtn.addEventListener("click", () => { SND.set(!SND.on); syncSnd(); if (SND.on) SND.dialTone(); });
   syncSnd();
 
@@ -825,14 +849,14 @@
       document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove();
       if (ok) { toast(okMsg, true); return true; }
     } catch (e) {}
-    window.prompt(askMsg || "Скопируй:", text); return false;
+    window.prompt(askMsg || T("Скопируй:"), text); return false;
   }
-  const copyLink = (kind, id) => copyText(linkTo(kind, id), "Ссылка скопирована", "Скопируй ссылку:");
+  const copyLink = (kind, id) => copyText(linkTo(kind, id), T("Ссылка скопирована"), T("Скопируй ссылку:"));
 
   // ---- теги поста: красивая карточка, копирование строки и «всех тегов» ----
   function tagRows(p) { return [...(p.tags || []), ...(alt && (p.alt_tags || []).length ? [{ sep: true }, ...p.alt_tags] : [])]; }
   function copyAllText(p) {
-    return tagRows(p).filter((r) => !r.sep && r.copy !== false && r.value).map((r) => (r.label ? r.label + ": " : "") + r.value).join("\n");
+    return tagRows(p).filter((r) => !r.sep && r.copy !== false && r.value).map((r) => (r.label ? TC(r.label) + ": " : "") + r.value).join("\n");
   }
   function tagsHtml(p) {
     const rows = tagRows(p);
@@ -840,22 +864,22 @@
     const lora = (p.kind || "lora") !== "mix", canAll = !!copyAllText(p);
     const altStart = (p.alt_tags || []).length ? (p.tags || []).length + 1 : -1;
     return `<div class="tagcard">
-      <div class="tg-head"><span class="tg-title">Теги и триггеры</span>${canAll ? `<button type="button" class="btn small tg-all" data-copyall="${esc(p.id)}">${lora ? "Скопировать теги LoRA и триггер-слово" : "Скопировать теги"}</button>` : ""}</div>
+      <div class="tg-head"><span class="tg-title">${T("Теги и триггеры")}</span>${canAll ? `<button type="button" class="btn small tg-all" data-copyall="${esc(p.id)}">${lora ? T("Скопировать теги LoRA и триггер-слово") : T("Скопировать теги")}</button>` : ""}</div>
       ${rows.map((r, i) => r.sep ? `<div class="tg-sep" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>`
-        : `<div class="tg-row${i >= altStart && altStart > 0 ? " is-alt" : ""}"><span class="tg-l">${i >= altStart && altStart > 0 ? "🔒 " : ""}${esc(r.label)}</span><span class="tg-v"><code>${esc(r.value)}</code>${r.value ? `<button type="button" class="tg-copy" data-copyval="${esc(r.value)}" title="Скопировать" aria-label="Скопировать значение">⧉</button>` : ""}</span></div>`).join("")}
+        : `<div class="tg-row${i >= altStart && altStart > 0 ? " is-alt" : ""}"><span class="tg-l">${i >= altStart && altStart > 0 ? "🔒 " : ""}${esc(TC(r.label))}</span><span class="tg-v"><code>${esc(r.value)}</code>${r.value ? `<button type="button" class="tg-copy" data-copyval="${esc(r.value)}" title="${T("Скопировать")}" aria-label="${T("Скопировать значение")}">⧉</button>` : ""}</span></div>`).join("")}
     </div>`;
   }
   // карусель изображений (посты с миксами)
   function carouselHtml(p, cur) {
     const ims = cur.images || [];
     if (!ims.length) return "";
-    const slide = (im, i) => `<figure class="car-slide" data-i="${i}">${im.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" data-zoomimg="${esc(im.image_url)}" data-zcap="${esc(im.caption || "")}" ${i ? 'loading="lazy"' : ""}>${im.caption ? `<figcaption class="fmt">${F.line(im.caption)}</figcaption>` : ""}</figure>`;
+    const slide = (im, i) => `<figure class="car-slide" data-i="${i}">${im.audience === "alt" ? `<span class="badge alt">${T("скрыто")}</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" data-zoomimg="${esc(im.image_url)}" data-zcap="${esc(TC(im.caption))}" ${i ? 'loading="lazy"' : ""}>${im.caption ? `<figcaption class="fmt">${F.line(TC(im.caption))}</figcaption>` : ""}</figure>`;
     return `<div class="carousel" data-car>
       <div class="car-frame">
-        <div class="car-track" tabindex="0" aria-label="Изображения микса">${ims.map(slide).join("")}</div>
-        ${ims.length > 1 ? `<button type="button" class="car-nav prev" data-carnav="-1" aria-label="Назад">‹</button><button type="button" class="car-nav next" data-carnav="1" aria-label="Вперёд">›</button><span class="car-count"><b data-carcur>1</b> / ${ims.length}</span>` : ""}
+        <div class="car-track" tabindex="0" aria-label="${T("Изображения микса")}">${ims.map(slide).join("")}</div>
+        ${ims.length > 1 ? `<button type="button" class="car-nav prev" data-carnav="-1" aria-label="${T("Назад")}">‹</button><button type="button" class="car-nav next" data-carnav="1" aria-label="${T("Вперёд")}">›</button><span class="car-count"><b data-carcur>1</b> / ${ims.length}</span>` : ""}
       </div>
-      ${ims.length > 1 ? `<div class="car-dots">${ims.map((im, i) => `<button type="button" class="${i ? "" : "on"}" data-cardot="${i}" aria-label="Изображение ${i + 1}"></button>`).join("")}</div>` : ""}
+      ${ims.length > 1 ? `<div class="car-dots">${ims.map((im, i) => `<button type="button" class="${i ? "" : "on"}" data-cardot="${i}" aria-label="${T("Изображение {n}", { n: i + 1 })}"></button>`).join("")}</div>` : ""}
     </div>`;
   }
   document.addEventListener("click", (e) => {
@@ -869,11 +893,11 @@
     if (h.kind === "lora" || h.kind === "mix") {
       showTab(h.kind === "mix" ? "mixes" : "gallery", true);
       const p = posts.find((x) => x.id === h.id);
-      if (p) openPost(p.variant_of || p.id); else toast("Этот пост не найден: возможно, он удалён или закрыт.");
+      if (p) openPost(p.variant_of || p.id); else toast(T("Этот пост не найден: возможно, он удалён или закрыт."));
     } else if (h.kind === "article") {
       showTab("articles", true); artOpen = null;
       await loadArticles();
-      if (arts.find((x) => x.id === h.id)) { artOpen = h.id; artTabIdx = 0; renderReader(); } else toast("Эта статья не найдена: возможно, она удалена или ещё не опубликована.");
+      if (arts.find((x) => x.id === h.id)) { artOpen = h.id; artTabIdx = 0; renderReader(); } else toast(T("Эта статья не найдена: возможно, она удалена или ещё не опубликована."));
     } else if (h.kind === "qa") {
       qaThreadId = h.id; showTab("qa", true);
     }
@@ -884,7 +908,7 @@
   // ---- таблица ----
   let boardRows = [], boardType = "", myVotes = new Set();
   function renderChips() {
-    $("#boardChips").innerHTML = [["", "Все"], ...Object.entries(TYPES)].map(([k, v]) =>
+    $("#boardChips").innerHTML = [["", T("Все")], ...Object.entries(TYPES)].map(([k, v]) =>
       `<button class="chip ${boardType === k ? "on" : ""}" data-t="${k}">${esc(v)}</button>`).join("");
     $$("#boardChips .chip").forEach((c) => c.addEventListener("click", () => { boardType = c.dataset.t; renderChips(); renderBoard(); }));
   }
@@ -896,7 +920,7 @@
       if (r.voted) myVotes.add(b.dataset.vote); else myVotes.delete(b.dataset.vote);
       const row = boardRows.find((x) => x.id === b.dataset.vote); if (row) row.votes = r.votes;
       renderBoard();
-    } catch (err) { b.disabled = false; toast("Не получилось: " + ((err && err.message) || "заявка уже закрыта")); }
+    } catch (err) { b.disabled = false; toast(T("Не получилось: {why}", { why: (err && err.message) || T("заявка уже закрыта") })); }
   });
   function renderBoard() {
     const bq = (($("#bSearch") || {}).value || "").trim().toLowerCase();
@@ -907,13 +931,13 @@
       $("#n-" + st).textContent = list.length;
       $("#c-" + st).innerHTML = list.length ? list.map((r) =>
         `<article class="card">
-          ${badge(r.lora_type || "character")}${r.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}
+          ${badge(r.lora_type || "character")}${r.audience === "alt" ? `<span class="badge alt">${T("скрыто")}</span>` : ""}
           <h3>${esc(r.character_name)}</h3>
           ${r.source ? `<p class="src fmt">${F.line(r.source)}</p>` : ""}
           ${r.note ? `<p class="note fmt">⚠ ${F.line(r.note)}</p>` : ""}
-          <time>обновлено ${fmt(r.updated_at)}</time>
-          ${st !== "done" ? `<div><button type="button" class="vote ${myVotes.has(r.id) ? "on" : ""}" data-vote="${esc(r.id)}" title="Если эта LoRA нужна и тебе, нажми, а не отправляй такую же заявку">${myVotes.has(r.id) ? "✓ Мне тоже нужно" : "＋ Мне тоже нужно"} <small>${r.votes || 0}</small></button></div>` : ""}
-        </article>`).join("") : `<p class="empty">пока пусто</p>`;
+          <time>${T("обновлено {date}", { date: fmt(r.updated_at) })}</time>
+          ${st !== "done" ? `<div><button type="button" class="vote ${myVotes.has(r.id) ? "on" : ""}" data-vote="${esc(r.id)}" title="${T("Если эта LoRA нужна и тебе, нажми, а не отправляй такую же заявку")}">${myVotes.has(r.id) ? T("✓ Мне тоже нужно") : T("＋ Мне тоже нужно")} <small>${r.votes || 0}</small></button></div>` : ""}
+        </article>`).join("") : `<p class="empty">${T("пока пусто")}</p>`;
     });
     updatePick();
   }
@@ -953,7 +977,7 @@
     else if (e.key === "ArrowDown") { pickIdx = Math.min(ST_ORDER.length - 1, pickIdx + 1); updatePick(); }
     else if (e.key === "Enter" && document.activeElement === document.body) boardView("list");
   });
-  $("#bType").innerHTML = [["", "Все типы"], ...Object.entries(TYPES)].map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  $("#bType").innerHTML = [["", T("Все типы")], ...Object.entries(TYPES)].map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   $("#bType").addEventListener("change", () => { boardType = $("#bType").value; renderChips(); renderBoard(); });
   $("#bSearch").addEventListener("input", renderBoard);
 
@@ -964,7 +988,7 @@
     mix:  { type: "#mType", sort: "#mSort", search: "#mSearch", fav: "#mFav", rand: "#mRand", grid: "#mgrid", lbls: "#mLbls", sel: new Set(), favOnly: false, noun: "микс" }
   };
   Object.values(CATS).forEach((c) => {
-    $(c.type).innerHTML = [["", "Все типы"], ...Object.entries(TYPES)].map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+    $(c.type).innerHTML = [["", T("Все типы")], ...Object.entries(TYPES)].map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
     $(c.type).addEventListener("change", renderGallery);
     $(c.sort).addEventListener("change", renderGallery);
     let stT;
@@ -999,14 +1023,14 @@
   let favs = new Set();
   try { favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); } catch (e) {}
   const saveFavs = () => store.set(FAV_KEY, JSON.stringify([...favs]));
-  const favBtn = (p) => `<button class="fav-btn ${favs.has(p.id) ? "on" : ""}" data-fav="${esc(p.id)}" type="button" title="${favs.has(p.id) ? "Убрать из избранного" : "В избранное"}">${favs.has(p.id) ? "★" : "☆"}</button>`;
+  const favBtn = (p) => `<button class="fav-btn ${favs.has(p.id) ? "on" : ""}" data-fav="${esc(p.id)}" type="button" title="${favs.has(p.id) ? T("Убрать из избранного") : T("В избранное")}">${favs.has(p.id) ? "★" : "☆"}</button>`;
 
   const cover = (p) => (p.images && p.images[0] ? p.images[0].image_url : "");
-  const heartBtn = (p) => `<button class="heart-btn ${mine.has(p.id) ? "on" : ""}" data-heart="${esc(p.id)}" type="button" title="Поставить сердечко"><span class="h">${mine.has(p.id) ? "♥" : "♡"}</span><span>${p.hearts || 0}</span></button>`;
+  const heartBtn = (p) => `<button class="heart-btn ${mine.has(p.id) ? "on" : ""}" data-heart="${esc(p.id)}" type="button" title="${T("Поставить сердечко")}"><span class="h">${mine.has(p.id) ? "♥" : "♡"}</span><span>${p.hearts || 0}</span></button>`;
   const linkBtn = (p) => {
     const u = safeUrl(p.civitai_url);
     if (!u) return "";
-    return `<a class="btn small ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${p.kind === "mix" ? "Пост в ТГ" : "Civitai"} ↗</a>`;
+    return `<a class="btn small ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${p.kind === "mix" ? T("Пост в ТГ") : "Civitai"} ↗</a>`;
   };
   // метки поста: свои + метки его вариантов (так видно, где есть версия для Anima, а где только SDXL)
   const labelsOf = (p) => {
@@ -1023,14 +1047,14 @@
     const q = $(c.search).value.trim().toLowerCase();
     const all = mainPosts(kind);
     const favCount = all.filter((p) => favs.has(p.id)).length;
-    $(c.fav).textContent = (c.favOnly ? "★" : "☆") + " Избранное" + (favCount ? " (" + favCount + ")" : "");
+    $(c.fav).textContent = (c.favOnly ? "★" : "☆") + " " + T("Избранное") + (favCount ? " (" + favCount + ")" : "");
     $(c.fav).classList.toggle("on", c.favOnly);
     // панель меток: все метки этого раздела со счётчиками; выбранные работают как «И»
     const cnt = new Map();
     all.forEach((p) => labelsOf(p).forEach((l) => { const k = l.toLowerCase(); const e = cnt.get(k) || { name: l, n: 0 }; e.n++; cnt.set(k, e); }));
     [...c.sel].forEach((k) => { if (!cnt.has(k)) c.sel.delete(k); });
     const lbar = $(c.lbls);
-    lbar.innerHTML = cnt.size ? `<span class="dim">Метки:</span>` + [...cnt.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, e]) => `<button type="button" class="chip ${c.sel.has(k) ? "on" : ""}" data-lblf="${esc(k)}">${esc(e.name)} <small>${e.n}</small></button>`).join("") + (c.sel.size ? `<button type="button" class="chip" data-lblf="">сбросить</button>` : "") : "";
+    lbar.innerHTML = cnt.size ? `<span class="dim">${T("Метки:")}</span>` + [...cnt.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, e]) => `<button type="button" class="chip ${c.sel.has(k) ? "on" : ""}" data-lblf="${esc(k)}">${esc(e.name)} <small>${e.n}</small></button>`).join("") + (c.sel.size ? `<button type="button" class="chip" data-lblf="">${T("сбросить")}</button>` : "") : "";
     let list = all.filter((p) => {
       const ls = labelsOf(p).map((l) => l.toLowerCase());
       return (!type || p.lora_type === type) && (!c.favOnly || favs.has(p.id))
@@ -1045,10 +1069,10 @@
     const fresh = (p) => Date.now() - new Date(p.created_at) < 14 * 864e5;
     $(c.grid).innerHTML = list.length ? list.map((p) =>
       `<div class="tile" data-id="${esc(p.id)}">
-        <div class="ph" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}">${cover(p) ? "" : "✝"}${p.images.length > 1 ? `<span class="cnt">${p.images.length} фото</span>` : ""}${p.pinned ? `<span class="pinb">📌 Закреплено</span>` : ""}${fresh(p) && !p.pinned ? `<span class="newb">Новое</span>` : ""}</div>
+        <div class="ph" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}">${cover(p) ? "" : "✝"}${p.images.length > 1 ? `<span class="cnt">${T("{n} фото", { n: p.images.length })}</span>` : ""}${p.pinned ? `<span class="pinb">${T("📌 Закреплено")}</span>` : ""}${fresh(p) && !p.pinned ? `<span class="newb">${T("Новое")}</span>` : ""}</div>
         <div class="meta">${typeBadges(p)}<b>${esc(p.title)}</b>${lblsHtml(p)}
           <div class="foot">${heartBtn(p)}${favBtn(p)}${linkBtn(p)}</div></div>
-      </div>`).join("") : `<p class="empty" style="grid-column:1/-1">${q || c.sel.size ? "Ничего не нашлось по такому запросу" : c.favOnly ? "В избранном пока пусто: нажми ☆ на карточке" : "пока ничего нет"}</p>`;
+      </div>`).join("") : `<p class="empty" style="grid-column:1/-1">${q || c.sel.size ? T("Ничего не нашлось по такому запросу") : c.favOnly ? T("В избранном пока пусто: нажми ☆ на карточке") : T("пока ничего нет")}</p>`;
     $$(c.grid + " .tile").forEach((t) => t.addEventListener("click", (e) => {
       if (e.target.closest("[data-heart], [data-fav], a")) return;
       navList = c.last || []; openPost(t.dataset.id);
@@ -1063,10 +1087,10 @@
     const list = posts.filter((p) => !p.variant_of).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
     navNews = list.map((p) => p.id); carN = list.length; car7 = Math.min(car7, Math.max(0, carN - 1));
     const isMix = (p) => (p.kind || "lora") === "mix";
-    trk.innerHTML = list.length ? list.map((p, i) => `<button type="button" class="sl7" data-news="${esc(p.id)}" aria-label="${esc(p.title)}: открыть пост"><span class="im" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}"></span>
-        <span class="cap"><span class="tag">${isMix(p) ? "Новая меша" : "Новая LoRA"}</span><b>${esc(p.title)}</b></span></button>`).join("") : `<p class="empty">Пока тихо. Новая LoRA появится здесь.</p>`;
-    $("#dots7").innerHTML = list.map((p, i) => `<button type="button" data-dot="${i}" aria-label="Новость ${i + 1}"></button>`).join("");
-    $("#log7").innerHTML = list.map((p, i) => { const l = labelsOf(p); return `<li><button type="button" data-dot="${i}"><small>${fmt(p.created_at)} · ${isMix(p) ? "добавлена новая меша" + (l.length ? " для " + esc(l.join(", ")) : "") : "добавлена LoRA"}</small><b>+ ${esc(p.title)}</b></button></li>`; }).join("");
+    trk.innerHTML = list.length ? list.map((p, i) => `<button type="button" class="sl7" data-news="${esc(p.id)}" aria-label="${esc(T("{title}: открыть пост", { title: p.title }))}"><span class="im" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}"></span>
+        <span class="cap"><span class="tag">${isMix(p) ? T("Новая меша") : T("Новая LoRA")}</span><b>${esc(p.title)}</b></span></button>`).join("") : `<p class="empty">${T("Пока тихо. Новая LoRA появится здесь.")}</p>`;
+    $("#dots7").innerHTML = list.map((p, i) => `<button type="button" data-dot="${i}" aria-label="${T("Новость {n}", { n: i + 1 })}"></button>`).join("");
+    $("#log7").innerHTML = list.map((p, i) => { const l = labelsOf(p); return `<li><button type="button" data-dot="${i}"><small>${fmt(p.created_at)} · ${isMix(p) ? (l.length ? T("добавлена новая меша для {models}", { models: esc(l.join(", ")) }) : T("добавлена новая меша")) : T("добавлена LoRA")}</small><b>+ ${esc(p.title)}</b></button></li>`; }).join("");
     carGo(car7);
   }
   function carGo(i) {
@@ -1095,9 +1119,9 @@
       `<div class="toprow" data-id="${esc(p.id)}">
         <div class="rank">${i + 1}</div>
         <div class="th" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}">${cover(p) ? "" : "✝"}</div>
-        <div>${p.kind === "mix" ? `<span class="badge">микс</span>` : ""}${typeBadges(p)}<b>${esc(p.title)}</b></div>
+        <div>${p.kind === "mix" ? `<span class="badge">${T("микс")}</span>` : ""}${typeBadges(p)}<b>${esc(p.title)}</b></div>
         ${heartBtn(p)}
-      </div>`).join("") : `<p class="empty">Пока никто не поставил сердечко. Будь первой(ым) ♡</p>`;
+      </div>`).join("") : `<p class="empty">${T("Пока никто не поставил сердечко. Будь первой(ым) ♡")}</p>`;
     $$("#toplist .toprow").forEach((r) => r.addEventListener("click", (e) => {
       if (e.target.closest("[data-heart]")) return;
       navList = []; openPost(r.dataset.id);
@@ -1120,14 +1144,14 @@
     } catch (e) { if (openId !== id) return; gal = []; galState = "error"; }
     updateGalView();
   }
-  const gHeartBtn = (g) => `<button class="heart-btn ${galMine.has(g.id) ? "on" : ""}" data-gheart="${esc(g.id)}" type="button" title="Поставить сердечко"><span class="h">${galMine.has(g.id) ? "♥" : "♡"}</span><span>${g.hearts || 0}</span></button>`;
+  const gHeartBtn = (g) => `<button class="heart-btn ${galMine.has(g.id) ? "on" : ""}" data-gheart="${esc(g.id)}" type="button" title="${T("Поставить сердечко")}"><span class="h">${galMine.has(g.id) ? "♥" : "♡"}</span><span>${g.hearts || 0}</span></button>`;
   function galGridHtml() {
-    if (galState === "loading") return `<p class="empty" style="grid-column:1/-1">Загружаю…</p>`;
-    if (galState === "error") return `<p class="empty" style="grid-column:1/-1">Не удалось загрузить галерею.</p>`;
+    if (galState === "loading") return `<p class="empty" style="grid-column:1/-1">${T("Загружаю…")}</p>`;
+    if (galState === "error") return `<p class="empty" style="grid-column:1/-1">${T("Не удалось загрузить галерею.")}</p>`;
     return gal.length ? gal.map((g, i) =>
       `<figure class="gcard"><img src="${esc(g.image_url)}" alt="${esc(g.caption || "")}" loading="lazy" data-zoom="${i}">
-        ${g.caption ? `<figcaption class="fmt">${F.line(g.caption)}</figcaption>` : ""}<div class="gfoot">${gHeartBtn(g)}</div></figure>`).join("")
-      : `<p class="empty" style="grid-column:1/-1">Галерея пока пуста. Станешь первой(ым)?</p>`;
+        ${g.caption ? `<figcaption class="fmt">${F.line(TC(g.caption))}</figcaption>` : ""}<div class="gfoot">${gHeartBtn(g)}</div></figure>`).join("")
+      : `<p class="empty" style="grid-column:1/-1">${T("Галерея пока пуста. Станешь первой(ым)?")}</p>`;
   }
   const galCountText = () => (galState === "ready" ? "(" + gal.length + ")" : "");
   function updateGalView() {
@@ -1138,8 +1162,8 @@
   const navIdx = () => navList.indexOf(openId);
   function navHtml(p) {
     const i = navIdx(); if (i < 0 || navList.length < 2) return "";
-    if (root.dataset.design !== "v3") return `<div class="pnav"><button type="button" data-pnav="-1" title="Предыдущая (←)">← назад</button><span class="dim">${i + 1} из ${navList.length}</span><button type="button" data-pnav="1" title="Следующая (→)">дальше →</button></div>`;
-    return `<p class="pcount">${i + 1} из ${navList.length}</p>`;
+    if (root.dataset.design !== "v3") return `<div class="pnav"><button type="button" data-pnav="-1" title="${T("Предыдущая (←)")}">${T("← назад")}</button><span class="dim">${T("{a} из {b}", { a: i + 1, b: navList.length })}</span><button type="button" data-pnav="1" title="${T("Следующая (→)")}">${T("дальше →")}</button></div>`;
+    return `<p class="pcount">${T("{a} из {b}", { a: i + 1, b: navList.length })}</p>`;
   }
   function stepPost(d) {
     const i = navIdx(); if (i < 0 || navList.length < 2) return;
@@ -1157,35 +1181,35 @@
     if (!p) return;
     const vs = flags.variants ? posts.filter((v) => v.variant_of === p.id) : [];
     const cur = (varSel && vs.find((v) => v.id === varSel)) || p;
-    const vsw = vs.length ? `<div class="vswitch">${[p, ...vs].map((v) => `<button type="button" data-var="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.author_name || (v === p ? "Тоня" : "Вариант"))}</button>`).join("")}</div>` : "";
+    const vsw = vs.length ? `<div class="vswitch">${[p, ...vs].map((v) => `<button type="button" data-var="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(TC(v.author_name || (v === p ? T("Тоня") : T("Вариант"))))}</button>`).join("")}</div>` : "";
     $("#postBox").innerHTML =
       `<div class="pp ppost"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span>
-       <div class="phead"><div>${typeBadges(cur)}</div><h2>${esc(p.title)}</h2>${lblsHtml(p)}${navHtml(p)}</div><div class="post-acts">${heartBtn(p)}${favBtn(p)}${linkBtn(cur)}<button class="linkbtn" type="button" data-copylink="${(p.kind || "lora") === "mix" ? "mix" : "lora"}:${esc(p.id)}" title="Скопировать ссылку на этот пост">🔗 Ссылка</button></div>
+       <div class="phead"><div>${typeBadges(cur)}</div><h2>${esc(p.title)}</h2>${lblsHtml(p)}${navHtml(p)}</div><div class="post-acts">${heartBtn(p)}${favBtn(p)}${linkBtn(cur)}<button class="linkbtn" type="button" data-copylink="${(p.kind || "lora") === "mix" ? "mix" : "lora"}:${esc(p.id)}" title="${T("Скопировать ссылку на этот пост")}">${T("🔗 Ссылка")}</button></div>
        ${vsw}
        <div class="ptabs">
-         <button type="button" data-ptab="info" class="${postTab === "info" ? "on" : ""}">Описание</button>
-         <button type="button" data-ptab="gal" class="${postTab === "gal" ? "on" : ""}">Галерея <span id="galTabCount">${galCountText()}</span></button>
+         <button type="button" data-ptab="info" class="${postTab === "info" ? "on" : ""}">${T("Описание")}</button>
+         <button type="button" data-ptab="gal" class="${postTab === "gal" ? "on" : ""}">${T("Галерея")} <span id="galTabCount">${galCountText()}</span></button>
        </div>
        <div id="pInfo" ${postTab === "info" ? "" : "hidden"}>
-         ${cur.description ? `<div class="post-desc fmt">${F.block(cur.description)}</div>` : ""}
+         ${cur.description ? `<div class="post-desc fmt">${F.block(TC(cur.description))}</div>` : ""}
          ${tagsHtml(cur)}
-         ${alt && cur.alt_note ? `<div class="alt-note"><b>Только для своих</b><div class="fmt">${F.block(cur.alt_note)}</div></div>` : ""}
+         ${alt && cur.alt_note ? `<div class="alt-note"><b>${T("Только для своих")}</b><div class="fmt">${F.block(cur.alt_note)}</div></div>` : ""}
          ${(cur.kind || p.kind) === "mix" ? carouselHtml(p, cur) : `<div class="shots">${cur.images.map((im) =>
-           `<figure>${im.audience === "alt" ? `<span class="badge alt">скрыто</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" loading="lazy">${im.caption ? `<figcaption class="fmt">${F.line(im.caption)}</figcaption>` : ""}</figure>`).join("")}</div>`}
+           `<figure>${im.audience === "alt" ? `<span class="badge alt">${T("скрыто")}</span>` : ""}<img src="${esc(im.image_url)}" alt="${esc(im.caption || p.title)}" loading="lazy">${im.caption ? `<figcaption class="fmt">${F.line(TC(im.caption))}</figcaption>` : ""}</figure>`).join("")}</div>`}
        </div>
        <div id="pGal" ${postTab === "gal" ? "" : "hidden"}>
-         <details class="gal-up"><summary class="btn small">＋ Предложить своё изображение</summary>
+         <details class="gal-up"><summary class="btn small">${T("＋ Предложить своё изображение")}</summary>
            <form id="fGalUp" autocomplete="off">
-             <p class="dim" style="margin:8px 0 0">Картинка появится в галерее после проверки автором.</p>
-             <label>Картинка *</label>
+             <p class="dim" style="margin:8px 0 0">${T("Картинка появится в галерее после проверки автором.")}</p>
+             <label>${T("Картинка *")}</label>
              <input type="file" name="file" accept="image/*" required>
-             <label>Подпись (необязательно)</label>
+             <label>${T("Подпись (необязательно)")}</label>
              <input name="caption" maxlength="300">
-             <label>Твой ник (необязательно, виден только автору)</label>
+             <label>${T("Твой ник (необязательно, виден только автору)")}</label>
              <input name="uploader" maxlength="80">
-             <div class="hp"><label>Не заполнять</label><input name="website" tabindex="-1" autocomplete="off"></div>
+             <div class="hp"><label>${T("Не заполнять")}</label><input name="website" tabindex="-1" autocomplete="off"></div>
              <div id="galUpMsg"></div>
-             <div class="row"><button class="btn red" type="submit">Отправить на проверку</button></div>
+             <div class="row"><button class="btn red" type="submit">${T("Отправить на проверку")}</button></div>
            </form>
          </details>
          <div class="gal-grid" id="galGrid">${galGridHtml()}</div>
@@ -1207,9 +1231,9 @@
       return;
     }
     const cv = e.target.closest("[data-copyval]");
-    if (cv) { copyText(cv.dataset.copyval, "Скопировано", "Скопируй:"); api.track("copy", openId); return; }
+    if (cv) { copyText(cv.dataset.copyval, T("Скопировано"), T("Скопируй:")); api.track("copy", openId); return; }
     const ca = e.target.closest("[data-copyall]");
-    if (ca) { const q = posts.find((x) => x.id === ca.dataset.copyall); const cur = (varSel && posts.find((x) => x.id === varSel)) || q; if (cur) { copyText(copyAllText(cur), "Теги скопированы", "Скопируй теги:"); api.track("copy", q.id); } return; }
+    if (ca) { const q = posts.find((x) => x.id === ca.dataset.copyall); const cur = (varSel && posts.find((x) => x.id === varSel)) || q; if (cur) { copyText(copyAllText(cur), T("Теги скопированы"), T("Скопируй теги:")); api.track("copy", q.id); } return; }
     const cn = e.target.closest("[data-carnav]");
     if (cn) { const tr = cn.closest("[data-car]").querySelector(".car-track"); tr.scrollBy({ left: +cn.dataset.carnav * tr.clientWidth, behavior: "smooth" }); return; }
     const cd = e.target.closest("[data-cardot]");
@@ -1223,7 +1247,7 @@
     if (z) {
       const g = gal[+z.dataset.zoom];
       if (!g) return;
-      $("#zoomBox").innerHTML = `<img src="${esc(g.image_url)}" alt="${esc(g.caption || "")}">${g.caption ? `<p class="dim fmt" style="text-align:center;margin:8px 0 0">${F.line(g.caption)}</p>` : ""}`;
+      $("#zoomBox").innerHTML = `<img src="${esc(g.image_url)}" alt="${esc(g.caption || "")}">${g.caption ? `<p class="dim fmt" style="text-align:center;margin:8px 0 0">${F.line(TC(g.caption))}</p>` : ""}`;
       $("#dlgZoom").showModal();
     }
   });
@@ -1242,12 +1266,12 @@
     e.preventDefault();
     const f = e.target, out = $("#galUpMsg"), btn = f.querySelector("button.red"), file = f.file.files[0];
     if (f.website.value || !file) return;
-    btn.disabled = true; msg(out, "ok", "Отправляю…");
+    btn.disabled = true; msg(out, "ok", T("Отправляю…"));
     try {
       const ok = await api.submitGalleryImage(openId, file, f.caption.value.trim(), f.uploader.value.trim(), alt ? altPw : "");
-      if (ok) { msg(out, "ok", "Спасибо! Картинка появится в галерее после проверки автором."); f.reset(); }
-      else msg(out, "err", "Не удалось отправить. Войди заново, нажав на логотип.");
-    } catch (err) { msg(out, "err", esc(err.message || "Не удалось отправить. Попробуй позже.")); }
+      if (ok) { msg(out, "ok", T("Спасибо! Картинка появится в галерее после проверки автором.")); f.reset(); }
+      else msg(out, "err", T("Не удалось отправить. Войди заново, нажав на логотип."));
+    } catch (err) { msg(out, "err", esc(err.message || T("Не удалось отправить. Попробуй позже."))); }
     finally { btn.disabled = false; }
   });
 
@@ -1265,7 +1289,7 @@
       r.hearted ? mine.add(id) : mine.delete(id);
       renderGallery();
       if ($("#dlgPost").open && openId === id) renderPost();
-    } catch (err) { toast("Не удалось поставить сердечко. Попробуй позже."); }
+    } catch (err) { toast(T("Не удалось поставить сердечко. Попробуй позже.")); }
     finally { b.disabled = false; }
   }, true);
 
@@ -1282,7 +1306,7 @@
       g.hearts = r.hearts;
       r.hearted ? galMine.add(id) : galMine.delete(id);
       updateGalView();
-    } catch (err) { toast("Не удалось поставить сердечко. Попробуй позже."); }
+    } catch (err) { toast(T("Не удалось поставить сердечко. Попробуй позже.")); }
     finally { b.disabled = false; }
   }, true);
 
@@ -1319,16 +1343,20 @@
   async function load() {
     api.myRequestVotes().then((v) => { myVotes = new Set(v); renderBoard(); }).catch(() => {});
     try { boardRows = await loadBoard(); renderBoard(); }
-    catch (e) { $("#c-requested").innerHTML = `<p class="empty">Не удалось загрузить данные. Обнови страницу.</p>`; }
+    catch (e) { $("#c-requested").innerHTML = `<p class="empty">${T("Не удалось загрузить данные. Обнови страницу.")}</p>`; }
     api.flags().then((f) => { flags = f; renderGallery(); }).catch(() => {});
     try {
       const [p, m] = await Promise.all([loadPosts(), api.myHearts().catch(() => [])]);
       posts = p; mine = new Set(m); renderGallery();
-    } catch (e) { $("#grid").innerHTML = `<p class="empty" style="grid-column:1/-1">Не удалось загрузить посты.</p>`; }
+    } catch (e) { $("#grid").innerHTML = `<p class="empty" style="grid-column:1/-1">${T("Не удалось загрузить посты.")}</p>`; }
   }
   renderChips();
   relocate();
   if (root.dataset.design === "v3") showTab("home", true);
+  try {   // после смены языка возвращаемся на ту же вкладку
+    const back = sessionStorage.getItem("lora_tab"); sessionStorage.setItem("lora_tab", "");
+    if (TABS.includes(back) && !location.hash && (back !== "home" || root.dataset.design === "v3")) showTab(back, true);
+  } catch (e) {}
   load().then(applyHash);
   if (own) api.ownEnter(readOwn()).then((p) => {
     if (p) { mountOwn(p); return; }
@@ -1340,12 +1368,12 @@
   // ---- ответ телефона ----
   function phoneReply(said, reply) {
     const hidden = $("#altPw").type === "password";
-    $("#altSay").innerHTML = `<p class="me">${hidden ? "•••" : esc(said)}</p><div class="ph fmt">${F.block(reply)}</div>`;
+    $("#altSay").innerHTML = `<p class="me">${hidden ? "•••" : esc(said)}</p><div class="ph fmt">${F.block(TC(reply))}</div>`;
     $("#altSay").scrollTop = 0; $("#altPw").value = ""; $("#altPw").focus();
   }
   $("#altEye").addEventListener("click", () => {
     const i = $("#altPw"), hide = i.type === "text"; i.type = hide ? "password" : "text";
-    const b = $("#altEye"); b.textContent = hide ? "показать" : "скрыть"; b.title = hide ? "Показать буквы" : "Скрыть буквы"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", hide ? "true" : "false"); i.focus();
+    const b = $("#altEye"); b.textContent = hide ? T("показать") : T("скрыть"); b.title = hide ? T("Показать буквы") : T("Скрыть буквы"); b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", hide ? "true" : "false"); i.focus();
   });
 
   // ---- вход / выход ----
@@ -1366,12 +1394,12 @@
       const say = await api.phoneSay(pw);
       if (say.hit) { phoneReply(pw, say.reply); return; }
       const list = pw.length >= 6 ? await api.altPosts(pw) : null;
-      if (!list) { phoneReply(pw, say.reply || "Не узнаю тебя."); SND.busy(); return; }
+      if (!list) { phoneReply(pw, say.reply || T("Не узнаю тебя.")); SND.busy(); return; }
       clearPw(); altPw = pw; savePw(pw, f.remember.checked);
       posts = list; applySkin(true); renderGallery();
       try { boardRows = await loadBoard(); renderBoard(); } catch (e) {}
       dlgAlt.close();
-    } catch (err) { msg(out, "err", esc(err.message || "Что-то пошло не так. Попробуй позже.")); }
+    } catch (err) { msg(out, "err", esc(err.message || T("Что-то пошло не так. Попробуй позже."))); }
     finally { btn.disabled = false; }
   });
   $("#altLogout").addEventListener("click", async () => {
@@ -1398,12 +1426,12 @@
   function renderDupes() {
     const box = $("#dupBox");
     if (!dupList.length) { box.hidden = true; box.innerHTML = ""; return; }
-    const WHY = { exact: "то же название", similar: "похожее название", same_link: "та же ссылка" };
+    const WHY = { exact: T("то же название"), similar: T("похожее название"), same_link: T("та же ссылка") };
     box.hidden = false;
-    box.innerHTML = `<b>Похоже, это уже есть:</b><ul>${dupList.map((d) => d.kind === "post"
-      ? `<li>«${esc(d.title)}» — ${WHY[d.why]}, уже готов пост. <button type="button" class="lnk" data-dupopen="${esc(d.id)}">Открыть</button></li>`
-      : `<li>«${esc(d.title)}» — ${WHY[d.why]}, заявка${d.status ? " (" + esc((ST[d.status] || d.status).toLowerCase()) + ")" : ""}.</li>`).join("")}</ul>`
-      + (strongDupe(dupList) ? `<label class="check"><input type="checkbox" id="dupAck" ${dupAck ? "checked" : ""}> Всё равно отправить: моя заявка другая (например, другой персонаж с тем же именем)</label>` : "");
+    box.innerHTML = `<b>${T("Похоже, это уже есть:")}</b><ul>${dupList.map((d) => d.kind === "post"
+      ? `<li>${T("«{title}» — {why}, уже готов пост.", { title: esc(d.title), why: WHY[d.why] })} <button type="button" class="lnk" data-dupopen="${esc(d.id)}">${T("Открыть")}</button></li>`
+      : `<li>${T("«{title}» — {why}, заявка{status}.", { title: esc(d.title), why: WHY[d.why], status: d.status ? " (" + esc((ST[d.status] || d.status).toLowerCase()) + ")" : "" })}</li>`).join("")}</ul>`
+      + (strongDupe(dupList) ? `<label class="check"><input type="checkbox" id="dupAck" ${dupAck ? "checked" : ""}> ${T("Всё равно отправить: моя заявка другая (например, другой персонаж с тем же именем)")}</label>` : "");
   }
   async function checkDupes() {
     const f = $("#fSubmit"), my = ++dupSeq;
@@ -1433,16 +1461,16 @@
       if (!dupAck) {
         clearTimeout(dupTimer);
         const l = await checkDupes();
-        if (strongDupe(l)) { msg(out, "err", "Такая заявка или готовый пост уже есть (см. выше). Если твоя заявка другая, отметь «Всё равно отправить»."); return; }
+        if (strongDupe(l)) { msg(out, "err", T("Такая заявка или готовый пост уже есть (см. выше). Если твоя заявка другая, отметь «Всё равно отправить».")); return; }
       }
       const secret = !!(alt && f.elements.secret && f.elements.secret.checked);
       const code = await api.submit(f.type.value, f.character.value.trim(), f.source.value.trim(), f.requester.value.trim(), secret ? altPw : "");
-      if (!code) { msg(out, "err", "Не узнаю тебя. Войди заново, нажав на логотип."); return; }
+      if (!code) { msg(out, "err", T("Не узнаю тебя. Войди заново, нажав на логотип.")); return; }
       store.set("lora_last_code", code);
-      msg(out, "ok", `Заявка принята! Сохрани код:<span class="code">${esc(code)}</span>Он нужен, чтобы проверить статус или отменить заявку.${secret ? `<br>🔒 Реквест секретный: его увидят только пользователи ${WHO}.` : ""}`);
+      msg(out, "ok", `${T("Заявка принята! Сохрани код:")}<span class="code">${esc(code)}</span>${T("Он нужен, чтобы проверить статус или отменить заявку.")}${secret ? `<br>${T("🔒 Реквест секретный: его увидят только пользователи {who}.", { who: WHO })}` : ""}`);
       f.reset(); applyType(); dupList = []; dupAck = false; renderDupes(); load(); updateQuota();
     } catch (err) {
-      msg(out, "err", esc(err.message || "Не удалось отправить заявку"));
+      msg(out, "err", esc(err.message || T("Не удалось отправить заявку")));
     } finally { btn.disabled = false; }
   });
 
@@ -1451,14 +1479,14 @@
     const out = $("#checkMsg");
     try {
       const r = await api.check(e.target.code.value);
-      if (!r) return msg(out, "err", "Заявка с таким кодом не найдена.");
+      if (!r) return msg(out, "err", T("Заявка с таким кодом не найдена."));
       store.set("lora_last_code", e.target.code.value.trim().toUpperCase());
       msg(out, "ok",
         `${esc(TYPES[r.lora_type] || "")} · <b>${esc(r.character_name)}</b>${r.source ? `<br><i class="fmt">${F.line(r.source)}</i>` : ""}<br>` +
-        `Статус: <span class="pill ${esc(r.status)}">${esc(ST[r.status] || r.status)}</span><br>` +
-        `Подана: ${fmt(r.created_at)} · обновлена: ${fmt(r.updated_at)}` +
+        `${T("Статус:")} <span class="pill ${esc(r.status)}">${esc(ST[r.status] || r.status)}</span><br>` +
+        T("Подана: {a} · обновлена: {b}", { a: fmt(r.created_at), b: fmt(r.updated_at) }) +
         (r.note ? `<br>⚠ <span class="fmt">${F.line(r.note)}</span>` : ""));
-    } catch (err) { msg(out, "err", "Не удалось проверить статус. Попробуй позже."); }
+    } catch (err) { msg(out, "err", T("Не удалось проверить статус. Попробуй позже.")); }
   });
 
   $("#fCancel").addEventListener("submit", async (e) => {
@@ -1466,10 +1494,10 @@
     const out = $("#cancelMsg");
     try {
       const res = await api.cancel(e.target.code.value);
-      if (res === "ok") { msg(out, "ok", "Заявка отменена."); load(); }
-      else if (res === "not_cancellable") msg(out, "err", "Эту заявку уже взяли в работу или выполнили — отменить нельзя. Напиши автору в ТГ.");
-      else msg(out, "err", "Заявка с таким кодом не найдена.");
-    } catch (err) { msg(out, "err", "Не удалось отменить заявку. Попробуй позже."); }
+      if (res === "ok") { msg(out, "ok", T("Заявка отменена.")); load(); }
+      else if (res === "not_cancellable") msg(out, "err", T("Эту заявку уже взяли в работу или выполнили — отменить нельзя. Напиши автору в ТГ."));
+      else msg(out, "err", T("Заявка с таким кодом не найдена."));
+    } catch (err) { msg(out, "err", T("Не удалось отменить заявку. Попробуй позже.")); }
   });
 
   // ---- недельный лимит заявок ----
@@ -1480,38 +1508,38 @@
       const left = Math.max(0, q.limit - q.used);
       el.hidden = false;
       el.textContent = left > 0
-        ? `На этой неделе осталось заявок: ${left} из ${q.limit} (лимит обновляется по понедельникам).`
-        : `Лимит заявок на этой неделе исчерпан. Он сбросится: ${api.fmtWhen(q.reset)}.`;
+        ? T("На этой неделе осталось заявок: {left} из {limit} (лимит обновляется по понедельникам).", { left, limit: q.limit })
+        : T("Лимит заявок на этой неделе исчерпан. Он сбросится: {when}.", { when: api.fmtWhen(q.reset) });
     } catch (e) { el.hidden = true; }
   }
   $$('[data-open="dlgSubmit"]').forEach((b) => b.addEventListener("click", updateQuota));
 
   // ---- Вопрос-ответ ----
-  const qaDT = (d) => new Date(d).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const qaDT = (d) => new Date(d).toLocaleString(LOC, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const mineGet = () => { try { return new Set(JSON.parse(store.get("lora_qa_mine") || "[]")); } catch (e) { return new Set(); } };
   const mineAdd = (n) => { const m = mineGet(); m.add(n); store.set("lora_qa_mine", JSON.stringify([...m].slice(-300))); };
   const qaBody = (t) => F.block(t, { refs: true });
   let qaOpen = null, qaThreadId = null, qaMine = new Set();
   const qaHeart = (p) => (flags.qa_rating
-    ? `<button class="heart-btn small qrate ${qaMine.has(p.id) ? "on" : ""}" data-qheart="${esc(p.id)}" type="button" title="Оценить"><span class="h">${qaMine.has(p.id) ? "♥" : "♡"}</span><span>${p.hearts || 0}</span></button>` : "");
+    ? `<button class="heart-btn small qrate ${qaMine.has(p.id) ? "on" : ""}" data-qheart="${esc(p.id)}" type="button" title="${T("Оценить")}"><span class="h">${qaMine.has(p.id) ? "♥" : "♡"}</span><span>${p.hearts || 0}</span></button>` : "");
 
   function qaPostHtml(p, mine, inList) {
-    const staff = p.is_admin ? (p.staff_role === "mod" ? "★ модератор" : "★ автор") : "";
+    const staff = p.is_admin ? (p.staff_role === "mod" ? T("★ модератор") : T("★ автор")) : "";
     return `<article class="qpost ${p.is_admin ? "adm" : ""}" data-num="${p.num}">
       <div class="qhead">
-        ${flags.qa_pin && p.pinned ? `<span class="qpinned">📌 закреплено</span>` : ""}
-        ${p.subject ? `<b class="qsub">${esc(p.subject)}</b>` : ""}
-        ${p.audience === "alt" && !p.thread_id ? `<span class="badge alt">скрыто</span>` : ""}
-        <span class="qname">${esc(p.name || "Anonymous")}</span>
-        ${p.is_admin ? `<span class="qstar">${staff}</span>` : `<span class="qid" title="Анонимный ID в этом вопросе">ID: ${esc(p.poster_id)}</span>`}
-        ${mine.has(p.num) ? `<span class="qyou">(ты)</span>` : ""}
+        ${flags.qa_pin && p.pinned ? `<span class="qpinned">${T("📌 закреплено")}</span>` : ""}
+        ${p.subject ? `<b class="qsub">${esc(TC(p.subject))}</b>` : ""}
+        ${p.audience === "alt" && !p.thread_id ? `<span class="badge alt">${T("скрыто")}</span>` : ""}
+        <span class="qname">${esc(TC(p.name) || "Anonymous")}</span>
+        ${p.is_admin ? `<span class="qstar">${staff}</span>` : `<span class="qid" title="${T("Анонимный ID в этом вопросе")}">ID: ${esc(p.poster_id)}</span>`}
+        ${mine.has(p.num) ? `<span class="qyou">${T("(ты)")}</span>` : ""}
         <span class="dim">${esc(qaDT(p.created_at))}</span>
-        ${inList ? `<span class="dim">№${p.num}</span>` : `<a href="#" class="qnum" data-reply="${p.num}" title="Ответить на это сообщение">№${p.num}</a>`}
+        ${inList ? `<span class="dim" dir="ltr">№${p.num}</span>` : `<a href="#" class="qnum" data-reply="${p.num}" title="${T("Ответить на это сообщение")}">№${p.num}</a>`}
         ${qaHeart(p)}
       </div>
       <div class="qmain">
         ${p.image_url ? `<img class="qimg" src="${esc(p.image_url)}" alt="" loading="lazy" data-qzoom>` : ""}
-        <div class="qbody fmt ${inList ? "clamp" : ""}">${qaBody(p.body || "")}</div>
+        <div class="qbody fmt ${inList ? "clamp" : ""}">${qaBody(TC(p.body))}</div>
       </div>
     </article>`;
   }
@@ -1522,8 +1550,8 @@
       const st = await api.qaStatus();
       let h = "";
       if (st.banned) { location.href = "rick.html"; return; }
-      (st.warnings || []).forEach((w) => { h += `<div class="msg err">⚠ Предупреждение от автора${w.post_num ? " (к сообщению №" + w.post_num + ")" : ""}: ${esc(w.text)}</div>`; });
-      if ((st.warnings || []).length) h += `<div class="row" style="justify-content:flex-start;margin:0 0 10px"><button type="button" class="btn" id="qaAck">Понятно</button></div>`;
+      (st.warnings || []).forEach((w) => { h += `<div class="msg err">⚠ ${w.post_num ? T("Предупреждение от автора (к сообщению №{n}):", { n: w.post_num }) : T("Предупреждение от автора:")} ${esc(w.text)}</div>`; });
+      if ((st.warnings || []).length) h += `<div class="row" style="justify-content:flex-start;margin:0 0 10px"><button type="button" class="btn" id="qaAck">${T("Понятно")}</button></div>`;
       box.innerHTML = h;
     } catch (e) { box.innerHTML = ""; }
   }
@@ -1545,37 +1573,37 @@
       if (flags.qa_pin) list = list.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
       const mine = mineGet();
       box.innerHTML = list.length ? list.map((p) => `<div class="qthread ${p.pinned && flags.qa_pin ? "pinned" : ""}">${qaPostHtml(p, mine, true)}
-        <div class="qfoot"><span class="dim">ответов: ${p.reply_count || 0} · последнее: ${esc(qaDT(p.bumped_at))}</span>
-          <button type="button" class="btn" data-thread="${esc(p.id)}">Открыть</button></div></div>`).join("")
-        : `<div class="empty">Пока вопросов нет. Задай первый!</div>`;
-    } catch (err) { box.innerHTML = `<div class="empty">Не удалось загрузить вопросы. Попробуй позже.</div>`; }
+        <div class="qfoot"><span class="dim">${T("ответов: {n} · последнее: {when}", { n: p.reply_count || 0, when: esc(qaDT(p.bumped_at)) })}</span>
+          <button type="button" class="btn" data-thread="${esc(p.id)}">${T("Открыть")}</button></div></div>`).join("")
+        : `<div class="empty">${T("Пока вопросов нет. Задай первый!")}</div>`;
+    } catch (err) { box.innerHTML = `<div class="empty">${T("Не удалось загрузить вопросы. Попробуй позже.")}</div>`; }
   }
 
   async function openQaThread(id) {
     try {
       let t = alt ? await api.altQaThread(altPw, id).catch(() => null) : null;
       if (!t || !t.op) t = await api.qaThread(id);
-      if (!t) { qaThreadId = null; setHash(""); toast("Этот вопрос больше не существует."); return loadQa(); }
+      if (!t) { qaThreadId = null; setHash(""); toast(T("Этот вопрос больше не существует.")); return loadQa(); }
       qaThreadId = id; setHash("qa=" + id);
       qaMine = new Set(await api.qaMyHearts().catch(() => []));
       const mine = mineGet();
       $("#qaListView").hidden = true;
       const v = $("#qaThreadView"); v.hidden = false;
       v.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px">
-          <button type="button" class="btn" id="qaBack">← ко всем вопросам</button>
-          <span style="display:flex;gap:8px"><button type="button" class="linkbtn" data-copylink="qa:${esc(id)}" title="Скопировать ссылку на это обсуждение">🔗 Ссылка</button><button type="button" class="btn red" data-reply="">Ответить</button></span></div>
+          <button type="button" class="btn" id="qaBack">${T("← ко всем вопросам")}</button>
+          <span style="display:flex;gap:8px"><button type="button" class="linkbtn" data-copylink="qa:${esc(id)}" title="${T("Скопировать ссылку на это обсуждение")}">${T("🔗 Ссылка")}</button><button type="button" class="btn red" data-reply="">${T("Ответить")}</button></span></div>
         <div class="qthread">${qaPostHtml(t.op, mine, false)}</div>
-        <div class="qreplies">${t.replies.map((r) => qaPostHtml(r, mine, false)).join("") || `<div class="empty">Ответов пока нет.</div>`}</div>`;
+        <div class="qreplies">${t.replies.map((r) => qaPostHtml(r, mine, false)).join("") || `<div class="empty">${T("Ответов пока нет.")}</div>`}</div>`;
       toTop();
-    } catch (err) { toast("Не удалось открыть вопрос."); }
+    } catch (err) { toast(T("Не удалось открыть вопрос.")); }
   }
 
   function openQaForm(threadId, prefill) {
     const f = $("#fQa");
     f.dataset.thread = threadId || "";
-    $("#qaFormTitle").textContent = threadId ? "Ответ" : "Новый вопрос";
+    $("#qaFormTitle").textContent = threadId ? T("Ответ") : T("Новый вопрос");
     $("#qaSubjRow").hidden = !!threadId;
-    $("#qaSecretRow").innerHTML = alt && !threadId ? `<label class="check" style="margin-top:10px"><input type="checkbox" name="secret"> 🔒 Секретный вопрос: увидят только пользователи ${WHO}</label>` : "";
+    $("#qaSecretRow").innerHTML = alt && !threadId ? `<label class="check" style="margin-top:10px"><input type="checkbox" name="secret"> ${T("🔒 Секретный вопрос: увидят только пользователи {who}", { who: WHO })}</label>` : "";
     f.subject.required = !threadId;
     f.name.value = store.get("lora_qa_name");
     if (prefill) f.body.value = (f.body.value ? f.body.value + "\n" : "") + prefill;
@@ -1594,7 +1622,7 @@
       b.classList.toggle("on", r.hearted);
       b.querySelector(".h").textContent = r.hearted ? "♥" : "♡";
       b.lastElementChild.textContent = r.hearts;
-    } catch (err) { toast("Не удалось поставить оценку. Попробуй позже."); }
+    } catch (err) { toast(T("Не удалось поставить оценку. Попробуй позже.")); }
     finally { b.disabled = false; }
   }, true);
   $("#qaNew").addEventListener("click", () => openQaForm(null, ""));
@@ -1630,11 +1658,11 @@
       store.set("lora_qa_name", f.name.value.trim());
       if (r && r.num) mineAdd(r.num);
       f.body.value = ""; f.subject.value = ""; f.file.value = "";
-      if (r && r.pending) { msg(out, "ok", "Спасибо! Сообщение появится после проверки автором."); }
+      if (r && r.pending) { msg(out, "ok", T("Спасибо! Сообщение появится после проверки автором.")); }
       else $("#dlgQa").close();
       loadQa();
     } catch (err) {
-      msg(out, "err", esc(err.message || "Не удалось отправить"));
+      msg(out, "err", esc(err.message || T("Не удалось отправить")));
       if (err.banned) { location.href = "rick.html"; return; }
     } finally { btn.disabled = false; }
   });
@@ -1649,16 +1677,16 @@
         return `<article class="linkcard">
           ${l.image_url ? `<img src="${esc(l.image_url)}" alt="" loading="lazy">` : ""}
           <div>
-            <h3>${esc(l.title)}</h3>
-            ${l.author_name ? `<p class="by">Автор: ${esc(l.author_name)}</p>` : ""}
-            ${l.body ? `<div class="fmt">${F.block(l.body)}</div>` : ""}
+            <h3>${esc(TC(l.title))}</h3>
+            ${l.author_name ? `<p class="by">${T("Автор:")} ${esc(l.author_name)}</p>` : ""}
+            ${l.body ? `<div class="fmt">${F.block(TC(l.body))}</div>` : ""}
             <div class="btns">
-              ${au ? `<a class="btn small ghost" href="${esc(au)}" target="_blank" rel="noopener noreferrer nofollow">Автор этого сайта ↗</a>` : ""}
-              ${su ? `<a class="btn small" href="${esc(su)}" target="_blank" rel="noopener noreferrer nofollow">Перейти на сайт ↗</a>` : ""}
+              ${au ? `<a class="btn small ghost" href="${esc(au)}" target="_blank" rel="noopener noreferrer nofollow">${T("Автор этого сайта ↗")}</a>` : ""}
+              ${su ? `<a class="btn small" href="${esc(su)}" target="_blank" rel="noopener noreferrer nofollow">${T("Перейти на сайт ↗")}</a>` : ""}
             </div>
           </div></article>`;
-      }).join("") : `<div class="empty">Пока ничего нет.</div>`;
-    } catch (e) { box.innerHTML = `<div class="empty">Не удалось загрузить ссылки. Попробуй позже.</div>`; }
+      }).join("") : `<div class="empty">${T("Пока ничего нет.")}</div>`;
+    } catch (e) { box.innerHTML = `<div class="empty">${T("Не удалось загрузить ссылки. Попробуй позже.")}</div>`; }
   }
 
   // ---- Статьи ----
@@ -1667,23 +1695,23 @@
   let artFavs = new Set();
   try { artFavs = new Set(JSON.parse(localStorage.getItem(AFAV_KEY) || "[]")); } catch (e) {}
   const saveArtFavs = () => store.set(AFAV_KEY, JSON.stringify([...artFavs]));
-  const aHeart = (a) => `<button class="heart-btn ${artMine.has(a.id) ? "on" : ""}" data-aheart="${esc(a.id)}" type="button" title="Поставить сердечко"><span class="h">${artMine.has(a.id) ? "♥" : "♡"}</span><span>${a.hearts || 0}</span></button>`;
-  const aFavBtn = (a) => `<button class="fav-btn ${artFavs.has(a.id) ? "on" : ""}" data-afav="${esc(a.id)}" type="button" title="${artFavs.has(a.id) ? "Убрать из избранного" : "В избранное"}">${artFavs.has(a.id) ? "★" : "☆"}</button>`;
+  const aHeart = (a) => `<button class="heart-btn ${artMine.has(a.id) ? "on" : ""}" data-aheart="${esc(a.id)}" type="button" title="${T("Поставить сердечко")}"><span class="h">${artMine.has(a.id) ? "♥" : "♡"}</span><span>${a.hearts || 0}</span></button>`;
+  const aFavBtn = (a) => `<button class="fav-btn ${artFavs.has(a.id) ? "on" : ""}" data-afav="${esc(a.id)}" type="button" title="${artFavs.has(a.id) ? T("Убрать из избранного") : T("В избранное")}">${artFavs.has(a.id) ? "★" : "☆"}</button>`;
 
   async function loadArticles() {
     if (artOpen) return;
     try {
       const [list, m] = await Promise.all([api.articles(), api.myArticleHearts().catch(() => [])]);
       arts = list; artMine = new Set(m); artLoaded = true; renderArticles();
-    } catch (e) { $("#artList").innerHTML = `<div class="empty">Не удалось загрузить статьи. Попробуй позже.</div>`; }
+    } catch (e) { $("#artList").innerHTML = `<div class="empty">${T("Не удалось загрузить статьи. Попробуй позже.")}</div>`; }
   }
   function renderArticles() {
     const q = $("#aSearch").value.trim().toLowerCase();
     const tags = [...new Set(arts.flatMap((a) => a.tags))].sort();
     if (artTag && !tags.includes(artTag)) artTag = "";
-    $("#aTags").innerHTML = tags.length ? [["", "Все темы"], ...tags.map((t) => [t, t])].map(([k, v]) => `<button class="chip ${artTag === k ? "on" : ""}" data-atag="${esc(k)}">${esc(v)}</button>`).join("") : "";
+    $("#aTags").innerHTML = tags.length ? [["", T("Все темы")], ...tags.map((t) => [t, t])].map(([k, v]) => `<button class="chip ${artTag === k ? "on" : ""}" data-atag="${esc(k)}">${esc(v)}</button>`).join("") : "";
     const favCount = arts.filter((a) => artFavs.has(a.id)).length;
-    $("#aFav").textContent = (artFavOnly ? "★" : "☆") + " Избранное" + (favCount ? " (" + favCount + ")" : "");
+    $("#aFav").textContent = (artFavOnly ? "★" : "☆") + " " + T("Избранное") + (favCount ? " (" + favCount + ")" : "");
     $("#aFav").classList.toggle("on", artFavOnly);
     const list = arts.filter((a) => (!artTag || a.tags.includes(artTag)) && (!q || a.title.toLowerCase().includes(q)) && (!artFavOnly || artFavs.has(a.id)));
     artNav = list.map((a) => a.id);
@@ -1694,7 +1722,7 @@
           ${a.description ? `<p class="ds">${F.inline(a.description)}</p>` : ""}
           <div class="ft">${a.tags.map((t) => `<span class="tg">${esc(t)}</span>`).join("")}<span style="flex:1"></span>${aHeart(a)}${aFavBtn(a)}</div>
         </div></article>`).join("")
-      : `<div class="empty">${q ? "Ничего не нашлось по такому названию" : artFavOnly ? "В избранном пока пусто: нажми ☆ на статье" : artTag ? "В этой теме пока нет статей" : "Статей пока нет."}</div>`;
+      : `<div class="empty">${q ? T("Ничего не нашлось по такому названию") : artFavOnly ? T("В избранном пока пусто: нажми ☆ на статье") : artTag ? T("В этой теме пока нет статей") : T("Статей пока нет.")}</div>`;
   }
   $("#aSearch").addEventListener("input", renderArticles);
   $("#aFav").addEventListener("click", () => { artFavOnly = !artFavOnly; renderArticles(); });
@@ -1708,19 +1736,19 @@
     const t = tabs[artTabIdx], atelier = root.dataset.design === "v3";
     $("#artListView").hidden = true;
     const r = $("#artReader"); r.hidden = false; setHash("article=" + a.id);
-    r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">← ко всем статьям</button><span style="display:flex;gap:8px"><button class="linkbtn" type="button" data-copylink="article:${esc(a.id)}" title="Скопировать ссылку на эту статью">🔗 Ссылка</button>${aHeart(a)}${aFavBtn(a)}</span></div>
-      <div class="preader">${artNav.length > 1 && artNav.includes(a.id) ? `<div class="pseals"><button type="button" class="pseal p" data-astep="-1" aria-label="Предыдущая статья" title="Предыдущая статья"><span>‹</span></button><button type="button" class="pseal n" data-astep="1" aria-label="Следующая статья" title="Следующая статья"><span>›</span></button></div>` : ""}
+    r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">${T("← ко всем статьям")}</button><span style="display:flex;gap:8px"><button class="linkbtn" type="button" data-copylink="article:${esc(a.id)}" title="${T("Скопировать ссылку на эту статью")}">${T("🔗 Ссылка")}</button>${aHeart(a)}${aFavBtn(a)}</span></div>
+      <div class="preader">${artNav.length > 1 && artNav.includes(a.id) ? `<div class="pseals"><button type="button" class="pseal p" data-astep="-1" aria-label="${T("Предыдущая статья")}" title="${T("Предыдущая статья")}"><span>‹</span></button><button type="button" class="pseal n" data-astep="1" aria-label="${T("Следующая статья")}" title="${T("Следующая статья")}"><span>›</span></button></div>` : ""}
       <div class="pp ppost artview${atelier ? "" : " qthread"}"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span><div class="phead">
         <h2>${esc(a.title)}</h2>
         ${a.description ? `<p class="dim">${F.inline(a.description)}</p>` : ""}
         ${a.tags.length ? `<p>${a.tags.map((x) => `<span class="tg badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-        ${atelier && artNav.length > 1 && artNav.includes(a.id) ? `<p class="pcount">${artNav.indexOf(a.id) + 1} из ${artNav.length}</p>` : ""}</div><div class="aclr"></div>
-        ${tabs.length > 1 ? `<div class="ptabs">${tabs.map((x, i) => `<button type="button" data-atab="${i}" class="${i === artTabIdx ? "on" : ""}">${esc(x.title || "Вкладка " + (i + 1))}</button>`).join("")}</div>` : ""}
+        ${atelier && artNav.length > 1 && artNav.includes(a.id) ? `<p class="pcount">${T("{a} из {b}", { a: artNav.indexOf(a.id) + 1, b: artNav.length })}</p>` : ""}</div><div class="aclr"></div>
+        ${tabs.length > 1 ? `<div class="ptabs">${tabs.map((x, i) => `<button type="button" data-atab="${i}" class="${i === artTabIdx ? "on" : ""}">${esc(x.title || T("Вкладка {n}", { n: i + 1 }))}</button>`).join("")}</div>` : ""}
         ${t ? t.blocks.map((b) => `<div class="art-block">
             ${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.caption || "")}" loading="lazy" data-azoom>` : ""}
             ${b.caption ? `<div class="cap fmt">${F.line(b.caption)}</div>` : ""}
             ${b.note ? `<div class="nt fmt">${F.block(b.note)}</div>` : ""}
-          </div>${b.divider ? `<div class="art-div"></div>` : ""}`).join("") || `<p class="empty">В этой вкладке пока пусто.</p>` : `<p class="empty">В статье пока нет содержимого.</p>`}
+          </div>${b.divider ? `<div class="art-div"></div>` : ""}`).join("") || `<p class="empty">${T("В этой вкладке пока пусто.")}</p>` : `<p class="empty">${T("В статье пока нет содержимого.")}</p>`}
       </div></div>`;
     toTop();
   }
@@ -1746,7 +1774,7 @@
       const id = h.dataset.aheart, a = arts.find((x) => x.id === id);
       h.disabled = true;
       try { const r = await api.toggleArticleHeart(id); a.hearts = r.hearts; r.hearted ? artMine.add(id) : artMine.delete(id); }
-      catch (err) { toast("Не удалось поставить сердечко. Попробуй позже."); h.disabled = false; return; }
+      catch (err) { toast(T("Не удалось поставить сердечко. Попробуй позже.")); h.disabled = false; return; }
     }
     artOpen ? renderReader() : renderArticles();
   }, true);
