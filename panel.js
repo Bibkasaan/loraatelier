@@ -261,8 +261,8 @@
     const first = imgs.find(hasPic);
     $("#imgGrid").innerHTML = imgs.map((i, n) => `
       <div class="ic${i.sel ? " sel" : ""}${hasPic(i) ? "" : " slot"}" data-k="${i.k}">
-        <div class="ic-p">${hasPic(i) ? `<img src="${esc(i.url)}" alt="" draggable="false" decoding="async"><label class="ic-c" title="Выбрать для коллажа"><input type="checkbox" ${i.sel ? "checked" : ""} aria-label="Выбрать картинку ${n + 1} для коллажа"></label>` : `<label class="ic-f"><input type="file" accept="image/*"><span>Выбрать файл</span></label>`}
-          ${i === first ? `<span class="ic-1">обложка</span>` : ""}${i.parts ? `<button type="button" class="ic-u" data-a="split">Разобрать</button>` : ""}</div>
+        <div class="ic-p">${hasPic(i) ? `<img src="${esc(i.url)}" alt="" draggable="false" decoding="async"><label class="ic-c" title="Выбрать для коллажа"><input type="checkbox" ${i.sel ? "checked" : ""} aria-label="Выбрать картинку ${n + 1} для коллажа"></label>` : `<label class="ic-f"><input type="file" accept="image/*" multiple aria-label="Выбрать файлы"><span>Выбрать файлы<small>несколько сразу станут коллажем</small></span></label>`}
+          ${i === first ? `<span class="ic-1">обложка</span>` : ""}${i.parts ? `<button type="button" class="ic-u" data-a="split">Разобрать</button>` : ""}${hasPic(i) ? `<label class="ic-m" title="Добавить картинки и склеить с этой">${i.parts ? "+ ещё" : "+ в коллаж"}<input type="file" accept="image/*" multiple aria-label="Добавить картинки к картинке ${n + 1} и склеить"></label>` : ""}</div>
         <div class="ic-b"><button type="button" data-a="prev" title="Раньше" aria-label="Раньше" ${n ? "" : "disabled"}>←</button><span class="ic-g" title="Потяни, чтобы переставить">⠿ ${n + 1}</span><button type="button" data-a="next" title="Позже" aria-label="Позже" ${n < imgs.length - 1 ? "" : "disabled"}>→</button><button type="button" data-a="del" title="Убрать" aria-label="Убрать">×</button></div>
         <textarea rows="2" maxlength="1000" placeholder="подпись" aria-label="Подпись">${esc(i.caption)}</textarea>
         <select aria-label="Кто видит картинку">${audOpts(i.audience)}</select>
@@ -287,7 +287,7 @@
   on("#imgFiles", "change", (e) => { addFiles(e.target.files); e.target.value = ""; });
   on("#imgGrid", "change", (e) => {
     const i = imgOf(e.target); if (!i) return; e.stopPropagation();
-    if (e.target.type === "file") return addFiles(e.target.files, i);
+    if (e.target.type === "file") { const f = [...e.target.files]; e.target.value = ""; return filesToCollage(f, i); }
     if (e.target.type === "checkbox") { i.sel = e.target.checked; e.target.closest(".ic").classList.toggle("sel", i.sel); return drawSel(); }
     if (e.target.tagName === "SELECT") { i.audience = e.target.value; touch(); }
   });
@@ -305,20 +305,44 @@
     } else if (a === "split") { imgs.splice(n, 1, ...i.parts); URL.revokeObjectURL(i.url); touch(); drawImgs(); }
   });
   on("#selNone", "click", () => { imgs.forEach((i) => (i.sel = false)); drawImgs(); });
-  on("#selCollage", "click", async (e) => {
-    const pick = imgs.filter((i) => i.sel), btn = e.currentTarget, was = ED; if (pick.length < 2) return;
-    btn.disabled = true; btn.textContent = "Открываю…";
+  // Коллаж. pick: какие картинки склеить; spot: место, куда он встанет (его подпись и видимость сохраняются);
+  // fresh: картинки только что выбраны с компьютера и в посте их ещё нет
+  let colBusy = false;
+  async function makeCollage(pick, spot, fresh) {
+    const was = ED; if (colBusy || !ED || ED.busy || pick.length < 2) return;
+    colBusy = true; $("#imgPanel").classList.add("wait");
     let r = null;
-    try { r = await C.open(pick.map((i) => ({ file: i.file, url: i.url, caption: i.caption, audience: i.audience }))); }
+    try { r = await C.open(pick.map((i) => ({ file: i.file, url: i.url, caption: i.caption, audience: i.audience })), { caption: spot ? spot.caption : null, split: !!fresh }); }
     catch (err) { say($("#imgMsg"), "err", "Не получилось открыть коллаж: " + ((err && err.message) || err)); }
-    btn.disabled = false; btn.textContent = "Сделать коллаж";
-    if (!r || ED !== was) return;
-    const at = imgs.findIndex((i) => i.sel);
+    finally { colBusy = false; $("#imgPanel").classList.remove("wait"); }
+    if (ED !== was || !r) { (fresh || []).forEach(drop); return; }
+    if (r.split) return placeFiles(fresh, spot && !hasPic(spot) ? spot : null, spot);
+    let at = spot ? imgs.indexOf(spot) : imgs.findIndex((i) => pick.includes(i)); if (at < 0) at = imgs.length;
     pick.forEach((i) => (i.sel = false));
-    if (!r.keep) imgs = imgs.filter((i) => !pick.includes(i));
-    imgs.splice(at, 0, mkImg({ file: r.file, url: URL.createObjectURL(r.file), caption: r.caption, audience: r.audience, touched: true, parts: r.keep ? null : pick }));
+    const tpl = spot && r.caption === spot.caption.trim() ? { tcap: spot.tcap, touched: spot.touched } : { touched: true };
+    const col = mkImg({ file: r.file, url: URL.createObjectURL(r.file), caption: r.caption, audience: r.audience, parts: r.keep ? null : pick, ...tpl });
+    imgs = imgs.filter((i, n) => { const gone = i === spot || pick.includes(i); if (gone && n < at) at--; return !gone; });
+    imgs.splice(at, 0, col, ...(r.keep ? pick : []));
     touch(); drawImgs();
-  });
+  }
+  on("#selCollage", "click", () => makeCollage(imgs.filter((i) => i.sel)));
+  // новые файлы по отдельности: первый в пустое место slot, остальные следом за after
+  function placeFiles(list, slot, after) {
+    if (slot) { const f = list.shift(); Object.assign(slot, { file: f.file, url: f.url }); after = slot; }
+    imgs.splice(after ? imgs.indexOf(after) + 1 : imgs.length, 0, ...list);
+    touch(); drawImgs();
+  }
+  // несколько файлов в одно место: сразу коллаж; если там уже есть картинка, она станет первым кадром
+  function filesToCollage(files, spot) {
+    const list = [...files].filter((f) => /^image\//.test(f.type)); if (!list.length || !ED || ED.busy || colBusy) return;
+    if (!spot) spot = imgs.find((i) => !hasPic(i)) || null;
+    const old = !spot || !hasPic(spot) ? [] : spot.parts || [spot];
+    if (old.length + list.length < 2) return addFiles(list, spot);
+    $("#imgMsg").innerHTML = "";
+    const fresh = list.map((file) => mkImg({ file, url: URL.createObjectURL(file), caption: spot ? spot.caption : "", audience: spot ? spot.audience : "all", touched: true }));
+    makeCollage([...old, ...fresh], spot, fresh);
+  }
+  on("#colFiles", "change", (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length === 1) say($("#imgMsg"), "err", "Для коллажа выбери сразу две картинки или больше."); else filesToCollage(f); });
 
   // перетаскивание: мышью за саму картинку, пальцем за полоску с номером
   let dr = null;
@@ -371,7 +395,7 @@
   const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
   on("#imgPanel", "dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); $("#imgPanel").classList.add("over"); } });
   on("#imgPanel", "dragleave", (e) => { if (!$("#imgPanel").contains(e.relatedTarget)) $("#imgPanel").classList.remove("over"); });
-  on("#imgPanel", "drop", (e) => { $("#imgPanel").classList.remove("over"); if (!hasFiles(e)) return; e.preventDefault(); const i = imgOf(e.target); addFiles(e.dataTransfer.files, i && !hasPic(i) ? i : null); });
+  on("#imgPanel", "drop", (e) => { $("#imgPanel").classList.remove("over"); if (!hasFiles(e)) return; e.preventDefault(); const i = imgOf(e.target); if (e.target.closest("#colDrop")) filesToCollage(e.dataTransfer.files); else if (i && !hasPic(i)) filesToCollage(e.dataTransfer.files, i); else addFiles(e.dataTransfer.files); });
   // файл, брошенный мимо, не должен открыться вместо страницы и стереть форму
   ["dragover", "drop"].forEach((n) => window.addEventListener(n, (e) => { if (hasFiles(e) && e.target.type !== "file") e.preventDefault(); }));
   document.addEventListener("paste", (e) => {
@@ -1051,7 +1075,7 @@
   on("#tplVars", "input", (e) => { const k = e.target.dataset.var; if (k) { fv[k] = e.target.value; applyTpl(); } });
   on("#fPost", "input", (e) => {
     const n = e.target.name, id = e.target.id;
-    if (id === "pTpl" || id === "imgFiles" || (e.target.type === "checkbox" && e.target.closest(".ic"))) return;
+    if (id === "pTpl" || e.target.type === "file" || (e.target.type === "checkbox" && e.target.closest(".ic"))) return;
     if (n === "title") applyTpl(); else if (n === "description") dirty.desc = true; else if (n === "alt_note") dirty.alt = true;
     touch();
   });
