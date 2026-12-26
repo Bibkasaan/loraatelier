@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -47,7 +47,7 @@
       <div class="tp-h">Оформление</div>
       <button type="button" class="tp-opt" data-design="v1">Классика</button>
       <button type="button" class="tp-opt" data-design="v2">Классика 2.0</button>
-      <button type="button" class="tp-opt" data-design="v3">Классика 3.0</button>
+      <button type="button" class="tp-opt" data-design="v3">Ателье</button>
       <div class="tp-h tp-mode">Тема</div>
       <button type="button" class="tp-opt tp-mode" data-mode="dark">☾ Тёмная</button>
       <button type="button" class="tp-opt tp-mode" data-mode="light">☀ Светлая</button>
@@ -125,7 +125,7 @@
   </div>
   <div class="frame3"><div class="views" id="views">
 
-  <!-- Главная (только «Классика 3.0») -->
+  <!-- Главная (только «Ателье») -->
   <section id="home" hidden class="v3only">
     <div class="at7">
       <div class="at-news">
@@ -349,13 +349,13 @@
   <h2 id="altTitle">Кто это?</h2>
   <form id="fAlt" autocomplete="off">
     <div id="altSay" class="altsay" aria-live="polite"></div>
-    <label for="altPw">Скажи что-нибудь в трубку</label>
+    <label for="altPw" id="altLbl">Скажи что-нибудь в трубку</label>
     <div class="altfield"><input type="text" name="pw" id="altPw" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="alteye" id="altEye" aria-pressed="false" title="Скрыть буквы" aria-label="Скрыть буквы">скрыть</button></div>
     <label class="check"><input type="checkbox" name="remember"> Запомнить меня</label>
     <div id="altMsg"></div>
     <div class="row">
       <button type="button" class="btn" data-close>Закрыть</button>
-      <button class="btn red" type="submit">Сказать</button>
+      <button class="btn red" type="submit" id="altGo">Сказать</button>
     </div>
   </form>
   <div id="altOut" hidden>
@@ -438,7 +438,7 @@
   $("#burger7").addEventListener("click", () => { const h = document.querySelector(".v3head"), o = h.classList.toggle("open"); $("#burger7").setAttribute("aria-expanded", o ? "true" : "false"); });
   $("#v3nav").addEventListener("click", (e) => { if (e.target.closest("[data-tab]")) { document.querySelector(".v3head").classList.remove("open"); $("#burger7").setAttribute("aria-expanded", "false"); if (document.activeElement) document.activeElement.blur(); } });
   $("#tg3").href = C.TELEGRAM_URL || "#";
-  // главная «Классики 3.0»: тексты можно заменить в config.js (WELCOME_TITLE, WELCOME_TEXT, ABOUT_TITLE, ABOUT_TEXT)
+  // главная «Ателье»: тексты можно заменить в config.js (WELCOME_TITLE, WELCOME_TEXT, ABOUT_TITLE, ABOUT_TEXT)
   const paras = (t) => String(t || "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${F ? F.line(x) : esc(x)}</p>`).join("");
   $("#welcomeTitle").textContent = C.WELCOME_TITLE || "Что такое LoRA Atelier";
   $("#welcomeText").innerHTML = paras(C.WELCOME_TEXT || "Это мастерская, где LoRA делают на заказ: персонажей, стили и концепты.\n\nLoRA учит нейросеть рисовать то, чего она раньше не знала: нужного персонажа, стиль художника, деталь или приём.\n\n**Как заказать.** Оставь заявку, регистрация не нужна. Сайт выдаст код: сохрани его, по нему можно проверить статус или отменить заявку.\n\nЕсли нужная тебе LoRA уже в очереди, нажми под ней «Мне тоже нужно».");
@@ -555,7 +555,7 @@
     $$("#themePop [data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === (root.dataset.theme === "light" ? "light" : "dark")));
   }
   function setPop(open) { $("#themePop").hidden = !open; $("#themeBtn").setAttribute("aria-expanded", open ? "true" : "false"); if (open) syncPop(); }
-  // в «Классике 3.0» плашки с шапки боковой панели переезжают под меню, при смене оформления возвращаются
+  // в «Ателье» плашки с шапки боковой панели переезжают под меню, при смене оформления возвращаются
   const slotHome = {};
   function relocate() {
     const v3 = root.dataset.design === "v3", slot = $("#v3slot");
@@ -578,6 +578,7 @@
     const want = root.dataset.design === "v3" ? "dark" : (store.get("lora_theme") === "light" ? "light" : "dark");   // в 3.0 всегда тёмная
     if (root.dataset.theme !== want) applyTheme(want);
     relocate(); v3Tab();
+    if (artOpen && !$("#artReader").hidden) { const y = window.scrollY; renderReader(); window.scrollTo(0, y); }   // у открытой статьи своя разметка в «Ателье»
     syncPop();
   }
   if (!["v1", "v2", "v3"].includes(root.dataset.design)) root.dataset.design = C.DEFAULT_DESIGN === "v1" ? "v1" : "v2";
@@ -620,6 +621,7 @@
   const dlgAlt = $("#dlgAlt");
   function openAlt() {
     $("#fAlt").hidden = alt || own; $("#altOut").hidden = !(alt || own);
+    { const at = root.dataset.design === "v3"; $("#altLbl").textContent = at ? "Скажи что-нибудь в трубку" : "Назови себя"; $("#altGo").textContent = at ? "Сказать" : "Это я"; }
     $("#altTitle").textContent = own ? "Это ты" : alt ? "Свои" : "Кто это?";
     $("#altMsg").innerHTML = ""; $("#altSay").innerHTML = ""; $("#fAlt").pw.value = "";
     dlgAlt.showModal();
@@ -628,6 +630,7 @@
   const SND = (() => {
     let ctx = null, master = null, dial = null, on = store.get("lora_snd7") !== "0";
     const ac = () => {
+      if (root.dataset.design !== "v3") return null;   // звуки есть только в «Ателье»
       if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = .85; master.connect(ctx.destination); } catch (e) { return null; } }
       if (ctx.state === "suspended") ctx.resume();
       return ctx;
@@ -647,7 +650,7 @@
     const GAIN = { ring: 1.1, open: 1.6, close: 1.3, hang: 1.5, paper: .75, fold: .6 };
     return {
       get on() { return on; }, get ctx() { return ctx; }, get out() { return master; },
-      init() { ac(); Object.keys(SRC).forEach((n) => load(n).catch(() => {})); },
+      init() { if (!ac()) return; Object.keys(SRC).forEach((n) => load(n).catch(() => {})); },
       set(v) { on = !!v; store.set("lora_snd7", on ? "1" : "0"); if (!on) this.stop(); },
       ring() {   // два звонка механического звонка: молоточек бьёт ~20 раз в секунду
         const c = ac(); if (!c || !on) return;
@@ -693,7 +696,7 @@
   sndBtn.addEventListener("click", () => { SND.set(!SND.on); syncSnd(); if (SND.on) SND.dialTone(); });
   syncSnd();
 
-  // телефон на шкафу («Классика 3.0»): приближение, звонок, трубка снимается, облачко «Кто это?»
+  // телефон на шкафу («Ателье»): приближение, звонок, трубка снимается, облачко «Кто это?»
   const call3 = $("#call3"), reduceMo = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   let callT = [];
   function openCall() {
@@ -755,7 +758,7 @@
     if (last) d.querySelectorAll('input[name="code"]').forEach((i) => { if (!i.value) i.value = last; });
     d.showModal();
   }));
-  // письмо: окна заявки, проверки и отмены оборачиваются бумагой и конвертом (видно только в «Классике 3.0»)
+  // письмо: окна заявки, проверки и отмены оборачиваются бумагой и конвертом (видно только в «Ателье»)
   ["dlgSubmit", "dlgCheck", "dlgCancel"].forEach((id) => {
     const d = $("#" + id); if (!d) return;
     const mk = (tag, cls) => { const x = document.createElement(tag); x.className = cls; return x; };
@@ -910,7 +913,7 @@
     });
     updatePick();
   }
-  // «Классика 3.0»: шкаф, ярлык статуса и список заявок одного статуса
+  // «Ателье»: шкаф, ярлык статуса и список заявок одного статуса
   const ST_ORDER = ["requested", "in_progress", "done"];
   let pickIdx = 0;
   function updatePick() {
@@ -1102,7 +1105,7 @@
   function openPost(id) {
     openId = id; postTab = "info"; varSel = null; gal = []; galMine = new Set(); galState = "loading";
     { const mp = posts.find((x) => x.id === id); if (mp) setHash(((mp.kind || "lora") === "mix" ? "mix" : "lora") + "=" + id); }
-    renderPost(); $("#dlgPost").showModal(); loadGal(id);
+    renderPost(); $("#dlgPost").showModal(); $("#dlgPost").scrollTop = 0; loadGal(id);
     api.track("open", id);
   }
   async function loadGal(id) {
@@ -1131,6 +1134,7 @@
   const navIdx = () => navList.indexOf(openId);
   function navHtml(p) {
     const i = navIdx(); if (i < 0 || navList.length < 2) return "";
+    if (root.dataset.design !== "v3") return `<div class="pnav"><button type="button" data-pnav="-1" title="Предыдущая (←)">← назад</button><span class="dim">${i + 1} из ${navList.length}</span><button type="button" data-pnav="1" title="Следующая (→)">дальше →</button></div>`;
     return `<p class="pcount">${i + 1} из ${navList.length}</p>`;
   }
   function stepPost(d) {
@@ -1697,16 +1701,16 @@
     if (!a) { artOpen = null; $("#artListView").hidden = false; $("#artReader").hidden = true; return; }
     const tabs = a.content.tabs;
     if (artTabIdx >= tabs.length) artTabIdx = 0;
-    const t = tabs[artTabIdx];
+    const t = tabs[artTabIdx], atelier = root.dataset.design === "v3";
     $("#artListView").hidden = true;
     const r = $("#artReader"); r.hidden = false; setHash("article=" + a.id);
     r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">← ко всем статьям</button><span style="display:flex;gap:8px"><button class="linkbtn" type="button" data-copylink="article:${esc(a.id)}" title="Скопировать ссылку на эту статью">🔗 Ссылка</button>${aHeart(a)}${aFavBtn(a)}</span></div>
       <div class="preader">${artNav.length > 1 && artNav.includes(a.id) ? `<div class="pseals"><button type="button" class="pseal p" data-astep="-1" aria-label="Предыдущая статья" title="Предыдущая статья"><span>‹</span></button><button type="button" class="pseal n" data-astep="1" aria-label="Следующая статья" title="Следующая статья"><span>›</span></button></div>` : ""}
-      <div class="pp ppost artview"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span><div class="phead">
+      <div class="pp ppost artview${atelier ? "" : " qthread"}"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span><div class="phead">
         <h2>${esc(a.title)}</h2>
         ${a.description ? `<p class="dim">${F.inline(a.description)}</p>` : ""}
         ${a.tags.length ? `<p>${a.tags.map((x) => `<span class="tg badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-        ${artNav.length > 1 && artNav.includes(a.id) ? `<p class="pcount">${artNav.indexOf(a.id) + 1} из ${artNav.length}</p>` : ""}</div><div class="aclr"></div>
+        ${atelier && artNav.length > 1 && artNav.includes(a.id) ? `<p class="pcount">${artNav.indexOf(a.id) + 1} из ${artNav.length}</p>` : ""}</div><div class="aclr"></div>
         ${tabs.length > 1 ? `<div class="ptabs">${tabs.map((x, i) => `<button type="button" data-atab="${i}" class="${i === artTabIdx ? "on" : ""}">${esc(x.title || "Вкладка " + (i + 1))}</button>`).join("")}</div>` : ""}
         ${t ? t.blocks.map((b) => `<div class="art-block">
             ${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.caption || "")}" loading="lazy" data-azoom>` : ""}
