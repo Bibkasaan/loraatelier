@@ -259,8 +259,12 @@
   async function uploadFile(file) {
     if (!live) return fileToDataUrl(file);
     const ext = ((file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png").slice(0, 5);
-    const path = uuid() + "." + ext;
-    const up = await sb.storage.from("previews").upload(path, file, { contentType: file.type });
+    let path, up;
+    const send = () => { path = uuid() + "." + ext; return sb.storage.from("previews").upload(path, file, { contentType: file.type }); };
+    const lost = () => up.error && /failed to fetch|networkerror|load failed/i.test(up.error.message || "");
+    up = await send();
+    if (lost()) { await new Promise((ok) => setTimeout(ok, 1200)); up = await send(); }   // короткий обрыв связи
+    if (lost()) throw new Error("не удалось отправить картинку «" + file.name + "». Проверь интернет, отключи на этой странице блокировщик рекламы или VPN и сохрани ещё раз. Всё введённое осталось в форме.");
     if (up.error) throw up.error;
     return sb.storage.from("previews").getPublicUrl(path).data.publicUrl;
   }
