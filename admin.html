@@ -1,32 +1,31 @@
 <!doctype html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="dark" data-design="v3" data-look="e">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Админка — LoRA Atelier</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';}catch(e){}</script>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="panel.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body data-panel="admin">
+<body id="pn" data-panel="admin">
+<div class="bg3" aria-hidden="true"></div>
 <div class="wrap">
-  <button class="themebtn" id="themeBtn" type="button" title="Сменить тему" aria-label="Сменить тему">☾</button>
-  <div class="admin-bar">
-    <h1 class="gothic" id="panelTitle">Админка</h1>
-    <div class="toolbar"><a class="btn small" href="index.html">← на сайт</a><button class="btn small danger" id="logout" hidden>Выйти</button></div>
-  </div>
+  <header class="ph">
+    <a class="ph-logo" href="index.html" title="На сайт"><img src="sitelogo.png" alt="LoRA Atelier"></a>
+    <h1 id="panelTitle">Админка</h1>
+    <div class="ph-acts"><a class="btn small" href="index.html">На сайт</a><button class="btn small" id="logout" type="button" hidden>Выйти</button></div>
+  </header>
   <div id="demoBanner" class="banner" hidden>Демо-режим: Supabase не подключён, данные хранятся только в этом браузере.</div>
-
   <div id="denied" hidden></div>
 
   <!-- вход -->
-  <div id="loginBox" class="panel" hidden style="max-width:420px;margin:30px auto">
-    <h3>Вход</h3>
+  <div id="loginBox" class="panel" hidden>
+    <h2>Вход</h2>
     <form id="fLogin">
-      <label>Почта</label><input name="email" type="email" required autocomplete="username">
-      <label>Пароль</label><input name="password" type="password" required autocomplete="current-password">
+      <label for="liE">Почта</label><input id="liE" name="email" type="email" required autocomplete="username">
+      <label for="liP">Пароль</label><input id="liP" name="password" type="password" required autocomplete="current-password">
       <div id="loginMsg"></div>
       <div class="row"><button class="btn red" type="submit">Войти</button></div>
     </form>
@@ -34,367 +33,377 @@
 
   <!-- панель -->
   <div id="app" hidden>
-    <nav class="tabs">
-      <!-- @admin --><button class="on" data-tab="reqs">Заявки</button><!-- @end -->
-      <button data-tab="posts">Посты</button>
-      <button data-tab="galx">Галерея LoRA <span id="galBadge"></span></button>
-      <button data-tab="qax">Вопрос-ответ <span id="qaBadge"></span></button>
-      <!-- @admin --><button data-tab="artx">Статьи</button>
-      <button data-tab="linkx">Ссылки</button>
-      <button data-tab="phonex">Телефон</button><!-- @end -->
-      <button data-tab="tplx">Шаблоны</button>
-      <!-- @admin --><button data-tab="statx">Статистика</button><!-- @end -->
-      <button data-tab="setx">Настройки</button>
-    </nav>
+    <aside class="side">
+      <button type="button" id="navBtn" aria-expanded="false" aria-controls="nav"><span id="navNow">Посты</span><i>Разделы ▾</i></button>
+      <nav id="nav" aria-label="Разделы панели">
+        <b>Работы</b>
+        <button type="button" data-tab="posts" class="on">Посты</button>
+        <button type="button" data-tab="galx">Галерея <span class="nb" id="galBadge"></span></button>
+        <button type="button" data-tab="tplx">Шаблоны</button>
+        <b>Посетители</b>
+        <!-- @admin -->
+        <button type="button" data-tab="reqs">Заявки <span class="nb" id="reqBadge"></span></button>
+        <!-- @end -->
+        <button type="button" data-tab="qax">Вопрос-ответ <span class="nb" id="qaBadge"></span></button>
+        <!-- @admin -->
+        <button type="button" data-tab="phonex">Телефон</button>
+        <!-- @end -->
+        <b>Сайт</b>
+        <!-- @admin -->
+        <button type="button" data-tab="artx">Статьи</button>
+        <button type="button" data-tab="linkx">Ссылки</button>
+        <button type="button" data-tab="statx">Статистика</button>
+        <button type="button" data-tab="keyx">Пароли и доступ</button>
+        <!-- @end -->
+        <button type="button" data-tab="setx">Настройки</button>
+      </nav>
+    </aside>
 
-    <!-- @admin -->
-    <!-- ЗАЯВКИ -->
-    <section id="reqs">
-      <div class="panel">
-        <h3>Лимит заявок</h3>
-        <form id="fLimit" class="inline" style="grid-template-columns:auto auto 1fr;align-items:end">
-          <div><label>Заявок на одно устройство в неделю</label><input type="number" name="limit" min="0" max="1000" style="width:110px"></div>
-          <button class="btn" type="submit">Сохранить</button>
-          <span class="dim" id="limitMsg"></span>
-        </form>
-        <p class="dim" style="margin:8px 0 0">Неделя считается с понедельника 00:00 (UTC). Отменённые заявки тоже учитываются, чтобы нельзя было отправлять заново.</p>
-      </div>
-      <div class="panel">
-        <h3>Добавить карточку вручную</h3>
-        <form id="fAdd" class="inline wide">
-          <div><label>Тип</label>
-            <select name="lora_type"><option value="character">Персонаж</option><option value="style">Стиль</option><option value="concept">Концепт</option><option value="other">Другое</option></select></div>
-          <div><label>Название *</label><input name="character_name" required maxlength="100"></div>
-          <div><label>Источник / референсы</label><input name="source" maxlength="500"></div>
-          <div><label>Статус</label>
-            <select name="status"><option value="requested">Заявлено</option><option value="in_progress">В процессе</option><option value="done">Готово</option></select></div>
-          <div><label>Кто видит</label>
-            <select name="audience"><option value="all">Все</option><option value="alt">Только свои</option></select></div>
-          <div><label>Заметка / причина задержки</label><input name="note"></div>
-          <button class="btn red" type="submit">Добавить</button>
-        </form>
-      </div>
-
-      <div class="panel">
-        <div class="toolbar">
-          <h3 style="margin:0">Заявки</h3>
-          <span>
-          <select id="reqView">
-            <option value="active">Активные</option><option value="archive">Архив (скрыты с сайта)</option><option value="all">Все</option>
-          </select>
-          <select id="filter">
-            <option value="">все статусы</option><option value="requested">Заявлено</option><option value="in_progress">В процессе</option>
-            <option value="done">Готово</option><option value="cancelled">Отменено</option><option value="rejected">Отклонено</option>
-          </select>
-          </span>
+    <main class="main">
+    <!-- ПОСТЫ -->
+    <section id="posts">
+      <div id="postsList">
+        <div class="head"><h2>Посты</h2><button class="btn red" type="button" id="postNew">Новый пост</button></div>
+        <div class="tools">
+          <input id="postSearch" type="search" placeholder="Найти по названию или метке" aria-label="Найти пост">
+          <div class="seg" id="postFilter" role="group" aria-label="Какие посты показать">
+            <button type="button" class="on" data-v="">Все</button><button type="button" data-v="lora">LoRA</button>
+            <!-- @admin -->
+            <button type="button" data-v="mix">Миксы</button>
+            <!-- @end -->
+            <button type="button" data-v="mine">Мои</button><button type="button" data-v="draft">Черновики</button>
+          </div>
         </div>
-        <p class="dim" style="margin:0 0 8px">Отменённые, отклонённые и отправленные в архив заявки пропадают с сайта, но остаются здесь. В любой момент их можно вернуть.
-          <button class="btn small" type="button" id="archDone">В архив: все «Готово»</button></p>
-        <div id="list"></div>
+        <div id="postList" class="pgrid"></div>
       </div>
-    </section>
-    <!-- @end -->
 
-
-    <!-- ВОПРОС-ОТВЕТ -->
-    <section id="qax" hidden>
-      <!-- @admin -->
-      <div class="panel">
-        <h3>Настройки</h3>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="qaPremod" style="width:auto"> Сначала проверять сообщения (появляются только после моего «Одобрить»)</label>
-        <p class="dim" style="margin:8px 0 0">Без проверки сообщения видны сразу, как на имиджборде. Тогда удаляй лишнее и банить нарушителей можно из списка ниже.</p>
-      </div>
-      <!-- @end -->
-      <div class="panel">
-        <h3>Ответить как автор</h3>
-        <form id="fQaReply" class="inline3" style="grid-template-columns:2fr 3fr 2fr">
-          <div><label>Вопрос</label><select name="thread" id="qaThreadSel"></select></div>
-          <div><label>Ответ</label><textarea name="body" rows="3" maxlength="3000"></textarea></div>
-          <div><label>Картинка (необязательно)</label><input type="file" name="file" accept="image/*"></div>
-          <button class="btn red" type="submit">Ответить</button>
-        </form>
-        <div id="qaReplyMsg"></div>
-      </div>
-      <div class="panel" id="qaPendingPanel">
-        <h3>Ждут проверки</h3>
-        <div id="qaPending"></div>
-      </div>
-      <div class="panel">
-        <h3>Блокировки</h3>
-        <div id="qaBans"></div>
-      </div>
-      <div class="panel">
-        <h3>Все сообщения</h3>
-        <div id="qaAll"></div>
-      </div>
-    </section>
-
-
-    <!-- @admin -->
-    <!-- СТАТЬИ -->
-    <section id="artx" hidden>
-      <div class="panel" id="artListPanel">
-        <div class="toolbar"><h3 style="margin:0">Статьи</h3><button class="btn red" type="button" id="artNew">+ Новая статья</button></div>
-        <p class="dim" style="margin:6px 0 0">Черновик не виден посетителям. Пока статья в черновике, ничего не теряется: можно закрыть редактор и вернуться позже.</p>
-        <div id="artRows"></div>
-      </div>
-      <div class="panel" id="artEditor" hidden></div>
-    </section>
-
-    <!-- ПОЛЕЗНЫЕ ССЫЛКИ -->
-    <section id="linkx" hidden>
-      <div class="panel">
-        <h3>Новая ссылка</h3>
-        <form id="fLink">
-          <div class="inline3">
-            <div><label>Заголовок *</label><input name="title" required maxlength="120"></div>
-            <div><label>Оригинальный автор</label><input name="author_name" maxlength="80"></div>
-            <div><label>Порядок (меньше = выше)</label><input name="position" type="number" value="0"></div>
+      <form id="fPost" hidden autocomplete="off">
+        <div class="head"><button class="btn small" type="button" id="postBack">К списку</button><h2 id="postHead">Новый пост</h2></div>
+        <div class="edgrid">
+          <div class="edmain">
+            <div class="panel">
+              <h3>Основное</h3>
+              <div class="g2">
+                <div><label for="pfT">Название *</label><input id="pfT" name="title" required maxlength="120"></div>
+                <div><label for="pfTy">Тип</label><select id="pfTy" name="lora_type"><option value="character">Персонаж</option><option value="style">Стиль</option><option value="concept">Концепт</option><option value="other">Другое</option></select></div>
+              </div>
+              <label id="lLink" for="pfL">Ссылка на Civitai</label><input id="pfL" name="civitai_url" type="url" placeholder="https://…">
+              <div class="tplbox" id="tplBox">
+                <label for="pTpl">Шаблон</label><select id="pTpl"></select>
+                <div id="tplVars" class="tplvars"></div>
+                <p class="hint">Шаблон сам заполнит описание, теги и подписи к картинкам.</p>
+              </div>
+            </div>
+            <div class="panel" id="imgPanel">
+              <h3>Картинки</h3>
+              <p class="hint">Перетаскивай картинки, чтобы поменять порядок. Первая станет обложкой поста. Отметь две или больше, чтобы склеить их в коллаж.</p>
+              <div id="imgGrid" class="igrid"></div>
+              <label class="drop" id="imgDrop"><input type="file" id="imgFiles" accept="image/*" multiple><b>Добавить картинки</b><span>выбери сразу несколько, перетащи сюда или вставь через Ctrl+V</span></label>
+              <div class="selbar" id="selBar" hidden><span id="selInfo"></span><button type="button" class="btn small" id="selNone">Снять выбор</button><button type="button" class="btn small red" id="selCollage">Сделать коллаж</button></div>
+              <div id="imgMsg"></div>
+            </div>
+            <div class="panel">
+              <h3>Описание и теги</h3>
+              <label for="pfD">Описание</label><textarea id="pfD" name="description" maxlength="3000" data-fmt placeholder="триггер-слова, рекомендуемый вес, заметки…"></textarea>
+              <label>Теги и триггеры</label><div id="tagsEd"></div>
+              <label>Метки для поиска и фильтра</label><div id="fLabels"></div>
+              <details class="inner" id="altBox"><summary>Только для своих</summary>
+                <label for="pfN">Текст</label><textarea id="pfN" name="alt_note" maxlength="3000" data-fmt placeholder="увидят только те, кто вошёл по паролю"></textarea>
+                <label>Теги</label><div id="altTagsEd"></div>
+              </details>
+            </div>
           </div>
-          <div class="inline3" style="grid-template-columns:1fr 1fr">
-            <div><label>Кнопка «Автор этого сайта» (https://…)</label><input name="author_url" placeholder="https://…"></div>
-            <div><label>Кнопка «Перейти на сайт» (https://…)</label><input name="site_url" placeholder="https://…"></div>
+          <div class="edside">
+            <div class="panel">
+              <h3>Публикация</h3>
+              <label for="pfA">Кто видит пост</label><select id="pfA" name="audience"><option value="all">Все</option><option value="alt">Только свои</option></select>
+              <label class="chk"><input type="checkbox" name="draft"> Черновик, пока не показывать</label>
+              <!-- @admin -->
+              <label class="chk"><input type="checkbox" name="pinned"> Закрепить сверху</label>
+              <!-- @end -->
+              <label for="pfP">Опубликовать позже</label><input id="pfP" type="datetime-local" name="publish_at">
+              <div id="newOnly">
+                <!-- @admin -->
+                <label for="pKind">Раздел</label><select name="kind" id="pKind"><option value="lora">Готовые LoRA</option><option value="mix">Миксы и меши</option></select>
+                <!-- @end -->
+                <label for="pVariant">Это вариант поста</label><select name="variant_of" id="pVariant"></select>
+              </div>
+              <button class="lnk bad" type="button" id="postDel">Удалить пост</button>
+            </div>
           </div>
-          <label>Пояснение</label>
-          <textarea name="body" maxlength="4000" data-fmt></textarea>
-          <div class="row"><button class="btn red" type="submit">Добавить</button></div>
-        </form>
-        <div id="linkMsg"></div>
-      </div>
-      <div id="linkRows"></div>
-    </section>
-
-    <!-- ТЕЛЕФОН -->
-    <section id="phonex" hidden>
-      <div class="panel">
-        <h3>Новый ответ телефона</h3>
-        <p class="dim" style="margin:0 0 6px">Посетитель пишет фразу в трубку, телефон отвечает. Большие буквы, знаки препинания и «ё» не важны. Если ответов несколько, телефон каждый раз выбирает случайный. Списка фраз посетители не видят.</p>
-        <form id="fPhone">
-          <div class="inline3" style="grid-template-columns:1fr 1fr">
-            <div><label>Что пишет посетитель (каждая фраза с новой строки) *</label><textarea name="phrases" rows="4" required placeholder="привет&#10;алло"></textarea></div>
-            <div><label>Что отвечает телефон (каждый вариант с новой строки) *</label><textarea name="replies" rows="4" required placeholder="Ателье слушает."></textarea></div>
-          </div>
-          <div class="inline3" style="grid-template-columns:2fr 1fr auto;align-items:end">
-            <div><label>Когда отвечать</label><select name="match"><option value="exact">Фраза написана целиком</option><option value="contains">Фраза встречается в сообщении</option></select></div>
-            <div><label>Порядок (меньше = важнее)</label><input name="position" type="number" value="0"></div>
-            <button class="btn red" type="submit">Добавить</button>
-          </div>
-        </form>
-        <div id="phoneMsg"></div>
-      </div>
-      <div class="panel">
-        <h3>Если фраза незнакома</h3>
-        <form id="fPhoneDef">
-          <label>Ответы (каждый вариант с новой строки). Если пусто, телефон скажет «Не узнаю тебя.»</label>
-          <textarea name="def" rows="3" maxlength="4000"></textarea>
-          <div class="row"><button class="btn red" type="submit">Сохранить</button></div>
-        </form>
-        <div id="phoneDefMsg"></div>
-      </div>
-      <div class="panel">
-        <h3>Проверить</h3>
-        <form id="fPhoneTest" class="inline" style="grid-template-columns:1fr auto;align-items:end">
-          <div><label>Фраза</label><input name="t" maxlength="200" required autocomplete="off"></div>
-          <button class="btn" type="submit">Спросить телефон</button>
-        </form>
-        <div id="phoneTestMsg"></div>
-      </div>
-      <div id="phoneRows"></div>
-    </section>
-    <!-- @end -->
-
-    <!-- НАСТРОЙКИ -->
-    <!-- @admin --><section id="statx" hidden>
-      <div class="panel">
-        <div class="toolbar"><h2 style="margin:0">Статистика</h2>
-          <select id="stDays"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select>
-          <button class="btn small" type="button" id="stReload">Обновить</button></div>
-        <p class="dim">Считаются открытия постов, поиск и копирование тегов. Без личных данных: только случайный номер браузера, повторы за 10 минут не учитываются.</p>
-        <div id="stBox"></div>
-      </div>
-    </section><!-- @end -->
-    <section id="tplx" hidden>
-      <div class="panel">
-        <h3>Шаблоны постов</h3>
-        <p class="dim" style="margin:0 0 8px">Шаблон описывает готовые строки поста. Всё, что в фигурных скобках, например <code>{триггер}</code> или <code>{id_civitai}</code>, становится полем в форме нового поста. Скобку <code>{название}</code> сайт заменит названием поста сам. Если поле оставить пустым, строка с ним в пост не попадёт (удобно для необязательных строк).</p>
-        <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px">
-          <select id="tplPick"></select>
-          <button class="btn small" type="button" id="tplNew">+ Новый шаблон</button>
-          <button class="btn small" type="button" id="tplDup">Дублировать</button>
         </div>
-        <div id="tplEditor" hidden>
-          <div class="inline3" style="grid-template-columns:2fr 1fr">
-            <div><label>Название шаблона *</label><input id="tName" maxlength="60"></div>
-            <div><label>Для раздела</label><select id="tKind"><option value="lora">Готовые LoRA</option><!-- @admin --><option value="mix">Миксы/Меши</option><!-- @end --></select></div>
-          </div>
-          <label>Описание поста (по умолчанию)</label>
-          <textarea id="tDesc" maxlength="3000" data-fmt placeholder="например: **{название}**: LoRA для Anima Base V1.0"></textarea>
-          <label>Строки с тегами (видны всем)</label>
-          <div id="tRows"></div>
-          <label>Текст только для своих</label>
-          <textarea id="tAlt" maxlength="3000" data-fmt></textarea>
-          <label>Строки только для своих</label>
-          <div id="tAltRows"></div>
-          <label>Метки по умолчанию (подставляются в новый пост, потом их можно менять)</label>
-          <div id="tLabels"></div>
-          <label>Слоты для изображений (подписи заготовлены заранее)</label>
-          <p class="dim" style="margin:0 0 6px">Каждая строка это место под картинку. В форме поста подпись уже стоит, тебе остаётся загрузить файл. Пустые слоты при публикации пропускаются. В подписи тоже можно использовать <code>{переменные}</code> и <code>{название}</code>.</p>
-          <div id="tImgs"></div>
-          <button type="button" class="btn small" id="tImgAdd">+ слот для изображения</button>
-          <p class="dim" id="tVarsInfo"></p>
-          <div id="tplMsg"></div>
-          <div class="row"><button class="btn small danger" type="button" id="tDel">Удалить шаблон</button><button class="btn red" type="button" id="tSave">Сохранить шаблон</button></div>
-        </div>
-      </div>
-    </section>
-    <section id="setx" hidden>
-      <div class="panel">
-        <h3>Функции сайта</h3>
-        <p class="dim" style="margin:0 0 6px">Включай и выключай. Выключенная функция просто не показывается посетителям, данные не удаляются.</p>
-        <div id="flagBox"></div>
-      </div>
-      <!-- @admin -->
-      <div class="panel">
-        <h3>Баннер</h3>
-        <p class="dim" style="margin:0 0 6px">Кликабельная картинка на сайте (в «Классике 2.0» под вкладками, в «Классике» под меню). Подойдёт горизонтальная картинка, например 468×120.</p>
-        <label class="check"><input type="checkbox" id="bnOn" style="width:auto;margin-right:8px"> Показывать баннер</label>
-        <div id="bnPrev"></div>
-        <label>Картинка</label><input type="file" id="bnFile" accept="image/*">
-        <label>Ссылка при нажатии (https://…)</label><input id="bnLink" maxlength="500" placeholder="https://…">
-        <label>Подпись для скринридеров (необязательно)</label><input id="bnAlt" maxlength="150">
-        <div id="bnMsg"></div>
-        <div class="row" style="justify-content:flex-start"><button class="btn red" type="button" id="bnSave">Сохранить баннер</button> <button class="btn danger" type="button" id="bnDel">Убрать картинку</button></div>
-      </div>
-      <div class="panel">
-        <h3>Модераторы</h3>
-        <p class="dim" style="margin:0 0 6px">Модератор входит на <b>mod.html</b> и не видит админку. Он может создавать свои LoRA-посты (и варианты твоих), проверять галерею и Вопрос-ответ. Сначала создай ему учётную запись в Supabase: Authentication → Users → Add user (отметь Auto Confirm), потом впиши её почту сюда.</p>
-        <form id="fStaff" class="inline3" style="grid-template-columns:2fr 1fr 2fr auto;align-items:end">
-          <div><label>Почта</label><input name="email" type="email" required></div>
-          <div><label>Имя на сайте</label><input name="name" required maxlength="40" placeholder="Буба"></div>
-          <div><label>Тег на её постах</label><input name="tag" maxlength="60" placeholder="Создано Бубой"></div>
-          <button class="btn red" type="submit">Добавить</button>
-        </form>
-        <div id="staffMsg"></div>
-        <div id="staffList"></div>
-      </div>
-      <!-- @end -->
+        <div class="savebar"><span id="postState" role="status"></span><button class="btn red" type="submit" id="postSave">Опубликовать</button></div>
+      </form>
     </section>
 
     <!-- ГАЛЕРЕЯ LoRA -->
     <section id="galx" hidden>
-      <div class="panel">
-        <h3>На проверке</h3>
-        <p class="dim" style="margin:0 0 6px">Картинки, которые предложили посетители. Одобренные появятся в галерее поста, отклонённые удаляются.</p>
-        <div id="galPending"></div>
-      </div>
-      <div class="panel">
-        <h3>Загрузить в галерею</h3>
-        <form id="fGalAdmin" class="inline3" style="grid-template-columns:2fr 2fr 2fr">
-          <div><label>Пост</label><select name="post" id="galPostSel" required></select></div>
-          <div><label>Картинки (можно несколько)</label><input name="files" type="file" accept="image/*" multiple required></div>
-          <div><label>Подпись (необязательно)</label><input name="caption" maxlength="300"></div>
-          <div style="grid-column:1/-1"><button class="btn red" type="submit">Загрузить в галерею</button></div>
+      <div class="head"><h2>Галерея</h2></div>
+      <details class="panel fold" id="galAdd"><summary>Загрузить картинки в галерею</summary>
+        <form id="fGalAdmin">
+          <div class="g2">
+            <div><label for="galPostSel">Пост</label><select name="post" id="galPostSel" required></select></div>
+            <div><label for="gaC">Подпись</label><input id="gaC" name="caption" maxlength="300" placeholder="необязательно"></div>
+          </div>
+          <label for="gaF">Картинки, можно несколько</label><input id="gaF" name="files" type="file" accept="image/*" multiple required>
+          <div id="galAdminMsg"></div>
+          <div class="row"><button class="btn red" type="submit">Загрузить</button></div>
         </form>
-        <div id="galAdminMsg"></div>
-      </div>
-      <div class="panel">
-        <h3>Опубликованные</h3>
-        <div id="galApproved"></div>
-      </div>
+      </details>
+      <div class="panel wine" id="galPendPanel"><h3>Ждут проверки</h3><div id="galPending" class="ggrid"></div></div>
+      <div class="panel"><div class="ptop"><h3>Опубликованные</h3><select id="galFilter" aria-label="Пост"></select></div><div id="galApproved" class="ggrid"></div></div>
     </section>
 
-    <!-- ПОСТЫ -->
-    <section id="posts" hidden>
+    <!-- @admin -->
+    <!-- ЗАЯВКИ -->
+    <section id="reqs" hidden>
+      <div class="head"><h2>Заявки</h2></div>
+      <div class="tools">
+        <input id="reqSearch" type="search" placeholder="Найти по имени, источнику или коду" aria-label="Найти заявку">
+        <div class="seg" id="reqView" role="group" aria-label="Какие заявки показать"></div>
+      </div>
+      <div class="panel"><div id="list"></div>
+        <div class="row" id="archRow" hidden><button class="btn small" type="button" id="archDone">Убрать все готовые в архив</button></div></div>
+      <details class="panel fold"><summary>Добавить карточку вручную</summary>
+        <form id="fAdd">
+          <div class="g2">
+            <div><label for="faN">Название *</label><input id="faN" name="character_name" required maxlength="100"></div>
+            <div><label for="faS">Источник или референсы</label><input id="faS" name="source" maxlength="500"></div>
+          </div>
+          <div class="g3">
+            <div><label for="faT">Тип</label><select id="faT" name="lora_type"><option value="character">Персонаж</option><option value="style">Стиль</option><option value="concept">Концепт</option><option value="other">Другое</option></select></div>
+            <div><label for="faSt">Статус</label><select id="faSt" name="status"><option value="requested">Заявлено</option><option value="in_progress">В процессе</option><option value="done">Готово</option></select></div>
+            <div><label for="faA">Кто видит</label><select id="faA" name="audience"><option value="all">Все</option><option value="alt">Только свои</option></select></div>
+          </div>
+          <label for="faM">Заметка</label><input id="faM" name="note">
+          <div class="row"><button class="btn red" type="submit">Добавить</button></div>
+        </form>
+      </details>
+      <details class="panel fold"><summary>Лимит заявок</summary>
+        <form id="fLimit">
+          <label for="flL">Заявок с одного устройства в неделю</label>
+          <div class="oneline"><input id="flL" type="number" name="limit" min="0" max="1000"><button class="btn" type="submit">Сохранить</button><span id="limitMsg"></span></div>
+          <p class="hint">Неделя начинается в понедельник в 00:00 UTC. Отменённые заявки тоже считаются, чтобы их нельзя было отправлять заново.</p>
+        </form>
+      </details>
+    </section>
+    <!-- @end -->
+
+    <!-- ВОПРОС-ОТВЕТ -->
+    <section id="qax" hidden>
+      <div class="head"><h2>Вопрос-ответ</h2></div>
+      <div class="panel wine" id="qaPendingPanel"><h3>Ждут проверки</h3><div id="qaPending"></div></div>
+      <div class="tools">
+        <input id="qaSearch" type="search" placeholder="Найти по тексту или нику" aria-label="Найти сообщение">
+        <div class="seg" id="qaView" role="group" aria-label="Какие вопросы показать"></div>
+      </div>
+      <div id="qaAll"></div>
       <!-- @admin -->
+      <div class="panel"><label class="chk"><input type="checkbox" id="qaPremod"> Сначала проверять сообщения</label>
+        <p class="hint">Если включено, сообщения появятся на сайте только после твоего «Одобрить». Если выключено, они видны сразу.</p></div>
+      <!-- @end -->
+      <details class="panel fold"><summary>Блокировки <span id="banCount"></span></summary><div id="qaBans"></div></details>
+    </section>
+
+    <!-- @admin -->
+    <!-- СТАТЬИ -->
+    <section id="artx" hidden>
+      <div id="artListPanel">
+        <div class="head"><h2>Статьи</h2><button class="btn red" type="button" id="artNew">Новая статья</button></div>
+        <div class="panel"><div id="artRows"></div></div>
+      </div>
+      <div id="artEditor" hidden></div>
+    </section>
+
+    <!-- ПОЛЕЗНЫЕ ССЫЛКИ -->
+    <section id="linkx" hidden>
+      <div class="head"><h2>Ссылки</h2></div>
+      <details class="panel fold" id="linkAdd"><summary>Новая ссылка</summary>
+        <form id="fLink">
+          <div class="g2">
+            <div><label for="fkT">Заголовок *</label><input id="fkT" name="title" required maxlength="120"></div>
+            <div><label for="fkA">Оригинальный автор</label><input id="fkA" name="author_name" maxlength="80"></div>
+            <div><label for="fkU">Кнопка «Автор этого сайта»</label><input id="fkU" name="author_url" placeholder="https://…"></div>
+            <div><label for="fkS">Кнопка «Перейти на сайт»</label><input id="fkS" name="site_url" placeholder="https://…"></div>
+          </div>
+          <label for="fkB">Пояснение</label><textarea id="fkB" name="body" maxlength="4000" data-fmt></textarea>
+          <div id="linkMsg"></div>
+          <div class="row"><button class="btn red" type="submit">Добавить</button></div>
+        </form>
+      </details>
+      <div class="panel"><div id="linkRows"></div></div>
+    </section>
+
+    <!-- ТЕЛЕФОН -->
+    <section id="phonex" hidden>
+      <div class="head"><h2>Телефон</h2></div>
+      <div class="panel">
+        <form id="fPhoneTest"><label for="ptT">Проверить, что ответит телефон</label>
+          <div class="oneline"><input id="ptT" name="t" maxlength="200" required autocomplete="off" placeholder="напиши фразу"><button class="btn" type="submit">Спросить</button></div></form>
+        <div id="phoneTestMsg"></div>
+      </div>
+      <details class="panel fold" id="phoneAdd"><summary>Новый ответ</summary>
+        <form id="fPhone">
+          <div class="g2">
+            <div><label for="pnP">Что пишет посетитель, каждая фраза с новой строки *</label><textarea id="pnP" name="phrases" rows="4" required placeholder="привет&#10;алло"></textarea></div>
+            <div><label for="pnR">Что отвечает телефон, каждый вариант с новой строки *</label><textarea id="pnR" name="replies" rows="4" required placeholder="Ателье слушает."></textarea></div>
+          </div>
+          <label for="pnM">Когда отвечать</label><select id="pnM" name="match"><option value="exact">Фраза написана целиком</option><option value="contains">Фраза встречается в сообщении</option></select>
+          <p class="hint">Большие буквы, знаки препинания и «ё» не важны. Если ответов несколько, телефон выбирает случайный.</p>
+          <div id="phoneMsg"></div>
+          <div class="row"><button class="btn red" type="submit">Добавить</button></div>
+        </form>
+      </details>
+      <div class="panel"><h3>Ответы</h3><p class="hint">Если подходят несколько, сработает верхний.</p><div id="phoneRows"></div></div>
+      <details class="panel fold"><summary>Если фраза незнакома</summary>
+        <form id="fPhoneDef">
+          <label for="pdD">Ответы, каждый вариант с новой строки. Если пусто, телефон скажет «Не узнаю тебя.»</label>
+          <textarea id="pdD" name="def" rows="3" maxlength="4000"></textarea>
+          <div id="phoneDefMsg"></div>
+          <div class="row"><button class="btn red" type="submit">Сохранить</button></div>
+        </form>
+      </details>
+    </section>
+
+    <!-- СТАТИСТИКА -->
+    <section id="statx" hidden>
+      <div class="head"><h2>Статистика</h2><select id="stDays" aria-label="За какой срок"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select>
+        <button class="btn small" type="button" id="stReload">Обновить</button></div>
+      <div class="panel"><div id="stBox"></div>
+        <p class="hint">Считаются открытия постов, поиск и копирование тегов. Повторы за 10 минут не учитываются.</p></div>
+    </section>
+
+    <!-- ПАРОЛИ И ДОСТУП -->
+    <section id="keyx" hidden>
+      <div class="head"><h2>Пароли и доступ</h2></div>
       <div class="panel">
         <h3>Закрытая версия</h3>
-        <p class="dim" style="margin:0 0 6px">Заходят по паролю: нужно нажать на логотип сайта. Чтобы закрыть доступ всем, у кого он есть, просто смени пароль.</p>
-        <div id="pwState" class="dim"></div>
-        <form id="fPw" class="inline3" style="grid-template-columns:2fr auto">
-          <div><label>Новый пароль (от 6 символов)</label><input name="pw" type="text" autocomplete="off" minlength="6" required></div>
-          <button class="btn red" type="submit" style="align-self:end">Сохранить пароль</button>
-        </form>
+        <p class="hint">Чтобы закрыть доступ всем, у кого он есть, смени пароль.</p>
+        <p id="pwState"></p>
+        <form id="fPw"><label for="pwN">Новый пароль, от 6 символов</label>
+          <div class="oneline"><input id="pwN" name="pw" type="text" autocomplete="off" minlength="6" required><button class="btn red" type="submit">Сохранить</button></div></form>
         <div id="pwMsg"></div>
       </div>
       <div class="panel">
         <h3>Мой личный код</h3>
-        <p class="dim" style="margin:0 0 6px">Открывает версию только для тебя. Код вводится в телефон, как и пароль закрытой версии. Никому его не говори.</p>
-        <div id="ownState" class="dim"></div>
-        <form id="fOwn" class="inline3" style="grid-template-columns:2fr auto">
-          <div><label>Новый код (от 8 символов)</label><input name="code" type="text" autocomplete="off" minlength="8" maxlength="200" required></div>
-          <button class="btn red" type="submit" style="align-self:end">Сохранить код</button>
-        </form>
+        <p class="hint">Открывает версию только для тебя. Вводится в телефон. Никому его не говори.</p>
+        <p id="ownState"></p>
+        <form id="fOwn"><label for="owN">Новый код, от 8 символов</label>
+          <div class="oneline"><input id="owN" name="code" type="text" autocomplete="off" minlength="8" maxlength="200" required><button class="btn red" type="submit">Сохранить</button></div></form>
         <div id="ownMsg"></div>
       </div>
-      <!-- @end -->
       <div class="panel">
-        <h3>Новый пост</h3>
-        <form id="fPost">
-          <div class="inline3">
-            <div><label>Название LoRA *</label><input name="title" required maxlength="120"></div>
-            <div><label>Тип</label>
-              <select name="lora_type"><option value="character">Персонаж</option><option value="style">Стиль</option><option value="concept">Концепт</option><option value="other">Другое</option></select></div>
-            <div><label id="lLink">Ссылка на Civitai (https://…)</label><input name="civitai_url" type="url" placeholder="https://civitai.com/models/…"></div>
-          </div>
-          <div class="inline3" style="grid-template-columns:1fr 1fr 2fr">
-            <div><label>Кто видит пост</label>
-              <select name="audience"><option value="all">Все</option><option value="alt">Только для своих</option></select></div>
-            <!-- @admin --><div><label>Раздел</label>
-              <select name="kind" id="pKind"><option value="lora">Готовые LoRA</option><option value="mix">Миксы/Меши</option></select></div><!-- @end -->
-            <div><label>Это вариант чужого поста? (необязательно)</label>
-              <select name="variant_of" id="pVariant"></select></div>
-          </div>
-          <div class="inline3 pubrow" style="grid-template-columns:1fr 1fr 1fr">
-            <div><label>Публикация</label><label class="chkl"><input type="checkbox" name="draft"> Черновик (пока не показывать)</label></div>
-            <div><label>Опубликовать в (необязательно)</label><input type="datetime-local" name="publish_at"></div>
-            <!-- @admin --><div><label>Закреп</label><label class="chkl"><input type="checkbox" name="pinned"> Закрепить сверху</label></div><!-- @end -->
-          </div>
-          <div class="tplbox">
-            <div class="tplhead"><div><label>Шаблон поста</label><select id="pTpl"></select></div>
-              <p class="dim" style="margin:0">Шаблон сам заполнит описание и теги. Впиши только то, что меняется от поста к посту. Править шаблоны можно на вкладке «Шаблоны».</p></div>
-            <div id="tplVars" class="tplvars"></div>
-          </div>
-          <label>Метки для поиска и фильтра (Anima, SDXL…)</label>
-          <div id="fLabels"></div>
-          <details class="texts" id="pTexts" open>
-            <summary>Описание и теги (заполняются по шаблону, можно поправить вручную)</summary>
-            <label>Описание поста</label>
-            <textarea name="description" maxlength="3000" data-fmt placeholder="триггер-слова, рекомендуемый вес, заметки…"></textarea>
-            <label>Теги и триггеры (видны всем)</label>
-            <div id="tagsEd"></div>
-            <label>Текст только для своих (необязательно)</label>
-            <textarea name="alt_note" maxlength="3000" data-fmt placeholder="этот текст увидят только те, кто вошёл по паролю"></textarea>
-            <label>Теги только для своих</label>
-            <div id="altTagsEd"></div>
-          </details>
-          <label>Изображения (у каждого своё описание и своя видимость; по шаблону слоты с подписями уже созданы)</label>
-          <div id="newImgs"></div>
-          <div class="row" style="justify-content:space-between">
-            <button type="button" class="btn small" id="addImgRow">+ ещё изображение</button>
-            <button class="btn red" type="submit">Опубликовать</button>
-          </div>
-        </form>
-        <div id="postMsg"></div>
+        <h3>Модераторы</h3>
+        <div id="staffList"></div>
+        <details class="inner"><summary>Добавить модератора</summary>
+          <p class="hint">Сначала создай учётную запись в Supabase: Authentication, Users, Add user (отметь Auto Confirm). Потом впиши её почту сюда. Модератор входит на <b>mod.html</b>.</p>
+          <form id="fStaff">
+            <div class="g3">
+              <div><label for="sfE">Почта</label><input id="sfE" name="email" type="email" required></div>
+              <div><label for="sfN">Имя на сайте</label><input id="sfN" name="name" required maxlength="40" placeholder="Буба"></div>
+              <div><label for="sfT">Тег на постах</label><input id="sfT" name="tag" maxlength="60" placeholder="Создано Бубой"></div>
+            </div>
+            <div class="row"><button class="btn red" type="submit">Добавить</button></div>
+          </form>
+        </details>
+        <div id="staffMsg"></div>
       </div>
-      <div class="controls" style="margin:10px 0 0">
-        <select id="postFilter"><option value="">Все посты</option><option value="lora">Готовые LoRA</option><!-- @admin --><option value="mix">Миксы/Меши</option><!-- @end --><option value="mine">Только мои</option></select>
-      </div>
-      <div id="postList"></div>
     </section>
+    <!-- @end -->
+
+    <!-- ШАБЛОНЫ -->
+    <section id="tplx" hidden>
+      <div class="head"><h2>Шаблоны</h2><button class="btn small" type="button" id="tplDup">Дублировать</button><button class="btn red" type="button" id="tplNew">Новый шаблон</button></div>
+      <div class="tools"><select id="tplPick" aria-label="Шаблон"></select></div>
+      <div id="tplEditor" hidden>
+        <div class="panel">
+          <div class="g2">
+            <div><label for="tName">Название шаблона *</label><input id="tName" maxlength="60"></div>
+            <div><label for="tKind">Для раздела</label><select id="tKind"><option value="lora">Готовые LoRA</option>
+              <!-- @admin -->
+              <option value="mix">Миксы и меши</option>
+              <!-- @end -->
+            </select></div>
+          </div>
+          <p class="hint">Всё, что в фигурных скобках, например <code>{триггер}</code>, станет полем в новом посте. <code>{название}</code> подставится само. Если поле не заполнить, строка с ним в пост не попадёт.</p>
+          <p class="hint" id="tVarsInfo"></p>
+        </div>
+        <div class="panel">
+          <label for="tDesc">Описание поста</label>
+          <textarea id="tDesc" maxlength="3000" data-fmt placeholder="например: **{название}**: LoRA для Anima Base V1.0"></textarea>
+          <label>Теги и триггеры</label><div id="tRows"></div>
+          <label>Метки</label><div id="tLabels"></div>
+          <details class="inner"><summary>Только для своих</summary>
+            <label for="tAlt">Текст</label><textarea id="tAlt" maxlength="3000" data-fmt></textarea>
+            <label>Теги</label><div id="tAltRows"></div></details>
+        </div>
+        <div class="panel">
+          <h3>Места для картинок</h3>
+          <p class="hint">Подпись в новом посте уже будет стоять, останется загрузить файл. Пустые места в пост не попадут.</p>
+          <div id="tImgs"></div>
+          <button type="button" class="btn small" id="tImgAdd">Добавить место</button>
+        </div>
+        <div class="savebar"><span id="tplMsg"></span><button class="lnk bad" type="button" id="tDel">Удалить шаблон</button><button class="btn red" type="button" id="tSave">Сохранить шаблон</button></div>
+      </div>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section id="setx" hidden>
+      <div class="head"><h2>Настройки</h2></div>
+      <div class="panel"><h3>Функции сайта</h3><p class="hint">Выключенная функция не показывается посетителям, данные не удаляются.</p><div id="flagBox"></div></div>
+      <!-- @admin -->
+      <div class="panel">
+        <h3>Баннер</h3>
+        <label class="chk"><input type="checkbox" id="bnOn"> Показывать баннер</label>
+        <div id="bnPrev"></div>
+        <label for="bnFile">Картинка, лучше горизонтальная, например 468×120</label><input type="file" id="bnFile" accept="image/*">
+        <div class="g2">
+          <div><label for="bnLink">Ссылка при нажатии</label><input id="bnLink" maxlength="500" placeholder="https://…"></div>
+          <div><label for="bnAlt">Подпись для скринридеров</label><input id="bnAlt" maxlength="150" placeholder="необязательно"></div>
+        </div>
+        <div id="bnMsg"></div>
+        <div class="row"><button class="lnk bad" type="button" id="bnDel">Убрать картинку</button><button class="btn red" type="button" id="bnSave">Сохранить баннер</button></div>
+      </div>
+      <!-- @end -->
+    </section>
+    </main>
   </div>
-  <div id="globalMsg"></div>
 </div>
+<div id="globalMsg" role="status" aria-live="polite"></div>
 
+<!-- КОЛЛАЖ -->
+<dialog id="dlgCol" aria-labelledby="colH">
+  <h2 id="colH">Коллаж</h2>
+  <div class="colstage"><div id="colWrap"><canvas id="colCv"></canvas><div id="colHot"></div></div></div>
+  <p class="hint" id="colHint">Нажми на кадр, чтобы выбрать его. Потяни, чтобы сдвинуть картинку внутри кадра.</p>
+  <div class="coltools" id="colFrame">
+    <button type="button" class="btn small" data-c="left">← Левее</button><button type="button" class="btn small" data-c="right">Правее →</button>
+    <label class="rng">Масштаб <input type="range" id="colZoom" min="1" max="3" step="0.02" value="1"></label>
+  </div>
+  <div class="coltools">
+    <div><span class="lab">Кадры</span><div class="seg" id="colMode"><button type="button" data-v="same">Одинаковые</button><button type="button" data-v="full">Без обрезки</button></div></div>
+    <div><span class="lab">Рядов</span><div class="seg" id="colRows"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
+    <label class="rng">Линия <input type="range" id="colGap" min="0" max="40" step="1"></label>
+    <label class="rng">Цвет линии <input type="color" id="colColor"></label>
+  </div>
+  <div class="g2">
+    <div><label for="colCap">Подпись к коллажу</label><textarea id="colCap" rows="2" maxlength="1000"></textarea></div>
+    <div><label for="colAud">Кто видит</label><select id="colAud"><option value="all">Все</option><option value="alt">Только свои</option></select>
+      <label class="chk"><input type="checkbox" id="colKeep"> Оставить в посте и отдельные картинки</label></div>
+  </div>
+  <div id="colMsg"></div>
+  <div class="row"><span id="colSize"></span><button type="button" class="btn" id="colCancel">Отмена</button><button type="button" class="btn red" id="colOk">Вставить в пост</button></div>
+</dialog>
 
-<dialog id="dlgMod">
+<dialog id="dlgMod" aria-labelledby="modTitle">
   <h2 id="modTitle">Модерация</h2>
   <form id="fMod" autocomplete="off">
-    <p class="dim" id="modWho"></p>
-    <label>Текст (предупреждение для пользователя или причина бана)</label>
-    <textarea name="text" rows="3" maxlength="500"></textarea>
-    <label>Срок бана</label>
-    <select name="days"><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="0">навсегда</option></select>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="byIp" checked style="width:auto"> Блокировать и по адресу (IP), чтобы нельзя было обойти очисткой браузера</label>
+    <p class="hint" id="modWho"></p>
+    <label for="mdT">Текст предупреждения или причина бана</label>
+    <textarea id="mdT" name="text" rows="3" maxlength="500"></textarea>
+    <label for="mdD">Срок бана</label>
+    <select id="mdD" name="days"><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="0">навсегда</option></select>
+    <label class="chk"><input type="checkbox" name="byIp" checked> Блокировать и по адресу (IP), чтобы бан нельзя было обойти</label>
     <div id="modMsg"></div>
     <div class="row">
       <button type="button" class="btn" id="modCancel">Отмена</button>
@@ -405,7 +414,8 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="api.js?v=12"></script>
-<script src="panel.js?v=12"></script>
+<script src="api.js?v=13"></script>
+<script src="collage.js?v=1"></script>
+<script src="panel.js?v=13"></script>
 </body>
 </html>

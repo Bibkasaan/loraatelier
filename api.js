@@ -986,16 +986,22 @@
       async imageAdd(postId, file, caption, position, audience) {
         if (!live) {
           const d = demoDb();
-          d.post_images.push({ id: uuid(), post_id: postId, image_url: await fileToDataUrl(file), caption: caption || null, position, audience: aud(audience) });
-          return demoSave(d);
+          const row = { id: uuid(), post_id: postId, image_url: await fileToDataUrl(file), caption: caption || null, position, audience: aud(audience) };
+          d.post_images.push(row);
+          demoSave(d);
+          return { ...row };
         }
         const url = await uploadFile(file);
-        const { error } = await sb.from("post_images").insert({ post_id: postId, image_url: url, caption: caption || null, position, audience: aud(audience) });
+        const { data, error } = await sb.from("post_images").insert({ post_id: postId, image_url: url, caption: caption || null, position, audience: aud(audience) }).select("*").single();
         if (error) { try { await removeStored(url); } catch (e) {} throw error; }
+        return data;
       },
       async imageUpdate(id, patch) {
-        // patch: {caption, audience}
-        const row = { caption: patch.caption || null, audience: aud(patch.audience) };
+        // patch: {caption, audience, position}; меняются только переданные поля
+        const row = {};
+        if ("caption" in patch) row.caption = patch.caption || null;
+        if ("audience" in patch) row.audience = aud(patch.audience);
+        if ("position" in patch) row.position = patch.position;
         if (!live) {
           const d = demoDb();
           Object.assign(d.post_images.find((i) => i.id === id), row);

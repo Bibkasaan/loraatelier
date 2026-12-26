@@ -1,5 +1,5 @@
 (function () {
-  const api = window.LoraApi, A = api.admin, F = window.LoraFmt;
+  const api = window.LoraApi, A = api.admin, F = window.LoraFmt, C = window.LoraCollage;
   const PANEL = document.body.dataset.panel || "admin";
   let ME = null, IS_ADMIN = false;
   const $ = (s) => document.querySelector(s);
@@ -8,26 +8,37 @@
   const httpUrl = (u) => { u = String(u || "").trim(); return u === "" ? "" : (/^https?:\/\//i.test(u) ? u : null); };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (d) => new Date(d).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const say = (el, cls, t) => { el.innerHTML = `<div class="msg ${cls}">${esc(t)}</div>`; };
   const errText = (err) => "Ошибка: " + ((err && err.message) || err);
+  // всплывающее сообщение внизу экрана; undo: функция для кнопки «Отменить»
+  let toastT = 0;
+  function toast(t, cls, undo) {
+    const el = $("#globalMsg"); clearTimeout(toastT);
+    el.innerHTML = `<div class="msg ${cls || "ok"}"><span>${esc(t)}</span>${undo ? `<button type="button" class="lnk">Отменить</button>` : ""}<button type="button" class="tx" aria-label="Закрыть">×</button></div>`;
+    el.querySelector(".tx").onclick = () => { el.innerHTML = ""; };
+    if (undo) el.querySelector(".lnk").onclick = () => { el.innerHTML = ""; undo(); };
+    toastT = setTimeout(() => { el.innerHTML = ""; }, cls === "err" ? 9000 : undo ? 7000 : 3500);
+  }
+  const say = (el, cls, t) => { if (el.id === "globalMsg") return toast(t, cls); el.innerHTML = `<div class="msg ${cls}">${esc(t)}</div>`; };
+  const fail = (err) => toast(errText(err), "err");
   const TYPES = { character: "Персонаж", style: "Стиль", concept: "Концепт", other: "Другое" };
   const MAX = 5 * 1024 * 1024;
   const safeUrl = (u) => { u = String(u || "").trim(); return u === "" ? "" : (/^https:\/\//i.test(u) ? u : null); };
-
-  // тема
-  function applyTheme(t) { document.documentElement.dataset.theme = t; $("#themeBtn").textContent = t === "light" ? "☀" : "☾"; }
-  applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  on("#themeBtn", "click", () => {
-    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    try { localStorage.setItem("lora_theme", t); } catch (e) {} applyTheme(t);
-  });
+  const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return n + " " + (x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c); };
+  // переключатель из кнопок
+  function seg(sel, fn) {
+    const box = $(sel); if (!box) return { get: () => "", set() {} };
+    let v = (box.querySelector(".on") || { dataset: { v: "" } }).dataset.v;
+    const mark = () => box.querySelectorAll("[data-v]").forEach((b) => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); });
+    box.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { v = b.dataset.v; mark(); fn(); } });
+    return { get: () => v, set: (x) => { v = x; mark(); }, fill: (items) => { box.innerHTML = items.map(([k, t, n]) => `<button type="button" data-v="${k}">${t}${n == null ? "" : ` <i>${n}</i>`}</button>`).join(""); mark(); } };
+  }
 
   if (!api.live) $("#demoBanner").hidden = false;
 
   function denied(html) {
     $("#app").hidden = true; $("#loginBox").hidden = true;
     $("#denied").hidden = false;
-    $("#denied").innerHTML = `<div class="msg err" style="max-width:560px;margin:30px auto">${html}</div>`;
+    $("#denied").innerHTML = `<div class="panel">${html}</div>`;
     $("#logout").hidden = !api.live;
   }
   async function boot() {
@@ -39,7 +50,7 @@
     IS_ADMIN = ME.role === "admin";
     if (PANEL === "admin" && !IS_ADMIN) return denied('Это панель администратора. Твоя панель: <a href="mod.html">mod.html</a>');
     $("#denied").hidden = true; $("#app").hidden = false;
-    if (PANEL === "mod") $("#panelTitle").textContent = "Панель модератора · " + ME.name;
+    if (PANEL === "mod") $("#panelTitle").textContent = "Модерка: " + ME.name;
     refresh();
   }
   on("#fLogin", "submit", async (e) => {
@@ -47,423 +58,513 @@
     try { await A.login(e.target.email.value, e.target.password.value); boot(); }
     catch (err) { say($("#loginMsg"), "err", err.message); }
   });
-  on("#logout", "click", async () => { await A.logout(); boot(); });
+  on("#logout", "click", async () => {
+    if (unsaved() && !confirm("Есть несохранённые изменения. Выйти без сохранения?")) return;
+    ED = null; art = null; await A.logout(); location.reload();
+  });
 
-  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => {
-    $$("[data-tab]").forEach((x) => { x.classList.toggle("on", x === b); const sec = $("#" + x.dataset.tab); if (sec) sec.hidden = x !== b; });
-  }));
+  // ---------------- РАЗДЕЛЫ ----------------
+  function openTab(id) {
+    const btn = $(`[data-tab="${id}"]`); if (!btn) return;
+    $$("[data-tab]").forEach((x) => { x.classList.toggle("on", x === btn); x.toggleAttribute("aria-current", x === btn); const s = $("#" + x.dataset.tab); if (s) s.hidden = x !== btn; });
+    $("#navNow").textContent = btn.firstChild.textContent.trim();
+    $(".side").classList.remove("open"); $("#navBtn").setAttribute("aria-expanded", "false");
+    try { history.replaceState(null, "", "#" + id); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => openTab(b.dataset.tab)));
+  on("#navBtn", "click", () => { const o = $(".side").classList.toggle("open"); $("#navBtn").setAttribute("aria-expanded", o); });
+  if (/^#\w+$/.test(location.hash)) openTab(location.hash.slice(1));
 
   let rows = [], posts = [], gallery = [], qa = [], bans = [], flagsState = {};
   const toIso = (v) => { if (!v) return null; const d = new Date(v); return isNaN(d) ? null : d.toISOString(); };
   const toLocalInput = (iso) => { if (!iso) return ""; const d = new Date(iso); if (isNaN(d)) return ""; const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
-  const postState = (p) => (p.draft ? `<span class="badge" style="color:var(--red)">📝 черновик</span>` : p.publish_at && new Date(p.publish_at) > new Date() ? `<span class="badge">⏰ выйдет ${esc(fmt(p.publish_at))}</span>` : "") + (p.pinned ? `<span class="badge">📌 закреплён</span>` : "");
   async function refresh() {
     try {
-      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadOwnState(); loadLimit(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
-      if (IS_ADMIN) { loadStats(); loadPhone(); }
-      flagsState = await api.flags(); drawFlags();
+      // посты первыми: их открывают чаще всего
       try { tplList = await A.templateList(); } catch (e) { tplList = []; }
-      drawTplPick(); drawFormTpl();
-      posts = await A.posts(); drawPosts();
+      posts = await A.posts(); drawPosts(); drawTplPick(); if (ED && !ED.id) drawFormTpl();
+      flagsState = await api.flags(); drawFlags();
       gallery = await A.galleryList(); drawGallery();
       await loadQa();
-    } catch (err) { say($("#globalMsg"), "err", "Ошибка загрузки: " + ((err && err.message) || err)); }
+      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadOwnState(); loadLimit(); loadStats(); loadPhone(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
+    } catch (err) { toast("Ошибка загрузки: " + ((err && err.message) || err), "err"); }
   }
   const opt = (v, cur, t) => `<option value="${v}" ${v === cur ? "selected" : ""}>${t}</option>`;
-  const audOpts = (cur) => opt("all", cur, "Всем") + opt("alt", cur, "Только для своих");
+  const audOpts = (cur) => opt("all", cur, "Все") + opt("alt", cur, "Только свои");
   const typeOpts = (cur) => Object.entries(TYPES).map(([k, v]) => opt(k, cur, v)).join("");
+  const badge = (el, n) => { if (el) { el.textContent = n || ""; el.hidden = !n; } };
 
   // ---------------- ЗАЯВКИ ----------------
+  const ST = { requested: "Заявлено", in_progress: "В процессе", done: "Готово", cancelled: "Отменено", rejected: "Отклонено" };
   const normT = (t) => String(t || "").toLowerCase().replace(/[\s\-_.,:;!?()\[\]{}'"`~@#$%^&*+=\/\\|<>«»]+/g, "");
   const isHidden = (r) => !!r.archived || r.status === "cancelled" || r.status === "rejected";
+  const reqView = seg("#reqView", () => drawList());
+  reqView.set("requested");
   function drawList() {
-    const f = $("#filter").value, v = $("#reqView").value;
-    const list = rows.filter((r) => (!f || r.status === f) && (v === "all" || (v === "archive" ? isHidden(r) : !isHidden(r))));
+    if (!$("#list")) return;
+    const v = reqView.get(), q = $("#reqSearch").value.trim().toLowerCase();
+    const inView = (r, k) => (k === "archive" ? isHidden(r) : !isHidden(r) && (k === "all" || r.status === k));
+    const n = (k) => rows.filter((r) => inView(r, k)).length;
+    reqView.fill([["requested", "Новые", n("requested")], ["in_progress", "В процессе", n("in_progress")], ["done", "Готово", n("done")], ["all", "Все", n("all")], ["archive", "Архив", n("archive")]]);
+    badge($("#reqBadge"), n("requested"));
+    $("#archRow").hidden = v !== "done" || !n("done");
+    // поиск идёт сразу по всем заявкам, чтобы не гадать, в какой она вкладке
+    const list = rows.filter((r) => (q ? [r.character_name, r.source, r.code, r.requester, r.note].join(" ").toLowerCase().includes(q) : inView(r, v)));
     const cnt = {}; rows.filter((r) => !isHidden(r)).forEach((r) => { const k = normT(r.character_name); if (k.length >= 3) cnt[k] = (cnt[k] || 0) + 1; });
     $("#list").innerHTML = list.length ? list.map((r) => `
-      <div class="req" data-id="${esc(r.id)}">
-        <div class="who"><b>${esc(r.character_name)}</b>${!isHidden(r) && cnt[normT(r.character_name)] > 1 ? ` <span class="badge" style="color:var(--red)">возможный дубль</span>` : ""}${r.archived ? ` <span class="badge">в архиве</span>` : ""}
+      <article class="rq" data-id="${esc(r.id)}">
+        <div class="rq-t"><b>${esc(r.character_name)}</b>${!isHidden(r) && cnt[normT(r.character_name)] > 1 ? ` <span class="tagw">возможный дубль</span>` : ""}${r.audience === "alt" ? ` <span class="tagw">только свои</span>` : ""}${isHidden(r) ? ` <span class="tagw">${r.archived ? "в архиве" : ST[r.status]}</span>` : ""}
           <small>${esc(TYPES[r.lora_type] || "")}${r.source ? " · " + esc(r.source) : ""}</small>
-          <small>${esc(r.code)} · ${fmt(r.created_at)}${r.requester ? " · " + esc(r.requester) : ""}${r.audience === "alt" ? " · 🔒 секретная" : ""}</small></div>
-        <div><select class="st">
-          ${opt("requested", r.status, "Заявлено")}${opt("in_progress", r.status, "В процессе")}
-          ${opt("done", r.status, "Готово")}${opt("cancelled", r.status, "Отменено")}${opt("rejected", r.status, "Отклонено")}</select>
-          <select class="ty" style="margin-top:6px">${typeOpts(r.lora_type)}</select>
-          <select class="rau" style="margin-top:6px">${audOpts(r.audience)}</select></div>
-        <div><input class="nt" placeholder="заметка / причина (видна по коду заявки)" value="${esc(r.note || "")}"></div>
-        <div class="btns"><button class="btn small save">Сохранить</button>
-          ${isHidden(r) ? `<button class="btn small restore">Вернуть</button>` : `<button class="btn small arch">В архив</button>`}
-          <button class="btn small danger del">Удалить</button></div>
-      </div>`).join("") : `<p class="empty">${v === "archive" ? "архив пуст" : "заявок нет"}</p>`;
+          <small>${esc(r.code)} · ${fmt(r.created_at)}${r.requester ? " · " + esc(r.requester) : ""}</small></div>
+        <div class="rq-a">${isHidden(r) ? `<button type="button" class="btn small" data-a="restore">Вернуть на сайт</button>` : `<div class="seg" role="group" aria-label="Статус">${["requested", "in_progress", "done"].map((s) => `<button type="button" data-s="${s}" class="${s === r.status ? "on" : ""}">${ST[s]}</button>`).join("")}</div>`}</div>
+        <input class="nt" placeholder="Заметка, видна по коду заявки" aria-label="Заметка" value="${esc(r.note || "")}">
+        <details class="more"><summary>Ещё</summary><div>
+          <select class="ty" aria-label="Тип">${typeOpts(r.lora_type)}</select>
+          <select class="rau" aria-label="Кто видит">${audOpts(r.audience)}</select>
+          ${isHidden(r) ? "" : `<button type="button" class="btn small" data-a="reject">Отклонить</button><button type="button" class="btn small" data-a="cancel">Отменить</button><button type="button" class="btn small" data-a="arch">В архив</button>`}
+          <button type="button" class="lnk bad" data-a="del">Удалить насовсем</button></div></details>
+      </article>`).join("") : `<p class="none">${q ? "Ничего не нашлось" : v === "archive" ? "Архив пуст" : "Здесь пока пусто"}</p>`;
   }
-  on("#reqView", "change", drawList);
-  on("#archDone", "click", async () => {
-    const ids = rows.filter((r) => r.status === "done" && !r.archived).map((r) => r.id);
-    if (!ids.length) return say($("#globalMsg"), "ok", "Готовых заявок для архива нет.");
-    if (!confirm("Убрать с сайта " + ids.length + " готовых заявок (они уйдут в архив, не удалятся)?")) return;
-    try { for (const id of ids) await A.update(id, { archived: true }); refresh(); } catch (err) { say($("#globalMsg"), "err", errText(err)); }
-  });
+  // любое изменение сохраняется сразу, с возможностью отменить
+  async function reqSet(r, patch, text) {
+    const old = {}; Object.keys(patch).forEach((k) => (old[k] = r[k] == null ? (k === "archived" ? false : null) : r[k]));
+    const put = async (p) => { await A.update(r.id, p); Object.assign(r, p); drawList(); };
+    try { await put(patch); toast(text, "ok", () => put(old).catch(fail)); } catch (err) { fail(err); drawList(); }
+  }
+  on("#reqSearch", "input", () => drawList());
   on("#list", "click", async (e) => {
-    const row = e.target.closest(".req"); if (!row) return;
-    const id = row.dataset.id;
-    try {
-      if (e.target.classList.contains("save")) {
-        await A.update(id, { status: row.querySelector(".st").value, lora_type: row.querySelector(".ty").value, audience: row.querySelector(".rau").value, note: row.querySelector(".nt").value.trim() || null });
-        e.target.textContent = "Готово ✓"; setTimeout(() => (e.target.textContent = "Сохранить"), 1200);
-        rows = await A.list();
-      } else if (e.target.classList.contains("arch")) {
-        await A.update(id, { archived: true }); refresh();
-      } else if (e.target.classList.contains("restore")) {
-        const r = rows.find((x) => x.id === id);
-        await A.update(id, r && (r.status === "cancelled" || r.status === "rejected") ? { archived: false, status: "requested" } : { archived: false }); refresh();
-      } else if (e.target.classList.contains("del")) {
-        if (!confirm("Удалить заявку насовсем?")) return;
-        await A.remove(id); refresh();
-      }
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
+    const row = e.target.closest(".rq"), b = e.target.closest("[data-s],[data-a]"); if (!row || !b) return;
+    const r = rows.find((x) => x.id === row.dataset.id); if (!r) return;
+    const nm = "«" + r.character_name + "»: ";
+    if (b.dataset.s) { if (b.dataset.s !== r.status) reqSet(r, { status: b.dataset.s }, nm + ST[b.dataset.s].toLowerCase()); return; }
+    const a = b.dataset.a;
+    if (a === "arch") reqSet(r, { archived: true }, nm + "в архиве");
+    else if (a === "reject") reqSet(r, { status: "rejected" }, nm + "отклонено");
+    else if (a === "cancel") reqSet(r, { status: "cancelled" }, nm + "отменено");
+    else if (a === "restore") reqSet(r, r.status === "cancelled" || r.status === "rejected" ? { archived: false, status: "requested" } : { archived: false }, nm + "снова на сайте");
+    else if (a === "del") {
+      if (!confirm("Удалить заявку «" + r.character_name + "» насовсем?")) return;
+      try { await A.remove(r.id); rows = rows.filter((x) => x !== r); drawList(); toast("Заявка удалена"); } catch (err) { fail(err); }
+    }
   });
-
+  on("#list", "change", async (e) => {
+    const row = e.target.closest(".rq"); if (!row) return;
+    const r = rows.find((x) => x.id === row.dataset.id), t = e.target; if (!r) return;
+    const patch = t.classList.contains("nt") ? { note: t.value.trim() || null } : t.classList.contains("ty") ? { lora_type: t.value } : t.classList.contains("rau") ? { audience: t.value } : null;
+    if (!patch) return;
+    // без перерисовки списка: иначе раскрытое «Ещё» и следующий клик терялись бы
+    try { await A.update(r.id, patch); Object.assign(r, patch); toast("Сохранено"); } catch (err) { fail(err); }
+  });
+  on("#archDone", "click", async () => {
+    const ids = rows.filter((r) => r.status === "done" && !r.archived);
+    if (!ids.length || !confirm("Убрать с сайта готовые заявки (" + ids.length + ")? Они уйдут в архив, а не удалятся.")) return;
+    try { for (const r of ids) { await A.update(r.id, { archived: true }); r.archived = true; } toast("Готовые заявки в архиве"); } catch (err) { fail(err); }
+    drawList();
+  });
   on("#fAdd", "submit", async (e) => {
     e.preventDefault(); const f = e.target;
     try {
       await A.add({ lora_type: f.lora_type.value, character_name: f.character_name.value.trim(), source: f.source.value.trim(), status: f.status.value, audience: f.audience.value, note: f.note.value.trim() });
-      f.reset(); refresh();
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
+      const s = f.status.value; f.reset(); rows = await A.list(); reqView.set(s); drawList(); toast("Карточка добавлена");
+    } catch (err) { fail(err); }
   });
-
-  // ---------------- ПОСТЫ ----------------
-  function imgRow(cap, aud, tcap) {
-    const d = document.createElement("div");
-    d.className = "imgrow";
-    d.innerHTML = `<input type="file" accept="image/*"><input class="cap" maxlength="1000" placeholder="описание этого изображения"><select class="aud"><option value="all">Всем</option><option value="alt">Только для своих</option></select><button type="button" class="btn small danger rm">×</button>`;
-    if (cap != null) d.querySelector(".cap").value = cap;
-    if (aud) d.querySelector(".aud").value = aud;
-    if (tcap != null) { d.dataset.tcap = tcap; d.querySelector(".cap").addEventListener("input", () => { d.dataset.dirty = "1"; }); }
-    d.querySelector(".rm").addEventListener("click", () => d.remove());
-    return d;
-  }
-  $("#newImgs").appendChild(imgRow());
-  on("#addImgRow", "click", () => $("#newImgs").appendChild(imgRow()));
-
-  on("#fPost", "submit", async (e) => {
+  async function loadLimit() { try { $("#fLimit").limit.value = await A.settingGet("request_weekly_limit"); } catch (e) {} }
+  on("#fLimit", "submit", async (e) => {
     e.preventDefault();
-    const f = e.target, btn = f.querySelector("button.red"), out = $("#postMsg");
-    const civ = safeUrl(f.civitai_url.value);
-    if (civ === null) return say(out, "err", "Ссылка должна начинаться с https://");
-    const items = [];
-    for (const row of $$("#newImgs .imgrow")) {
-      const file = row.querySelector('input[type="file"]').files[0];
-      if (!file) continue;
-      if (file.size > MAX) return say(out, "err", `Файл «${file.name}» больше 5 МБ — сожми картинку.`);
-      items.push({ file, caption: row.querySelector(".cap").value.trim(), audience: row.querySelector(".aud").value });
-    }
-    btn.disabled = true; say(out, "ok", "Загружаю…");
-    try {
-      const variantId = f.elements.variant_of.value || null;
-      const mainPost = variantId ? posts.find((x) => x.id === variantId) : null;
-      const kind = mainPost ? (mainPost.kind || "lora") : (f.elements.kind ? f.elements.kind.value : "lora");
-      await A.postCreate({ title: f.title.value.trim(), lora_type: f.lora_type.value, audience: f.audience.value, description: f.description.value.trim(), alt_note: f.alt_note.value.trim(), civitai_url: civ, kind, variant_of: variantId, draft: f.draft.checked, publish_at: toIso(f.publish_at.value), pinned: IS_ADMIN && !!f.pinned && f.pinned.checked, tags: tagsEd.get(), alt_tags: altTagsEd.get(), labels: labelsEd.get() }, items);
-      f.reset(); setLinkLabel();
-      Object.keys(fv).forEach((k) => delete fv[k]); dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false }; labelsEd.set([]); drawFormTpl(true);
-      say(out, "ok", "Пост опубликован."); refresh();
-    } catch (err) { say(out, "err", errText(err)); }
-    finally { btn.disabled = false; }
+    try { await A.settingSet("request_weekly_limit", String(parseInt(e.target.limit.value, 10) || 0)); toast("Лимит сохранён"); } catch (err) { fail(err); }
   });
 
+  // ---------------- ПОСТЫ: СПИСОК ----------------
+  const kindOf = (p) => p.kind || "lora";
+  const canEdit = (p) => IS_ADMIN || (ME && p.created_by === ME.id);
+  const postFilter = seg("#postFilter", () => drawPosts());
+  const postState = (p) => (p.draft ? `<span class="tagw">черновик</span>` : p.publish_at && new Date(p.publish_at) > new Date() ? `<span class="tagw">выйдет ${esc(fmt(p.publish_at))}</span>` : "") + (p.pinned ? `<span class="tagw">закреплён</span>` : "") + (p.audience === "alt" ? `<span class="tagw">только свои</span>` : "");
+  function drawPosts() {
+    const f = postFilter.get(), q = $("#postSearch").value.trim().toLowerCase(), byId = {}; posts.forEach((p) => (byId[p.id] = p));
+    const list = posts.filter((p) => (!f || (f === "mine" ? ME && p.created_by === ME.id : f === "draft" ? p.draft || (p.publish_at && new Date(p.publish_at) > new Date()) : kindOf(p) === f))
+      && (!q || [p.title, ...(p.labels || [])].join(" ").toLowerCase().includes(q)));
+    $("#postList").innerHTML = list.length ? list.map((p) => {
+      const ed = canEdit(p), c = p.images[0], mine = posts.some((v) => v.variant_of === p.id && ME && v.created_by === ME.id);
+      const body = `<span class="pc-i">${c ? `<img src="${esc(c.image_url)}" alt="" loading="lazy" decoding="async">` : "<i>нет картинок</i>"}</span>
+        <b>${esc(p.title)}</b><small>${kindOf(p) === "mix" ? "Микс" : TYPES[p.lora_type] || "LoRA"} · ${p.images.length} фото · ♥ ${p.hearts || 0}</small>
+        <small>${esc(p.author_name || "Тоня")}${p.variant_of ? ", вариант «" + esc((byId[p.variant_of] || {}).title || "?") + "»" : ""}</small><span class="pc-s">${postState(p)}</span>`;
+      return `<article class="pc" data-id="${esc(p.id)}">${ed ? `<button type="button" class="pc-o" title="Изменить">${body}</button>` : `<div class="pc-o">${body}</div>`}
+        ${!ed && !p.variant_of && kindOf(p) === "lora" && !mine ? `<button class="btn small mkvar" type="button">Мой вариант</button>` : ""}</article>`;
+    }).join("") : `<div class="panel none">${q || f ? "Ничего не нашлось" : "Постов пока нет"}</div>`;
+  }
+  on("#postSearch", "input", () => drawPosts());
+  on("#postNew", "click", () => openNew());
+  on("#postList", "click", (e) => {
+    const box = e.target.closest(".pc"); if (!box) return;
+    const p = posts.find((x) => x.id === box.dataset.id); if (!p) return;
+    if (e.target.closest(".mkvar")) {
+      const f = $("#fPost"); openNew();
+      f.elements.variant_of.value = p.id; f.title.value = p.title; f.lora_type.value = p.lora_type; dirty.labels = true; labelsEd.set(p.labels || []);
+      drawFormTpl(true); f.description.focus();
+    } else if (canEdit(p) && e.target.closest(".pc-o")) openPost(p);
+  });
 
+  // ---------------- ПОСТЫ: РЕДАКТОР (новый и готовый пост) ----------------
+  let ED = null;      // {id, orig: Set id картинок в базе, dirty, busy}
+  let imgs = [];      // [{k, id, file, url, caption, audience, tcap, touched, sel, parts, saved}]
+  let imgKey = 0;
+  const hasPic = (i) => !!(i.file || i.url);
+  const mkImg = (o) => ({ k: ++imgKey, caption: "", audience: "all", ...o });
+  function drop(i) { if (i.file && i.url) URL.revokeObjectURL(i.url); (i.parts || []).forEach(drop); }
+  function touch() { if (ED && !ED.busy) { ED.dirty = true; postStatus(); } }
+  function postStatus(t) { $("#postState").textContent = t != null ? t : ED && ED.dirty ? "Есть несохранённые изменения" : ED && ED.id ? "Всё сохранено" : ""; }
+  const unsaved = () => (ED && ED.dirty) || (art && art.dirty);
+  const setLinkLabel = () => { $("#lLink").textContent = formKind() === "mix" ? "Ссылка на пост в Telegram" : "Ссылка на Civitai"; };
+
+  function showEditor(yes) { $("#fPost").hidden = !yes; $("#postsList").hidden = yes; window.scrollTo(0, 0); }
+  function resetEditor() {
+    imgs.forEach(drop); imgs = [];
+    const f = $("#fPost"); f.reset(); $("#imgMsg").innerHTML = ""; $("#altBox").open = false;
+    Object.keys(fv).forEach((k) => delete fv[k]);
+    dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false };
+    tagsEd.set([]); altTagsEd.set([]); labelsEd.set([]);
+    return f;
+  }
+  function openNew() {
+    resetEditor(); ED = { id: null, orig: new Set(), dirty: false };
+    // модератор может делать варианты только LoRA-постов
+    const mains = posts.filter((p) => !p.variant_of && (IS_ADMIN || kindOf(p) === "lora"));
+    $("#pVariant").innerHTML = `<option value="">Нет, самостоятельный пост</option>` + mains.map((m) => `<option value="${esc(m.id)}">${esc(m.title)}, ${esc(m.author_name || "Тоня")}${kindOf(m) === "mix" ? ", микс" : ""}</option>`).join("");
+    $("#postHead").textContent = "Новый пост"; $("#postSave").textContent = "Опубликовать";
+    $("#tplBox").hidden = false; $("#newOnly").hidden = false; $("#postDel").hidden = true;
+    drawFormTpl(true); setLinkLabel(); F.attachAll($("#fPost")); showEditor(true); postStatus(); $("#fPost").title.focus();
+  }
+  function openPost(p) {
+    const f = resetEditor(); ED = { id: p.id, orig: new Set(p.images.map((i) => i.id)), dirty: false };
+    f.title.value = p.title; f.lora_type.value = p.lora_type; f.civitai_url.value = p.civitai_url || ""; f.audience.value = p.audience === "alt" ? "alt" : "all";
+    f.draft.checked = !!p.draft; f.publish_at.value = toLocalInput(p.publish_at); if (f.pinned) f.pinned.checked = !!p.pinned;
+    f.description.value = p.description || ""; f.alt_note.value = p.alt_note || "";
+    tagsEd.set(p.tags); altTagsEd.set(p.alt_tags); labelsEd.set(p.labels);
+    $("#altBox").open = !!(p.alt_note || (p.alt_tags || []).length);
+    imgs = p.images.map((im) => mkImg({ id: im.id, url: im.image_url, caption: im.caption || "", audience: im.audience, saved: { caption: im.caption || "", audience: im.audience, position: im.position } }));
+    $("#postHead").textContent = p.title; $("#postSave").textContent = "Сохранить";
+    $("#tplBox").hidden = true; $("#newOnly").hidden = true; $("#postDel").hidden = false;
+    $("#lLink").textContent = kindOf(p) === "mix" ? "Ссылка на пост в Telegram" : "Ссылка на Civitai";
+    drawImgs(); F.attachAll(f); showEditor(true); postStatus();
+  }
+  function closeEditor() { ED = null; imgs.forEach(drop); imgs = []; showEditor(false); drawPosts(); }
+  on("#postBack", "click", () => { if (ED && ED.busy) return; if (ED && ED.dirty && !confirm("Есть несохранённые изменения. Закрыть без сохранения?")) return; closeEditor(); });
+  on("#postDel", "click", async () => {
+    const p = ED && posts.find((x) => x.id === ED.id); if (!p || ED.busy) return;
+    if (!confirm("Удалить пост «" + p.title + "» вместе с картинками и сердечками?")) return;
+    try { await A.postDelete(p); posts = await A.posts(); closeEditor(); drawGallery(); toast("Пост удалён"); } catch (err) { fail(err); }
+  });
+
+  // ----- картинки: сетка, порядок, выбор -----
+  function drawImgs() {
+    const first = imgs.find(hasPic);
+    $("#imgGrid").innerHTML = imgs.map((i, n) => `
+      <div class="ic${i.sel ? " sel" : ""}${hasPic(i) ? "" : " slot"}" data-k="${i.k}">
+        <div class="ic-p">${hasPic(i) ? `<img src="${esc(i.url)}" alt="" draggable="false" decoding="async"><label class="ic-c" title="Выбрать для коллажа"><input type="checkbox" ${i.sel ? "checked" : ""} aria-label="Выбрать картинку ${n + 1} для коллажа"></label>` : `<label class="ic-f"><input type="file" accept="image/*"><span>Выбрать файл</span></label>`}
+          ${i === first ? `<span class="ic-1">обложка</span>` : ""}${i.parts ? `<button type="button" class="ic-u" data-a="split">Разобрать</button>` : ""}</div>
+        <div class="ic-b"><button type="button" data-a="prev" title="Раньше" aria-label="Раньше" ${n ? "" : "disabled"}>←</button><span class="ic-g" title="Потяни, чтобы переставить">⠿ ${n + 1}</span><button type="button" data-a="next" title="Позже" aria-label="Позже" ${n < imgs.length - 1 ? "" : "disabled"}>→</button><button type="button" data-a="del" title="Убрать" aria-label="Убрать">×</button></div>
+        <textarea rows="2" maxlength="1000" placeholder="подпись" aria-label="Подпись">${esc(i.caption)}</textarea>
+        <select aria-label="Кто видит картинку">${audOpts(i.audience)}</select>
+      </div>`).join("");
+    drawSel();
+  }
+  function drawSel() {
+    const n = imgs.filter((i) => i.sel).length;
+    $("#selBar").hidden = !n; $("#selInfo").textContent = n < 2 ? "Выбрана 1 картинка, отметь ещё хотя бы одну" : "Выбрано картинок: " + n;
+    $("#selCollage").disabled = n < 2;
+  }
+  const imgOf = (el) => { const c = el.closest(".ic"); return c ? imgs.find((i) => i.k === +c.dataset.k) : null; };
+  function addFiles(files, target) {
+    const list = [...files].filter((f) => /^image\//.test(f.type)); if (!list.length || !ED || ED.busy) return;
+    list.forEach((file) => {
+      const slot = target || imgs.find((i) => !hasPic(i)); target = null;
+      const o = { file, url: URL.createObjectURL(file) };
+      if (slot) Object.assign(slot, o); else imgs.push(mkImg(o));
+    });
+    $("#imgMsg").innerHTML = ""; touch(); drawImgs();
+  }
+  on("#imgFiles", "change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+  on("#imgGrid", "change", (e) => {
+    const i = imgOf(e.target); if (!i) return; e.stopPropagation();
+    if (e.target.type === "file") return addFiles(e.target.files, i);
+    if (e.target.type === "checkbox") { i.sel = e.target.checked; e.target.closest(".ic").classList.toggle("sel", i.sel); return drawSel(); }
+    if (e.target.tagName === "SELECT") { i.audience = e.target.value; touch(); }
+  });
+  on("#imgGrid", "input", (e) => { const i = imgOf(e.target); if (i && e.target.tagName === "TEXTAREA") { i.caption = e.target.value; i.touched = true; touch(); } if (e.target.type === "checkbox") e.stopPropagation(); });
+  on("#imgGrid", "click", (e) => {
+    const b = e.target.closest("[data-a]"), i = b && imgOf(b); if (!i || ED.busy) return;
+    const n = imgs.indexOf(i), a = b.dataset.a;
+    if (a === "prev" || a === "next") {
+      const j = n + (a === "prev" ? -1 : 1); if (j < 0 || j >= imgs.length) return;
+      [imgs[n], imgs[j]] = [imgs[j], imgs[n]]; touch(); drawImgs();
+      const back = $(`.ic[data-k="${i.k}"] [data-a="${a}"]`); if (back) (back.disabled ? $(`.ic[data-k="${i.k}"] [data-a="${a === "prev" ? "next" : "prev"}"]`) : back).focus();
+    } else if (a === "del") {
+      const was = ED; imgs.splice(n, 1); touch(); drawImgs();
+      if (hasPic(i)) toast("Картинка убрана", "ok", () => { if (ED !== was || ED.busy) return; imgs.splice(Math.min(n, imgs.length), 0, i); touch(); drawImgs(); });
+    } else if (a === "split") { imgs.splice(n, 1, ...i.parts); URL.revokeObjectURL(i.url); touch(); drawImgs(); }
+  });
+  on("#selNone", "click", () => { imgs.forEach((i) => (i.sel = false)); drawImgs(); });
+  on("#selCollage", "click", async (e) => {
+    const pick = imgs.filter((i) => i.sel), btn = e.currentTarget, was = ED; if (pick.length < 2) return;
+    btn.disabled = true; btn.textContent = "Открываю…";
+    let r = null;
+    try { r = await C.open(pick.map((i) => ({ file: i.file, url: i.url, caption: i.caption, audience: i.audience }))); }
+    catch (err) { say($("#imgMsg"), "err", "Не получилось открыть коллаж: " + ((err && err.message) || err)); }
+    btn.disabled = false; btn.textContent = "Сделать коллаж";
+    if (!r || ED !== was) return;
+    const at = imgs.findIndex((i) => i.sel);
+    pick.forEach((i) => (i.sel = false));
+    if (!r.keep) imgs = imgs.filter((i) => !pick.includes(i));
+    imgs.splice(at, 0, mkImg({ file: r.file, url: URL.createObjectURL(r.file), caption: r.caption, audience: r.audience, touched: true, parts: r.keep ? null : pick }));
+    touch(); drawImgs();
+  });
+
+  // перетаскивание: мышью за саму картинку, пальцем за полоску с номером
+  let dr = null;
+  function dragMove() {
+    if (!dr || !dr.live) return;
+    dr.ghost.style.transform = `translate(${dr.x - dr.ox}px, ${dr.y - dr.oy}px)`;
+    const el = document.elementFromPoint(dr.x, dr.y), c = el && el.closest("#imgGrid .ic");
+    if (c && c !== dr.card) {
+      const all = [...$("#imgGrid").children];
+      if (all.indexOf(c) > all.indexOf(dr.card)) c.after(dr.card); else c.before(dr.card);
+    }
+  }
+  function dragTick() {   // прокрутка у края экрана
+    if (!dr || !dr.live) return;
+    const m = 90, v = dr.y < m ? (dr.y - m) / 5 : dr.y > innerHeight - m ? (dr.y - innerHeight + m) / 5 : 0;
+    if (v) { window.scrollBy({ top: v, behavior: "instant" }); dragMove(); }
+    dr.raf = requestAnimationFrame(dragTick);
+  }
+  function dragEnd(ok) {
+    if (!dr) return; const d = dr; dr = null;
+    cancelAnimationFrame(d.raf); document.documentElement.classList.remove("dragging");
+    if (!d.live) return;
+    d.ghost.remove(); d.card.classList.remove("drag");
+    if (ok) { const ord = [...$("#imgGrid").children].map((c) => +c.dataset.k), old = imgs.map((i) => i.k).join(); imgs.sort((a, b) => ord.indexOf(a.k) - ord.indexOf(b.k)); if (imgs.map((i) => i.k).join() !== old) touch(); }
+    drawImgs();
+  }
+  on("#imgGrid", "pointerdown", (e) => {
+    if (e.button || !ED || ED.busy) return;
+    const grip = e.target.closest(".ic-g"), pic = e.pointerType === "mouse" && e.target.tagName === "IMG";
+    if (!grip && !pic) return;
+    const card = e.target.closest(".ic"), r = card.getBoundingClientRect();
+    e.preventDefault(); if (document.activeElement) document.activeElement.blur();
+    dr = { id: e.pointerId, card, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, w: r.width, live: false };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!dr || e.pointerId !== dr.id) return;
+    dr.x = e.clientX; dr.y = e.clientY;
+    if (!dr.live) {
+      if (Math.hypot(dr.x - dr.sx, dr.y - dr.sy) < 6) return;
+      dr.live = true; dr.ghost = dr.card.cloneNode(true); dr.ghost.classList.add("ghost"); dr.ghost.style.width = dr.w + "px";
+      $("#pn").appendChild(dr.ghost); dr.card.classList.add("drag"); document.documentElement.classList.add("dragging"); dragTick();
+    }
+    dragMove();
+  });
+  window.addEventListener("pointerup", (e) => { if (dr && e.pointerId === dr.id) dragEnd(true); });
+  window.addEventListener("pointercancel", (e) => { if (dr && e.pointerId === dr.id) dragEnd(false); });
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && dr) dragEnd(false); });
+
+  // файлы с компьютера: бросить на блок или вставить из буфера
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  on("#imgPanel", "dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); $("#imgPanel").classList.add("over"); } });
+  on("#imgPanel", "dragleave", (e) => { if (!$("#imgPanel").contains(e.relatedTarget)) $("#imgPanel").classList.remove("over"); });
+  on("#imgPanel", "drop", (e) => { $("#imgPanel").classList.remove("over"); if (!hasFiles(e)) return; e.preventDefault(); const i = imgOf(e.target); addFiles(e.dataTransfer.files, i && !hasPic(i) ? i : null); });
+  // файл, брошенный мимо, не должен открыться вместо страницы и стереть форму
+  ["dragover", "drop"].forEach((n) => window.addEventListener(n, (e) => { if (hasFiles(e) && e.target.type !== "file") e.preventDefault(); }));
+  document.addEventListener("paste", (e) => {
+    if (!ED || $("#posts").hidden || document.querySelector("dialog[open]") || !e.clipboardData) return;
+    const fs = [...e.clipboardData.files].filter((f) => /^image\//.test(f.type));
+    if (fs.length) { e.preventDefault(); addFiles(fs); }
+  });
+
+  // ----- сохранение -----
+  on("#fPost", "submit", async (e) => {
+    e.preventDefault(); if (!ED || ED.busy) return;
+    const f = e.target, civ = safeUrl(f.civitai_url.value), ed = ED, title = f.title.value.trim();
+    if (!title) return toast("У поста должно быть название", "err");
+    if (civ === null) return toast("Ссылка должна начинаться с https://", "err");
+    const row = {
+      title, lora_type: f.lora_type.value, audience: f.audience.value, civitai_url: civ || null, description: f.description.value.trim() || null, alt_note: f.alt_note.value.trim() || null,
+      draft: f.draft.checked, publish_at: toIso(f.publish_at.value), tags: tagsEd.get(), alt_tags: altTagsEd.get(), labels: labelsEd.get(), ...(f.pinned ? { pinned: f.pinned.checked } : {})
+    };
+    ed.busy = true; $("#postSave").disabled = true; $("#fPost").classList.add("busy"); postStatus("Сохраняю…");
+    try {
+      const list = imgs.filter(hasPic);
+      for (const i of list) if (i.file && !i.id) i.file = await C.shrink(i.file);
+      if (!ed.id) {
+        const variantId = f.elements.variant_of.value || null;
+        postStatus(list.length ? "Загружаю картинки…" : "Сохраняю…");
+        await A.postCreate({ ...row, kind: formKind(), variant_of: variantId }, list.map((i) => ({ file: i.file, caption: i.caption.trim(), audience: i.audience })));
+      } else {
+        await A.postUpdate(ed.id, row);
+        // сначала новые, потом порядок и подписи, удаление последним: при обрыве связи картинки не пропадут
+        let n = 0; const fresh = list.filter((i) => !i.id).length;
+        for (let k = 0; k < list.length; k++) {
+          const i = list[k]; if (i.id) continue;
+          postStatus("Загружаю картинку " + ++n + " из " + fresh + "…");
+          const cap = i.caption.trim(), r = await A.imageAdd(ed.id, i.file, cap, k, i.audience);
+          i.id = r.id; i.saved = { caption: cap, audience: i.audience, position: k }; ed.orig.add(r.id);
+        }
+        postStatus("Сохраняю порядок…");
+        await Promise.all(list.map(async (i, k) => {
+          const now = { caption: i.caption.trim(), audience: i.audience, position: k };
+          if (Object.keys(now).some((q) => now[q] !== i.saved[q])) { await A.imageUpdate(i.id, now); i.saved = now; }
+        }));
+        const keep = new Set(list.map((i) => i.id)), was = (posts.find((x) => x.id === ed.id) || { images: [] }).images;
+        for (const id of [...ed.orig]) if (!keep.has(id)) { const im = was.find((x) => x.id === id); if (im) await A.imageRemove(im); ed.orig.delete(id); }
+      }
+      ed.dirty = false; ed.busy = false;
+      posts = await A.posts(); drawGallery();
+      if (ed.id) { const p = posts.find((x) => x.id === ed.id), y = window.scrollY; if (p) { openPost(p); window.scrollTo({ top: y, behavior: "instant" }); } toast("Пост сохранён"); }
+      else { closeEditor(); toast(row.draft ? "Черновик сохранён" : row.publish_at && new Date(row.publish_at) > new Date() ? "Пост выйдет " + fmt(row.publish_at) : "Пост опубликован"); }
+    } catch (err) { fail(err); ed.busy = false; if (ed.id) { try { posts = await A.posts(); } catch (x) {} } }
+    finally { ed.busy = false; $("#postSave").disabled = false; $("#fPost").classList.remove("busy"); if (ED === ed) postStatus(); }
+  });
+
+  // ---------------- ПАРОЛИ ----------------
   async function loadPwState() {
-    try { $("#pwState").textContent = (await A.altPasswordSet()) ? "Пароль задан. Сам пароль не хранится в открытом виде, его можно только заменить." : "Пароль ещё не задан: войти в закрытую версию пока никто не может."; }
+    try { $("#pwState").textContent = (await A.altPasswordSet()) ? "Пароль задан. Посмотреть его нельзя, можно только заменить." : "Пароль ещё не задан, войти в закрытую версию никто не может."; }
     catch (e) { $("#pwState").textContent = ""; }
   }
   on("#fPw", "submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, out = $("#pwMsg");
-    try { await A.setAltPassword(f.pw.value); f.reset(); say(out, "ok", "Пароль сохранён. Старый больше не работает."); loadPwState(); }
-    catch (err) { say(out, "err", errText(err)); }
+    e.preventDefault(); const f = e.target;
+    try { await A.setAltPassword(f.pw.value); f.reset(); say($("#pwMsg"), "ok", "Пароль сохранён. Старый больше не работает."); loadPwState(); } catch (err) { say($("#pwMsg"), "err", errText(err)); }
   });
-
   async function loadOwnState() {
-    if (!$("#ownState")) return;
     try { $("#ownState").textContent = (await A.ownCodeSet()) ? "Код задан. Увидеть его нельзя, можно только заменить." : "Код ещё не задан."; }
     catch (e) { $("#ownState").textContent = ""; }
   }
   on("#fOwn", "submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, out = $("#ownMsg");
-    try { await A.setOwnCode(f.code.value); f.reset(); say(out, "ok", "Код сохранён. Старый больше не работает."); loadOwnState(); }
-    catch (err) { say(out, "err", errText(err)); }
-  });
-
-  const kindOf = (p) => p.kind || "lora";
-  const linkLabel = (k) => (k === "mix" ? "Ссылка на пост в Telegram (https://…)" : "Ссылка на Civitai (https://…)");
-  function setLinkLabel() { const f = $("#fPost"); if (f) $("#lLink").textContent = linkLabel(f.elements.kind ? f.elements.kind.value : "lora"); }
-  on("#pKind", "change", setLinkLabel);
-  on("#postFilter", "change", () => drawPosts());
-  const canEdit = (p) => IS_ADMIN || (ME && p.created_by === ME.id);
-  function drawPosts() {
-    const flt = $("#postFilter") ? $("#postFilter").value : "";
-    // выбор «это вариант поста»: только основные посты (у модератора: только LoRA)
-    const mains = posts.filter((p) => !p.variant_of && (IS_ADMIN || kindOf(p) === "lora"));
-    const cur = $("#pVariant").value;
-    $("#pVariant").innerHTML = `<option value="">— нет, это самостоятельный пост —</option>` + mains.map((m) => `<option value="${esc(m.id)}">${esc(m.title)} · ${esc(m.author_name || "Тоня")}${kindOf(m) === "mix" ? " · микс" : ""}</option>`).join("");
-    if (cur) $("#pVariant").value = cur;
-    const list = posts.filter((p) => !flt || (flt === "mine" ? (ME && p.created_by === ME.id) : kindOf(p) === flt));
-    const byId = {}; posts.forEach((p) => (byId[p.id] = p));
-    $("#postList").innerHTML = list.length ? list.map((p) => {
-      const head = `<div class="dim" style="margin:0 0 8px">${kindOf(p) === "mix" ? "Микс" : "LoRA"}${p.variant_of ? " · вариант поста «" + esc((byId[p.variant_of] || {}).title || "?") + "»" : ""} · автор: ${esc(p.author_name || "Тоня")}${p.author_tag ? " · тег «" + esc(p.author_tag) + "»" : ""} ${postState(p)}</div>`;
-      if (!canEdit(p)) {
-        const hasMine = posts.some((v) => v.variant_of === p.id && ME && v.created_by === ME.id);
-        return `<div class="panel post ro" data-id="${esc(p.id)}"><div class="toolbar"><b>${esc(p.title)}</b>
-          <span class="dim">${kindOf(p) === "mix" ? "микс" : "LoRA"}${p.variant_of ? " · вариант" : ""} · автор: ${esc(p.author_name || "Тоня")}</span>
-          ${!p.variant_of && kindOf(p) === "lora" && !hasMine ? `<button class="btn small mkvar" type="button">Создать мой вариант</button>` : ""}</div></div>`;
-      }
-      return `
-      <div class="panel post" data-id="${esc(p.id)}">
-        ${head}
-        <div class="inline3">
-          <div><label>Название</label><input class="pt" value="${esc(p.title)}" maxlength="120"></div>
-          <div><label>Тип</label><select class="ptype">${typeOpts(p.lora_type)}</select></div>
-          <div><label>${kindOf(p) === "mix" ? "Пост в Telegram" : "Civitai"}</label><input class="pciv" value="${esc(p.civitai_url || "")}" placeholder="https://…"></div>
-        </div>
-        <div class="inline3" style="grid-template-columns:1fr 1fr 1fr 1fr">
-          <div><label>Кто видит пост</label><select class="paud">${audOpts(p.audience)}</select></div>
-          <div><label>Публикация</label><label class="chkl"><input type="checkbox" class="pdraft" ${p.draft ? "checked" : ""}> Черновик</label></div>
-          <div><label>Опубликовать в</label><input type="datetime-local" class="ppub" value="${esc(toLocalInput(p.publish_at))}"></div>
-          ${IS_ADMIN ? `<div><label>Закреп</label><label class="chkl"><input type="checkbox" class="ppin" ${p.pinned ? "checked" : ""}> Сверху</label></div>` : ""}
-        </div>
-        <label>Описание</label>
-        <textarea class="pdesc" maxlength="3000" data-fmt>${esc(p.description || "")}</textarea>
-        <label>Метки (для поиска и фильтра)</label>
-        <div class="plabels"></div>
-        <label>Теги и триггеры (видны всем)</label>
-        <div class="ptags"></div>
-        <label>Текст только для своих</label>
-        <textarea class="pnote" maxlength="3000" data-fmt placeholder="виден только тем, кто вошёл по паролю">${esc(p.alt_note || "")}</textarea>
-        <label>Теги только для своих</label>
-        <div class="paltags"></div>
-        <div class="pimgs">${p.images.map((im) => `
-          <div class="pimg" data-iid="${esc(im.id)}">
-            <img src="${esc(im.image_url)}" alt="">
-            <input class="icap" value="${esc(im.caption || "")}" placeholder="описание изображения" maxlength="1000">
-            <select class="iaud">${audOpts(im.audience)}</select>
-            <button class="btn small isave" type="button">✓</button>
-            <button class="btn small danger idel" type="button">×</button>
-          </div>`).join("")}</div>
-        <div class="imgrow">
-          <input type="file" class="afile" accept="image/*">
-          <input class="acap" placeholder="описание нового изображения" maxlength="1000">
-          <select class="aaud"><option value="all">Всем</option><option value="alt">Только для своих</option></select>
-          <button class="btn small aadd" type="button">+ добавить</button>
-        </div>
-        <div class="row" style="justify-content:space-between;align-items:center">
-          <span style="color:var(--dim)">♥ ${p.hearts || 0}</span>
-          <span><button class="btn small danger pdel" type="button">Удалить пост</button>
-          <button class="btn small red psave" type="button">Сохранить</button></span>
-        </div>
-      </div>`;
-    }).join("") : `<p class="empty">постов пока нет</p>`;
-    F.attachAll($("#postList")); F.attachAll($("#fPost"));
-    postEds = {};
-    $$("#postList .post[data-id]").forEach((box) => {
-      const pp = posts.find((x) => x.id === box.dataset.id); if (!pp || box.classList.contains("ro")) return;
-      postEds[pp.id] = { labels: labelsEditor(box.querySelector(".plabels"), pp.labels), tags: rowsEditor(box.querySelector(".ptags"), pp.tags), alt: rowsEditor(box.querySelector(".paltags"), pp.alt_tags) };
-    });
-  }
-
-  on("#postList", "click", async (e) => {
-    const box = e.target.closest(".post"); if (!box) return;
-    const p = posts.find((x) => x.id === box.dataset.id); if (!p) return;
-    const t = e.target;
-    try {
-      if (t.classList.contains("mkvar")) {
-        const f = $("#fPost");
-        f.elements.variant_of.value = p.id; f.title.value = p.title; f.lora_type.value = p.lora_type; dirty.labels = true; labelsEd.set(p.labels || []);
-        f.scrollIntoView({ behavior: "smooth", block: "start" }); f.description.focus();
-        say($("#postMsg"), "ok", "Заполни описание и картинки своего варианта и нажми «Опубликовать».");
-        return;
-      }
-      if (t.classList.contains("psave")) {
-        const civ = safeUrl(box.querySelector(".pciv").value);
-        if (civ === null) return say($("#globalMsg"), "err", "Ссылка должна начинаться с https://");
-        const title = box.querySelector(".pt").value.trim();
-        if (!title) return say($("#globalMsg"), "err", "У поста должно быть название.");
-        await A.postUpdate(p.id, { draft: box.querySelector(".pdraft").checked, publish_at: toIso(box.querySelector(".ppub").value), ...(IS_ADMIN ? { pinned: box.querySelector(".ppin").checked } : {}), title, lora_type: box.querySelector(".ptype").value, audience: box.querySelector(".paud").value, civitai_url: civ || null, description: box.querySelector(".pdesc").value.trim() || null, alt_note: box.querySelector(".pnote").value.trim() || null, labels: postEds[p.id] ? postEds[p.id].labels.get() : p.labels, tags: postEds[p.id] ? postEds[p.id].tags.get() : p.tags, alt_tags: postEds[p.id] ? postEds[p.id].alt.get() : p.alt_tags });
-        t.textContent = "Готово ✓"; setTimeout(() => (t.textContent = "Сохранить"), 1200);
-        posts = await A.posts();
-      } else if (t.classList.contains("pdel")) {
-        if (!confirm("Удалить пост вместе с картинками и сердечками?")) return;
-        await A.postDelete(p); refresh();
-      } else if (t.classList.contains("isave")) {
-        const row = t.closest(".pimg");
-        await A.imageUpdate(row.dataset.iid, { caption: row.querySelector(".icap").value.trim(), audience: row.querySelector(".iaud").value });
-        t.textContent = "✓✓"; setTimeout(() => (t.textContent = "✓"), 1000);
-        posts = await A.posts();
-      } else if (t.classList.contains("idel")) {
-        if (!confirm("Удалить это изображение?")) return;
-        const im = p.images.find((x) => x.id === t.closest(".pimg").dataset.iid);
-        await A.imageRemove(im); refresh();
-      } else if (t.classList.contains("aadd")) {
-        const file = box.querySelector(".afile").files[0];
-        if (!file) return say($("#globalMsg"), "err", "Выбери файл картинки.");
-        if (file.size > MAX) return say($("#globalMsg"), "err", "Файл больше 5 МБ — сожми картинку.");
-        t.disabled = true;
-        try {
-          const pos = p.images.length ? Math.max(...p.images.map((i) => i.position)) + 1 : 0;
-          await A.imageAdd(p.id, file, box.querySelector(".acap").value.trim(), pos, box.querySelector(".aaud").value);
-        } finally { t.disabled = false; }
-        refresh();
-      }
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
+    e.preventDefault(); const f = e.target;
+    try { await A.setOwnCode(f.code.value); f.reset(); say($("#ownMsg"), "ok", "Код сохранён. Старый больше не работает."); loadOwnState(); } catch (err) { say($("#ownMsg"), "err", errText(err)); }
   });
 
   // ---------------- ГАЛЕРЕЯ LoRA ----------------
   const postTitle = (id) => { const p = posts.find((x) => x.id === id); return p ? p.title : "(пост удалён)"; };
+  const galCard = (g, pend) => `<div class="gc" data-id="${esc(g.id)}">
+      <a href="${esc(g.image_url)}" target="_blank" rel="noopener"><img src="${esc(g.image_url)}" alt="" loading="lazy" decoding="async"></a>
+      <b>${esc(postTitle(g.post_id))}</b><small>${fmt(g.created_at)}${g.uploader ? " · " + esc(g.uploader) : ""}${pend ? "" : " · ♥ " + (g.hearts || 0)}</small>
+      <input class="gcap" value="${esc(g.caption || "")}" placeholder="подпись" aria-label="Подпись" maxlength="300">
+      <div>${pend ? `<button class="btn small red" data-a="ok" type="button">Одобрить</button><button class="btn small" data-a="no" type="button">Отклонить</button>` : `<button class="lnk bad" data-a="del" type="button">Удалить</button>`}</div></div>`;
   function drawGallery() {
-    const pending = gallery.filter((g) => g.status === "pending");
-    const approved = gallery.filter((g) => g.status === "approved");
-    $("#galBadge").textContent = pending.length ? "(" + pending.length + ")" : "";
-    $("#galPending").innerHTML = pending.length ? pending.map((g) => `
-      <div class="gitem" data-id="${esc(g.id)}">
-        <img src="${esc(g.image_url)}" alt="">
-        <div class="ginfo"><b>${esc(postTitle(g.post_id))}</b>
-          <small>${fmt(g.created_at)}${g.uploader ? " · " + esc(g.uploader) : ""}</small>
-          <input class="gcap" value="${esc(g.caption || "")}" placeholder="подпись" maxlength="300"></div>
-        <div class="btns"><button class="btn small red gok" type="button">Одобрить</button><button class="btn small danger gno" type="button">Отклонить</button></div>
-      </div>`).join("") : `<p class="empty">ничего не ждёт проверки</p>`;
-
-    const by = {};
-    approved.forEach((g) => { (by[g.post_id] = by[g.post_id] || []).push(g); });
-    $("#galApproved").innerHTML = approved.length ? Object.keys(by).map((pid) =>
-      `<h3 style="margin-top:12px">${esc(postTitle(pid))}</h3>` + by[pid].map((g) => `
-      <div class="gitem" data-id="${esc(g.id)}">
-        <img src="${esc(g.image_url)}" alt="">
-        <div class="ginfo"><small>${fmt(g.created_at)} · ♥ ${g.hearts || 0}${g.uploader ? " · " + esc(g.uploader) : ""}</small>
-          <input class="gcap" value="${esc(g.caption || "")}" placeholder="подпись" maxlength="300"></div>
-        <div class="btns"><button class="btn small gsave" type="button">Сохранить</button><button class="btn small danger gdel" type="button">Удалить</button></div>
-      </div>`).join("")).join("") : `<p class="empty">опубликованных картинок пока нет</p>`;
-
+    const pend = gallery.filter((g) => g.status === "pending"), ok = gallery.filter((g) => g.status === "approved");
+    badge($("#galBadge"), pend.length); $("#galPendPanel").hidden = !pend.length;
+    $("#galPending").innerHTML = pend.map((g) => galCard(g, true)).join("");
+    const fl = $("#galFilter"), was = fl.value, ids = [...new Set(ok.map((g) => g.post_id))];
+    fl.innerHTML = `<option value="">Все посты (${ok.length})</option>` + ids.map((id) => `<option value="${esc(id)}">${esc(postTitle(id))} (${ok.filter((g) => g.post_id === id).length})</option>`).join("");
+    fl.value = ids.includes(was) ? was : "";
+    $("#galApproved").innerHTML = ok.filter((g) => !fl.value || g.post_id === fl.value).map((g) => galCard(g)).join("") || `<p class="none">Опубликованных картинок пока нет</p>`;
     const sel = $("#galPostSel"), cur = sel.value;
-    sel.innerHTML = posts.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}${p.audience === "alt" ? " (скрытый)" : ""}</option>`).join("");
+    sel.innerHTML = posts.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}${p.audience === "alt" ? " (только свои)" : ""}</option>`).join("");
     if (cur) sel.value = cur;
   }
-
+  on("#galFilter", "change", () => drawGallery());
   on("#galx", "click", async (e) => {
-    const item = e.target.closest(".gitem"); if (!item) return;
-    const g = gallery.find((x) => x.id === item.dataset.id); if (!g) return;
-    const t = e.target, cap = item.querySelector(".gcap").value.trim();
+    const c = e.target.closest(".gc"), b = e.target.closest("[data-a]"); if (!c || !b) return;
+    const g = gallery.find((x) => x.id === c.dataset.id); if (!g) return;
+    const cap = c.querySelector(".gcap").value.trim(), a = b.dataset.a;
+    if (a !== "ok" && !confirm(a === "no" ? "Отклонить и удалить эту картинку?" : "Удалить картинку из галереи?")) return;
+    b.disabled = true;
     try {
-      if (t.classList.contains("gok")) {
-        if (cap !== (g.caption || "")) await A.galleryUpdate(g.id, cap);
-        await A.galleryApprove(g.id);
-      } else if (t.classList.contains("gno")) {
-        if (!confirm("Отклонить и удалить эту картинку?")) return;
-        await A.galleryDelete(g);
-      } else if (t.classList.contains("gsave")) {
-        await A.galleryUpdate(g.id, cap);
-        t.textContent = "Готово ✓"; setTimeout(() => (t.textContent = "Сохранить"), 1200);
-        gallery = await A.galleryList(); return;
-      } else if (t.classList.contains("gdel")) {
-        if (!confirm("Удалить картинку из галереи?")) return;
-        await A.galleryDelete(g);
-      } else return;
-      gallery = await A.galleryList(); drawGallery();
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
+      if (a === "ok") { if (cap !== (g.caption || "")) await A.galleryUpdate(g.id, cap); await A.galleryApprove(g.id); } else await A.galleryDelete(g);
+      gallery = await A.galleryList(); drawGallery(); toast(a === "ok" ? "Картинка опубликована" : "Картинка удалена");
+    } catch (err) { b.disabled = false; fail(err); }
   });
-
+  on("#galApproved", "change", async (e) => {
+    const c = e.target.closest(".gc"), g = c && gallery.find((x) => x.id === c.dataset.id); if (!g) return;
+    try { await A.galleryUpdate(g.id, e.target.value.trim()); g.caption = e.target.value.trim(); toast("Подпись сохранена"); } catch (err) { fail(err); }
+  });
   on("#fGalAdmin", "submit", async (e) => {
     e.preventDefault();
-    const f = e.target, btn = f.querySelector("button.red"), out = $("#galAdminMsg");
-    const files = [...f.files.files];
-    if (!files.length) return;
+    const f = e.target, btn = f.querySelector("button.red"), out = $("#galAdminMsg"), files = [...f.files.files]; if (!files.length) return;
     btn.disabled = true;
     try {
       let n = 0;
-      for (const file of files) {
-        say(out, "ok", "Загружаю " + (n + 1) + " из " + files.length + "…");
-        await A.galleryAdd(f.post.value, file, f.caption.value.trim()); n++;
-      }
-      say(out, "ok", "Загружено: " + n + ".");
-      f.files.value = ""; f.caption.value = "";
-      gallery = await A.galleryList(); drawGallery();
+      for (const file of files) { say(out, "ok", "Загружаю " + (n + 1) + " из " + files.length + "…"); await A.galleryAdd(f.post.value, file, f.caption.value.trim()); n++; }
+      say(out, "ok", "Загружено: " + n); f.files.value = ""; f.caption.value = "";
     } catch (err) { say(out, "err", errText(err)); }
-    finally { btn.disabled = false; }
-  });
-
-  // ---------------- ЛИМИТ ЗАЯВОК ----------------
-  async function loadLimit() {
-    try { $("#fLimit").limit.value = await A.settingGet("request_weekly_limit"); } catch (e) {}
-  }
-  on("#fLimit", "submit", async (e) => {
-    e.preventDefault();
-    const out = $("#limitMsg");
-    try { await A.settingSet("request_weekly_limit", String(parseInt(e.target.limit.value, 10) || 0)); out.textContent = "Сохранено ✓"; }
-    catch (err) { out.textContent = errText(err); }
-    setTimeout(() => (out.textContent = ""), 2500);
+    btn.disabled = false;
+    try { gallery = await A.galleryList(); drawGallery(); } catch (err) { fail(err); }
   });
 
   // ---------------- ВОПРОС-ОТВЕТ ----------------
+  const shortV = (v) => String(v || "").slice(0, 8);
+  const qaView = seg("#qaView", () => drawQa());
+  const openThreads = new Set();
+  // одна форма ответа на все вопросы: при перерисовке переезжает целиком, набранный текст не теряется
+  const qaForm = document.createElement("form"); qaForm.className = "qrep"; let qaTo = null;
+  qaForm.innerHTML = `<textarea name="body" rows="3" maxlength="3000" placeholder="твой ответ" aria-label="Ответ"></textarea><div class="oneline"><input type="file" name="file" accept="image/*" aria-label="Картинка"><button type="button" class="btn small" data-a="cancel">Отмена</button><button class="btn small red" type="submit">Ответить</button></div>`;
   async function loadQa() {
     if (IS_ADMIN) { try { $("#qaPremod").checked = (await A.settingGet("qa_premod")) === "1"; } catch (e) {} }
     qa = await A.qaList(); bans = await A.qaBans(); drawQa();
   }
-  const shortV = (v) => String(v || "").slice(0, 8);
-  function qaItem(p, byId) {
-    const op = p.thread_id ? byId[p.thread_id] : p;
-    const title = op && op.subject ? op.subject : "";
-    return `<div class="qitem ${p.status === "pending" ? "pending" : ""}" data-id="${esc(p.id)}">
-      <div class="qinfo">
-        <b>№${p.num}</b>${p.audience === "alt" ? " · 🔒 скрыто" : ""} · ${p.thread_id ? "ответ в «" + esc(title) + "»" : "<b>вопрос: " + esc(p.subject || "") + "</b>"}${p.pinned ? " · 📌" : ""}
-        <small>· ${esc(p.name || "Anonymous")}${p.is_admin ? (p.staff_role === "mod" ? " ★ модератор" : " ★ автор") : " · ID " + esc(p.poster_id) + " · устройство " + esc(shortV(p.voter_id))}${p.ip_hash ? " · адрес " + esc(shortV(p.ip_hash)) : ""} · ${fmt(p.created_at)}${p.status === "pending" ? " · ⏳ ждёт проверки" : ""}</small>
-        ${p.body ? `<div class="qtext">${esc(p.body)}</div>` : ""}
-        ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : ""}
-      </div>
-      <div class="btns">
-        ${p.status === "pending" ? `<button class="btn red qok">Одобрить</button>` : ""}
-        ${!p.thread_id && p.status === "approved" ? `<button class="btn qpin">${p.pinned ? "Открепить" : "Закрепить"}</button>` : ""}
-        ${p.is_admin ? "" : `<button class="btn qwarn">Варн</button><button class="btn qban">Бан</button>`}
-        <button class="btn qdel">Удалить</button>
-        ${p.is_admin ? "" : `<button class="btn qall" title="Удалить все сообщения этого устройства">Все с этого ID</button>`}
-      </div>
-    </div>`;
+  function qaItem(p, byId, pend) {
+    const op = p.thread_id ? byId[p.thread_id] : p, who = p.is_admin ? (p.staff_role === "mod" ? "модератор" : "автор") : "";
+    return `<div class="qm${p.is_admin ? " adm" : ""}" data-id="${esc(p.id)}">
+      ${p.thread_id ? (pend ? `<small>ответ в «${esc((op && op.subject) || "")}»</small>` : "") : `<b class="qs">${esc(p.subject || "Без темы")}</b>`}
+      <div class="qh"><b>${esc(p.name || "Аноним")}</b>${who ? ` <span class="tagw">${who}</span>` : ""}${p.pinned ? ` <span class="tagw">закреплено</span>` : ""}${p.audience === "alt" ? ` <span class="tagw">только свои</span>` : ""} <small>№${p.num} · ${fmt(p.created_at)}${p.is_admin ? "" : ` · <span title="Устройство ${esc(shortV(p.voter_id))}${p.ip_hash ? ", адрес " + esc(shortV(p.ip_hash)) : ""}">ID ${esc(p.poster_id)}</span>`}</small></div>
+      ${p.body ? `<div class="qtext">${esc(p.body)}</div>` : ""}${p.image_url ? `<a href="${esc(p.image_url)}" target="_blank" rel="noopener"><img src="${esc(p.image_url)}" alt="" loading="lazy"></a>` : ""}
+      <div class="qa-b">
+        ${pend ? `<button type="button" class="btn small red" data-a="ok">Одобрить</button>` : ""}
+        ${!p.thread_id && !pend ? `<button type="button" class="btn small red" data-a="reply">Ответить</button><button type="button" class="lnk" data-a="pin">${p.pinned ? "Открепить" : "Закрепить"}</button>` : ""}
+        <button type="button" class="lnk bad" data-a="del">Удалить</button>
+        ${p.is_admin ? "" : `<button type="button" class="lnk" data-a="mod">Предупредить или забанить</button><button type="button" class="lnk bad" data-a="all">Удалить всё с этого ID</button>`}
+      </div></div>`;
   }
   function drawQa() {
     const byId = {}; qa.forEach((p) => (byId[p.id] = p));
-    const pend = qa.filter((p) => p.status === "pending");
-    $("#qaBadge").textContent = pend.length ? "(" + pend.length + ")" : "";
-    $("#qaPendingPanel").hidden = !pend.length;
-    $("#qaPending").innerHTML = pend.map((p) => qaItem(p, byId)).join("");
-    const approved = qa.filter((p) => p.status === "approved");
-    $("#qaAll").innerHTML = approved.length ? approved.map((p) => qaItem(p, byId)).join("") : `<p class="dim">Пока нет сообщений.</p>`;
-    const cur = $("#qaThreadSel").value;
-    const ops = qa.filter((p) => !p.thread_id && p.status === "approved");
-    $("#qaThreadSel").innerHTML = ops.map((p) => `<option value="${esc(p.id)}">№${p.num} ${esc(p.subject || "")}</option>`).join("") || `<option value="">нет вопросов</option>`;
-    if (cur) $("#qaThreadSel").value = cur;
-    $("#qaBans").innerHTML = bans.length ? bans.map((b) => `<div class="qitem" data-ban="${esc(b.id)}">
-        <div class="qinfo"><b>${b.kind === "ip" ? "Адрес" : "Устройство"}</b> ${esc(shortV(b.value))}
-          <small>· ${b.until ? "до " + fmt(b.until) : "навсегда"}${b.reason ? " · " + esc(b.reason) : ""}${b.until && new Date(b.until) < new Date() ? " · истёк" : ""}</small></div>
-        <div class="btns"><button class="btn qunban">Снять бан</button></div></div>`).join("")
-      : `<p class="dim">Нет блокировок.</p>`;
+    const pend = qa.filter((p) => p.status === "pending"), ok = qa.filter((p) => p.status === "approved"), ops = ok.filter((p) => !p.thread_id);
+    badge($("#qaBadge"), pend.length); $("#qaPendingPanel").hidden = !pend.length;
+    $("#qaPending").innerHTML = pend.map((p) => qaItem(p, byId, true)).join("");
+    const rep = {}; ok.filter((p) => p.thread_id).forEach((p) => (rep[p.thread_id] = rep[p.thread_id] || []).push(p));
+    const byAge = (a, b) => new Date(a.created_at) - new Date(b.created_at);
+    const wait = (o) => !o.is_admin && !(rep[o.id] || []).some((r) => r.is_admin);
+    if (!["wait", "all"].includes(qaView.get())) qaView.set(ops.some(wait) ? "wait" : "all");
+    qaView.fill([["wait", "Без ответа", ops.filter(wait).length], ["all", "Все", ops.length]]);
+    const q = $("#qaSearch").value.trim().toLowerCase(), hit = (p) => [p.subject, p.body, p.name, p.poster_id, "№" + p.num].join(" ").toLowerCase().includes(q);
+    const list = ops.filter((o) => (q ? hit(o) || (rep[o.id] || []).some(hit) : qaView.get() === "all" || wait(o) || o.id === qaTo)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.bumped_at || b.created_at) - new Date(a.bumped_at || a.created_at));
+    $("#qaAll").innerHTML = list.map((o) => { const rs = (rep[o.id] || []).sort(byAge);
+      return `<article class="panel qt" data-t="${esc(o.id)}">${qaItem(o, byId)}<div class="qf"></div>${rs.length ? `<details class="inner" ${q || openThreads.has(o.id) ? "open" : ""}><summary>${plural(rs.length, "ответ", "ответа", "ответов")}</summary>${rs.map((r) => qaItem(r, byId)).join("")}</details>` : ""}</article>`; }).join("") || `<div class="panel none">${q ? "Ничего не нашлось" : qaView.get() === "wait" ? "На всё отвечено" : "Пока нет сообщений"}</div>`;
+    putReply();
+    $("#banCount").textContent = bans.length ? "(" + bans.length + ")" : "";
+    $("#qaBans").innerHTML = bans.length ? bans.map((b) => `<div class="li" data-ban="${esc(b.id)}"><div><b>${b.kind === "ip" ? "Адрес" : "Устройство"} ${esc(shortV(b.value))}</b>
+        <small>${b.until ? (new Date(b.until) < new Date() ? "истёк " : "до ") + fmt(b.until) : "навсегда"}${b.reason ? " · " + esc(b.reason) : ""}</small></div><button type="button" class="btn small" data-a="unban">Снять бан</button></div>`).join("") : `<p class="none">Блокировок нет</p>`;
   }
-
+  function putReply() { const s = qaTo && $(`.qt[data-t="${qaTo}"] > .qf`); if (s) s.appendChild(qaForm); else qaForm.remove(); }
+  on("#qaSearch", "input", () => drawQa());
+  document.addEventListener("toggle", (e) => { const t = e.target.closest && e.target.closest(".qt"); if (t && !$("#qaSearch").value) openThreads[e.target.open ? "add" : "delete"](t.dataset.t); }, true);
   on("#qaPremod", "change", async (e) => {
-    try { await A.settingSet("qa_premod", e.target.checked ? "1" : "0"); } catch (err) { say($("#globalMsg"), "err", errText(err)); e.target.checked = !e.target.checked; }
+    try { await A.settingSet("qa_premod", e.target.checked ? "1" : "0"); toast("Сохранено"); } catch (err) { fail(err); e.target.checked = !e.target.checked; }
   });
-
-  on("#fQaReply", "submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, out = $("#qaReplyMsg"), btn = f.querySelector("button.red");
-    if (!f.thread.value) return say(out, "err", "Сначала нужен вопрос.");
-    btn.disabled = true;
+  qaForm.addEventListener("submit", async (e) => {
+    e.preventDefault(); const btn = qaForm.querySelector(".red"); btn.disabled = true;
     try {
-      await A.qaReply(f.thread.value, f.body.value, f.file.files[0] || null);
-      f.body.value = ""; f.file.value = "";
-      say(out, "ok", "Ответ опубликован.");
-      qa = await A.qaList(); drawQa();
-    } catch (err) { say(out, "err", errText(err)); }
-    finally { btn.disabled = false; }
+      await A.qaReply(qaTo, qaForm.body.value, qaForm.file.files[0] || null);
+      qaForm.reset(); openThreads.add(qaTo); qaTo = null; qa = await A.qaList(); drawQa(); toast("Ответ опубликован");
+    } catch (err) { fail(err); } finally { btn.disabled = false; }
+  });
+  on("#qax", "click", async (e) => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const a = b.dataset.a, ban = b.closest("[data-ban]");
+    try {
+      if (a === "unban") { const x = bans.find((y) => String(y.id) === ban.dataset.ban); if (x) { await A.qaUnban(x.id); bans = await A.qaBans(); drawQa(); toast("Бан снят"); } return; }
+      if (a === "cancel") { qaForm.reset(); qaTo = null; qaForm.remove(); return; }
+      const m = b.closest(".qm"), p = m && qa.find((x) => x.id === m.dataset.id); if (!p) return;
+      if (a === "reply") { qaTo = p.id; putReply(); qaForm.body.focus(); return; }
+      if (a === "mod") return openMod(p);
+      if (a === "ok") await A.qaApprove(p.id);
+      else if (a === "pin") await A.qaPin(p.id, !p.pinned);
+      else if (a === "del") { if (!confirm(p.thread_id ? "Удалить это сообщение?" : "Удалить вопрос вместе со всеми ответами?")) return; await A.qaDelete(p); }
+      else if (a === "all") { if (!confirm("Удалить ВСЕ сообщения с этого устройства?")) return; await A.qaDeleteByVoter(p.voter_id); }
+      else return;
+      qa = await A.qaList(); drawQa(); toast(a === "ok" ? "Сообщение опубликовано" : a === "pin" ? "Сохранено" : "Удалено");
+    } catch (err) { fail(err); }
   });
 
-  // модерация: диалог варна / бана
+  // модерация: предупреждение или бан
   let modTarget = null;
   function openMod(p) {
     modTarget = p;
@@ -475,41 +576,15 @@
   on("#modWarn", "click", async () => {
     try {
       await A.qaWarn(modTarget.voter_id, $("#fMod").text.value, modTarget.num);
-      $("#dlgMod").close(); say($("#globalMsg"), "ok", "Предупреждение отправлено: оно появится у пользователя при следующем заходе во вкладку.");
+      $("#dlgMod").close(); toast("Предупреждение отправлено: человек увидит его, когда зайдёт во вкладку");
     } catch (err) { say($("#modMsg"), "err", errText(err)); }
   });
   on("#modBan", "click", async () => {
     const f = $("#fMod");
     try {
       await A.qaBan({ voter: modTarget.voter_id, ipHash: modTarget.ip_hash, reason: f.text.value.trim(), days: parseInt(f.days.value, 10), byIp: f.byIp.checked });
-      $("#dlgMod").close(); bans = await A.qaBans(); drawQa();
-      say($("#globalMsg"), "ok", "Заблокировано.");
+      $("#dlgMod").close(); bans = await A.qaBans(); drawQa(); toast("Заблокировано");
     } catch (err) { say($("#modMsg"), "err", errText(err)); }
-  });
-
-  on("#qax", "click", async (e) => {
-    const t = e.target;
-    const ban = t.closest("[data-ban]");
-    try {
-      if (ban && t.classList.contains("qunban")) {
-        const b = bans.find((x) => String(x.id) === ban.dataset.ban);
-        if (b) { await A.qaUnban(b.id); bans = await A.qaBans(); drawQa(); }
-        return;
-      }
-      const item = t.closest(".qitem[data-id]"); if (!item) return;
-      const p = qa.find((x) => x.id === item.dataset.id); if (!p) return;
-      if (t.classList.contains("qok")) { await A.qaApprove(p.id); }
-      else if (t.classList.contains("qpin")) { await A.qaPin(p.id, !p.pinned); }
-      else if (t.classList.contains("qwarn") || t.classList.contains("qban")) { openMod(p); return; }
-      else if (t.classList.contains("qdel")) {
-        if (!confirm(p.thread_id ? "Удалить это сообщение?" : "Удалить вопрос вместе со всеми ответами?")) return;
-        await A.qaDelete(p);
-      } else if (t.classList.contains("qall")) {
-        if (!confirm("Удалить ВСЕ сообщения с этого устройства?")) return;
-        await A.qaDeleteByVoter(p.voter_id);
-      } else return;
-      qa = await A.qaList(); drawQa();
-    } catch (err) { say($("#globalMsg"), "err", errText(err)); }
   });
 
   // ---------------- ФУНКЦИИ САЙТА ----------------
@@ -521,7 +596,7 @@
   };
   function drawFlags() {
     $("#flagBox").innerHTML = Object.entries(FLAG_LABELS).map(([k, t]) =>
-      `<label class="check"><input type="checkbox" data-flag="${k}" ${flagsState[k] !== false ? "checked" : ""} style="width:auto;margin-right:8px"> ${esc(t)}</label>`).join("");
+      `<label class="chk"><input type="checkbox" data-flag="${k}" ${flagsState[k] !== false ? "checked" : ""}> ${esc(t)}</label>`).join("");
   }
   on("#flagBox", "change", async (e) => {
     const c = e.target.closest("[data-flag]"); if (!c) return;
@@ -532,9 +607,9 @@
   // ---------------- МОДЕРАТОРЫ ----------------
   async function loadStaff() {
     const list = await A.staffList();
-    $("#staffList").innerHTML = list.map((s) => `<div class="qitem" data-uid="${esc(s.user_id)}">
-      <div class="qinfo"><b>${esc(s.name)}</b> <small>· ${s.role === "admin" ? "админ" : "модератор"}${s.email ? " · " + esc(s.email) : ""}${s.tag ? " · тег «" + esc(s.tag) + "»" : ""}</small></div>
-      <div class="btns">${s.role === "mod" ? `<button class="btn danger sdel" type="button">Убрать</button>` : ""}</div></div>`).join("");
+    $("#staffList").innerHTML = list.map((s) => `<div class="li" data-uid="${esc(s.user_id)}"><div><b>${esc(s.name)}</b>
+      <small>${s.role === "admin" ? "админ" : "модератор"}${s.email ? " · " + esc(s.email) : ""}${s.tag ? " · тег «" + esc(s.tag) + "»" : ""}</small></div>
+      ${s.role === "mod" ? `<button class="lnk bad sdel" type="button">Убрать</button>` : ""}</div>`).join("");
   }
   on("#fStaff", "submit", async (e) => {
     e.preventDefault();
@@ -548,92 +623,88 @@
     try { await A.staffRemove(e.target.closest("[data-uid]").dataset.uid); loadStaff(); } catch (err) { say($("#globalMsg"), "err", errText(err)); }
   });
 
+  // порядок строк стрелками: номера пересчитываются сами
+  async function moveRow(list, id, d, save) {
+    const i = list.findIndex((x) => String(x.id) === id), j = i + d; if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    for (let k = 0; k < list.length; k++) if ((list[k].position || 0) !== k) await save({ ...list[k], position: k });
+  }
+  const arrows = (i, n) => `<span class="mv"><button type="button" data-a="up" title="Выше" aria-label="Выше" ${i ? "" : "disabled"}>↑</button><button type="button" data-a="down" title="Ниже" aria-label="Ниже" ${i < n - 1 ? "" : "disabled"}>↓</button></span>`;
+
   // ---------------- ПОЛЕЗНЫЕ ССЫЛКИ ----------------
   let linkRows = [];
   async function loadLinksAdmin() { linkRows = await api.links(); drawLinks(); }
   function drawLinks() {
-    $("#linkRows").innerHTML = linkRows.length ? linkRows.map((l) => `
-      <div class="panel link" data-id="${esc(l.id)}">
-        <div class="inline3">
+    $("#linkRows").innerHTML = linkRows.length ? linkRows.map((l, i) => `
+      <div class="fr" data-id="${esc(l.id)}">${arrows(i, linkRows.length)}<details><summary><b>${esc(l.title)}</b><small>${esc(l.author_name || l.site_url || "")}</small></summary>
+        <div class="g2">
           <div><label>Заголовок</label><input class="lt" value="${esc(l.title)}" maxlength="120"></div>
           <div><label>Оригинальный автор</label><input class="lan" value="${esc(l.author_name || "")}" maxlength="80"></div>
-          <div><label>Порядок</label><input class="lpos" type="number" value="${l.position || 0}"></div>
+          <div><label>Кнопка «Автор этого сайта»</label><input class="lau" value="${esc(l.author_url || "")}" placeholder="https://…"></div>
+          <div><label>Кнопка «Перейти на сайт»</label><input class="lsu" value="${esc(l.site_url || "")}" placeholder="https://…"></div>
         </div>
-        <div class="inline3" style="grid-template-columns:1fr 1fr">
-          <div><label>«Автор этого сайта»</label><input class="lau" value="${esc(l.author_url || "")}" placeholder="https://…"></div>
-          <div><label>«Перейти на сайт»</label><input class="lsu" value="${esc(l.site_url || "")}" placeholder="https://…"></div>
-        </div>
-        <label>Пояснение</label>
-        <textarea class="lbody" maxlength="4000" data-fmt>${esc(l.body || "")}</textarea>
-        <div class="row"><button class="btn small danger ldel" type="button">Удалить</button><button class="btn small red lsave" type="button">Сохранить</button></div>
-      </div>`).join("") : `<p class="empty">ссылок пока нет</p>`;
+        <label>Пояснение</label><textarea class="lbody" maxlength="4000" data-fmt>${esc(l.body || "")}</textarea>
+        <div class="row"><button class="lnk bad" data-a="del" type="button">Удалить</button><button class="btn small red" data-a="save" type="button">Сохранить</button></div></details></div>`).join("") : `<p class="none">Ссылок пока нет</p>`;
     F.attachAll($("#linkRows")); F.attachAll($("#fLink"));
   }
   function readLink(box) {
     const au = httpUrl(box.au), su = httpUrl(box.su);
-    if (au === null || su === null) throw new Error("Ссылки должны начинаться с http:// или https://");
-    if (!box.title) throw new Error("Нужен заголовок");
-    return { title: box.title, body: box.body || null, author_name: box.an || null, author_url: au || null, site_url: su || null, position: parseInt(box.pos, 10) || 0 };
+    if (au === null || su === null) throw new Error("ссылки должны начинаться с http:// или https://");
+    if (!box.title) throw new Error("нужен заголовок");
+    return { title: box.title, body: box.body || null, author_name: box.an || null, author_url: au || null, site_url: su || null, position: box.pos || 0 };
   }
   on("#fLink", "submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, out = $("#linkMsg");
+    e.preventDefault(); const f = e.target;
     try {
-      await A.linkSave(readLink({ title: f.title.value.trim(), body: f.body.value.trim(), an: f.author_name.value.trim(), au: f.author_url.value, su: f.site_url.value, pos: f.position.value }));
-      f.reset(); say(out, "ok", "Добавлено."); loadLinksAdmin();
-    } catch (err) { say(out, "err", err.message || String(err)); }
+      await A.linkSave(readLink({ title: f.title.value.trim(), body: f.body.value.trim(), an: f.author_name.value.trim(), au: f.author_url.value, su: f.site_url.value }));
+      f.reset(); $("#linkMsg").innerHTML = ""; $("#linkAdd").open = false; await loadLinksAdmin(); toast("Ссылка добавлена");
+    } catch (err) { say($("#linkMsg"), "err", errText(err)); }
   });
   on("#linkRows", "click", async (e) => {
-    const box = e.target.closest(".link"); if (!box) return;
-    const id = box.dataset.id;
+    const box = e.target.closest(".fr"), b = e.target.closest("[data-a]"); if (!box || !b) return;
+    const id = box.dataset.id, l = linkRows.find((x) => String(x.id) === id), v = (c) => box.querySelector(c).value.trim(), a = b.dataset.a;
     try {
-      if (e.target.classList.contains("lsave")) {
-        await A.linkSave({ id, ...readLink({ title: box.querySelector(".lt").value.trim(), body: box.querySelector(".lbody").value.trim(), an: box.querySelector(".lan").value.trim(), au: box.querySelector(".lau").value, su: box.querySelector(".lsu").value, pos: box.querySelector(".lpos").value }) });
-        e.target.textContent = "Готово ✓"; setTimeout(() => (e.target.textContent = "Сохранить"), 1200);
-      } else if (e.target.classList.contains("ldel")) {
-        if (!confirm("Удалить эту ссылку?")) return;
-        await A.linkDelete(id); loadLinksAdmin();
-      }
-    } catch (err) { say($("#globalMsg"), "err", err.message || String(err)); }
+      if (a === "up" || a === "down") { b.disabled = true; await moveRow(linkRows, id, a === "up" ? -1 : 1, A.linkSave); await loadLinksAdmin(); }
+      else if (a === "save") { await A.linkSave({ id, ...readLink({ title: v(".lt"), body: v(".lbody"), an: v(".lan"), au: v(".lau"), su: v(".lsu"), pos: l.position }) }); await loadLinksAdmin(); toast("Ссылка сохранена"); }
+      else if (a === "del") { if (!confirm("Удалить ссылку «" + l.title + "»?")) return; await A.linkDelete(id); await loadLinksAdmin(); toast("Ссылка удалена"); }
+    } catch (err) { fail(err); }
   });
 
   // ---------------- ТЕЛЕФОН (ответы на фразы) ----------------
+  let phoneRows = [];
   const lines = (v) => String(v || "").split("\n").map((x) => x.trim()).filter(Boolean);
   function readPhone(p) {
     const phrases = [...new Set(lines(p.phrases))], replies = lines(p.replies);
-    if (!phrases.length || !replies.length) throw new Error("Нужна хотя бы одна фраза и один ответ");
-    if (phrases.some((x) => !/[\p{L}\p{N}]/u.test(x))) throw new Error("В каждой фразе должна быть хотя бы одна буква или цифра");
-    if (phrases.some((x) => x.length > 200)) throw new Error("Фраза не длиннее 200 символов");
-    if (phrases.length > 30 || replies.length > 20) throw new Error("Не больше 30 фраз и 20 ответов в одной карточке");
-    if (replies.some((x) => x.length > 600)) throw new Error("Ответ не длиннее 600 символов");
-    return { phrases, replies, match: p.match, enabled: p.enabled !== false, position: parseInt(p.position, 10) || 0 };
+    if (!phrases.length || !replies.length) throw new Error("нужна хотя бы одна фраза и один ответ");
+    if (phrases.some((x) => !/[\p{L}\p{N}]/u.test(x))) throw new Error("в каждой фразе должна быть хотя бы одна буква или цифра");
+    if (phrases.some((x) => x.length > 200)) throw new Error("фраза не длиннее 200 символов");
+    if (phrases.length > 30 || replies.length > 20) throw new Error("не больше 30 фраз и 20 ответов в одной карточке");
+    if (replies.some((x) => x.length > 600)) throw new Error("ответ не длиннее 600 символов");
+    return { phrases, replies, match: p.match, enabled: p.enabled !== false, position: p.position || 0 };
   }
   // пока в базе нет таблицы, остальная админка должна работать
   async function loadPhone() {
     const box = $("#phoneRows"); if (!box) return;
     try {
-      const list = await A.phoneList();
-      box.innerHTML = list.length ? list.map((l) => `
-        <div class="panel phone" data-id="${esc(l.id)}">
-          <div class="inline3" style="grid-template-columns:1fr 1fr">
-            <div><label>Фразы посетителя</label><textarea class="php" rows="${Math.min(8, Math.max(2, l.phrases.length))}">${esc(l.phrases.join("\n"))}</textarea></div>
-            <div><label>Ответы телефона</label><textarea class="phr" rows="${Math.min(8, Math.max(2, l.replies.length))}">${esc(l.replies.join("\n"))}</textarea></div>
+      phoneRows = await A.phoneList();
+      box.innerHTML = phoneRows.length ? phoneRows.map((l, i) => `
+        <div class="fr" data-id="${esc(l.id)}">${arrows(i, phoneRows.length)}<details><summary><b>${esc(l.phrases.join(", "))}</b><small>${l.enabled ? "" : "выключено · "}${esc(l.replies.join(" / "))}</small></summary>
+          <div class="g2">
+            <div><label>Фразы посетителя</label><textarea class="php" rows="${Math.min(8, Math.max(3, l.phrases.length))}">${esc(l.phrases.join("\n"))}</textarea></div>
+            <div><label>Ответы телефона</label><textarea class="phr" rows="${Math.min(8, Math.max(3, l.replies.length))}">${esc(l.replies.join("\n"))}</textarea></div>
           </div>
-          <div class="inline3" style="grid-template-columns:2fr 1fr 1fr">
-            <div><label>Когда отвечать</label><select class="phm">${opt("exact", l.match, "Фраза написана целиком")}${opt("contains", l.match, "Фраза встречается в сообщении")}</select></div>
-            <div><label>Порядок</label><input class="phpos" type="number" value="${l.position || 0}"></div>
-            <div><label>Работает</label><label class="chkl"><input type="checkbox" class="phon" ${l.enabled ? "checked" : ""}> Включено</label></div>
-          </div>
-          <div class="phmsg"></div>
-          <div class="row"><button class="btn small danger phdel" type="button">Удалить</button><button class="btn small red phsave" type="button">Сохранить</button></div>
-        </div>`).join("") : `<p class="empty">ответов пока нет</p>`;
-      $("#fPhoneDef").def.value = await A.settingGet("phone_unknown");
-    } catch (err) { box.innerHTML = `<div class="msg err">Телефон пока не настроен: запусти обновление базы в Supabase.</div>`; }
+          <label>Когда отвечать</label><select class="phm">${opt("exact", l.match, "Фраза написана целиком")}${opt("contains", l.match, "Фраза встречается в сообщении")}</select>
+          <label class="chk"><input type="checkbox" class="phon" ${l.enabled ? "checked" : ""}> Включено</label>
+          <div class="row"><button class="lnk bad" data-a="del" type="button">Удалить</button><button class="btn small red" data-a="save" type="button">Сохранить</button></div></details></div>`).join("") : `<p class="none">Ответов пока нет</p>`;
+      const d = $("#fPhoneDef").def; if (document.activeElement !== d) d.value = await A.settingGet("phone_unknown");
+    } catch (err) { box.innerHTML = `<div class="msg err">Не удалось загрузить ответы телефона: ${esc((err && err.message) || err)}</div>`; }
   }
   on("#fPhone", "submit", async (e) => {
-    e.preventDefault(); const f = e.target, out = $("#phoneMsg");
-    try { await A.phoneSave(readPhone({ phrases: f.phrases.value, replies: f.replies.value, match: f.match.value, position: f.position.value })); f.reset(); say(out, "ok", "Добавлено."); loadPhone(); }
-    catch (err) { say(out, "err", err.message || String(err)); }
+    e.preventDefault(); const f = e.target;
+    try {
+      await A.phoneSave(readPhone({ phrases: f.phrases.value, replies: f.replies.value, match: f.match.value, position: Math.max(-1, ...phoneRows.map((l) => l.position || 0)) + 1 }));
+      f.reset(); $("#phoneMsg").innerHTML = ""; $("#phoneAdd").open = false; await loadPhone(); toast("Ответ добавлен");
+    } catch (err) { say($("#phoneMsg"), "err", errText(err)); }
   });
   on("#fPhoneDef", "submit", async (e) => {
     e.preventDefault(); const out = $("#phoneDefMsg");
@@ -645,28 +716,24 @@
     say(out, r.hit ? "ok" : "err", r.hit ? "Телефон: " + r.reply : "Фраза незнакома. Телефон: " + (r.reply || "Не узнаю тебя."));
   });
   on("#phoneRows", "click", async (e) => {
-    const box = e.target.closest(".phone"); if (!box) return;
-    const id = box.dataset.id, v = (c) => box.querySelector(c);
+    const box = e.target.closest(".fr"), b = e.target.closest("[data-a]"); if (!box || !b) return;
+    const id = box.dataset.id, l = phoneRows.find((x) => String(x.id) === id), v = (c) => box.querySelector(c), a = b.dataset.a;
     try {
-      if (e.target.classList.contains("phsave")) {
-        await A.phoneSave({ id, ...readPhone({ phrases: v(".php").value, replies: v(".phr").value, match: v(".phm").value, position: v(".phpos").value, enabled: v(".phon").checked }) });
-        v(".phmsg").innerHTML = ""; e.target.textContent = "Готово ✓"; setTimeout(() => (e.target.textContent = "Сохранить"), 1200);
-      } else if (e.target.classList.contains("phdel")) {
-        if (!confirm("Удалить этот ответ?")) return;
-        await A.phoneDelete(id); loadPhone();
-      }
-    } catch (err) { say(v(".phmsg"), "err", err.message || String(err)); }
+      if (a === "up" || a === "down") { b.disabled = true; await moveRow(phoneRows, id, a === "up" ? -1 : 1, A.phoneSave); await loadPhone(); }
+      else if (a === "save") { await A.phoneSave({ id, ...readPhone({ phrases: v(".php").value, replies: v(".phr").value, match: v(".phm").value, position: l.position, enabled: v(".phon").checked }) }); await loadPhone(); toast("Ответ сохранён"); }
+      else if (a === "del") { if (!confirm("Удалить этот ответ?")) return; await A.phoneDelete(id); await loadPhone(); toast("Ответ удалён"); }
+    } catch (err) { fail(err); }
   });
 
   // ---------------- СТАТЬИ (черновики и публикация) ----------------
   let artList = [], art = null;
   async function loadArticlesAdmin() { artList = await A.articleList(); drawArtRows(); }
   function drawArtRows() {
-    $("#artRows").innerHTML = artList.length ? artList.map((a) => `<div class="qitem" data-aid="${esc(a.id)}">
-      <div class="qinfo"><b>${esc(a.title)}</b> <span class="badge">${a.status === "published" ? "опубликовано" : "черновик"}</span>
-        <small>${a.tags.length ? "· " + esc(a.tags.join(", ")) : ""} · вкладок: ${a.content.tabs.length} · ♥ ${a.hearts || 0} · изменено ${fmt(a.updated_at || a.created_at)}</small></div>
-      <div class="btns"><button class="btn aedit" type="button">Редактировать</button><button class="btn danger adel" type="button">Удалить</button></div></div>`).join("")
-      : `<p class="dim">Статей пока нет.</p>`;
+    $("#artRows").innerHTML = artList.length ? artList.map((a) => `<div class="li" data-aid="${esc(a.id)}">
+      ${a.cover_url ? `<img src="${esc(a.cover_url)}" alt="" loading="lazy">` : ""}<div><b>${esc(a.title)}</b>${a.status === "published" ? "" : ` <span class="tagw">черновик</span>`}
+        <small>${a.tags.length ? esc(a.tags.join(", ")) + " · " : ""}♥ ${a.hearts || 0} · изменено ${fmt(a.updated_at || a.created_at)}</small></div>
+      <button class="lnk bad adel" type="button">Удалить</button><button class="btn small aedit" type="button">Изменить</button></div>`).join("")
+      : `<p class="none">Статей пока нет</p>`;
   }
   const blankBlock = () => ({ image: "", caption: "", note: "", divider: true });
   function openArt(a) {
@@ -675,55 +742,43 @@
       content: { tabs: a.content.tabs.map((t) => ({ title: t.title, blocks: t.blocks.map((b) => ({ image: b.image || "", caption: b.caption || "", note: b.note || "", divider: !!b.divider })) })) }, dirty: false
     } : { id: null, title: "", description: "", cover: "", tags: "", status: "draft", content: { tabs: [{ title: "Вкладка 1", blocks: [blankBlock()] }] }, dirty: false };
     drawArtEditor();
-    $("#artEditor").scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo(0, 0);
   }
   function blockHtml(b, ti, bi, n) {
     const url = b.image ? A.articleUrl(b.image) : "";
-    return `<div class="panel blk" style="margin:8px 0;background:var(--panel2)">
-      <div class="toolbar"><b>Блок ${bi + 1}</b><span>
-        <button class="btn small blk-up" type="button" data-ti="${ti}" data-bi="${bi}" ${bi === 0 ? "disabled" : ""}>↑</button>
-        <button class="btn small blk-down" type="button" data-ti="${ti}" data-bi="${bi}" ${bi === n - 1 ? "disabled" : ""}>↓</button>
-        <button class="btn small danger blk-del" type="button" data-ti="${ti}" data-bi="${bi}">×</button></span></div>
-      ${url ? `<img src="${esc(url)}" alt="" style="max-width:220px;max-height:140px;display:block;margin:6px 0;border:1px solid var(--line)">` : ""}
-      <label>${url ? "Заменить картинку" : "Картинка"}</label>
-      <input type="file" accept="image/*" data-up="block" data-ti="${ti}" data-bi="${bi}">
-      <label>Подпись</label><input data-bf="caption" data-ti="${ti}" data-bi="${bi}" maxlength="400" value="${esc(b.caption)}">
-      <label>Заметка (необязательно)</label><textarea data-bf="note" data-ti="${ti}" data-bi="${bi}" rows="2" maxlength="3000" data-fmt>${esc(b.note)}</textarea>
-      <label class="check"><input type="checkbox" data-bf="divider" data-ti="${ti}" data-bi="${bi}" ${b.divider ? "checked" : ""} style="width:auto;margin-right:8px"> Горизонтальный разделитель после этого блока</label>
+    return `<div class="blk"><div class="blk-i">${url ? `<img src="${esc(url)}" alt="">` : `<i>нет картинки</i>`}
+        <label class="btn small">${url ? "Заменить" : "Выбрать файл"}<input type="file" accept="image/*" data-up="block" data-ti="${ti}" data-bi="${bi}"></label></div>
+      <div class="blk-t"><label>Подпись</label><input data-bf="caption" data-ti="${ti}" data-bi="${bi}" maxlength="400" value="${esc(b.caption)}">
+      <label>Заметка</label><textarea data-bf="note" data-ti="${ti}" data-bi="${bi}" rows="2" maxlength="3000" data-fmt>${esc(b.note)}</textarea>
+      <label class="chk"><input type="checkbox" data-bf="divider" data-ti="${ti}" data-bi="${bi}" ${b.divider ? "checked" : ""}> Разделитель после блока</label></div>
+      <span class="mv"><button class="blk-up" type="button" title="Выше" aria-label="Выше" data-ti="${ti}" data-bi="${bi}" ${bi === 0 ? "disabled" : ""}>↑</button><button class="blk-down" type="button" title="Ниже" aria-label="Ниже" data-ti="${ti}" data-bi="${bi}" ${bi === n - 1 ? "disabled" : ""}>↓</button><button class="blk-del" type="button" title="Удалить блок" aria-label="Удалить блок" data-ti="${ti}" data-bi="${bi}">×</button></span>
     </div>`;
   }
   function drawArtEditor() {
     const el = $("#artEditor");
-    if (!art) { el.hidden = true; return; }
-    el.hidden = false;
-    const tabs = art.content.tabs, cov = art.cover ? A.articleUrl(art.cover) : "";
+    $("#artListPanel").hidden = !!art; el.hidden = !art;
+    if (!art) return;
+    const tabs = art.content.tabs, cov = art.cover ? A.articleUrl(art.cover) : "", pub = art.status === "published";
     el.innerHTML = `
-      <div class="toolbar"><h3 style="margin:0">${art.id ? "Редактирование статьи" : "Новая статья"} <span class="badge">${art.status === "published" ? "опубликовано" : "черновик"}</span></h3>
-        <button class="btn small" type="button" id="artClose">Закрыть редактор</button></div>
-      <label>Название *</label><input id="aTitle" maxlength="160" value="${esc(art.title)}">
-      <label>Короткое описание (рядом с обложкой в списке)</label><textarea id="aDesc" maxlength="1000" rows="3" data-fmt>${esc(art.description)}</textarea>
-      <div class="inline3" style="grid-template-columns:1fr 1fr">
-        <div><label>Обложка (горизонтальная картинка)</label>
-          ${cov ? `<img src="${esc(cov)}" alt="" style="max-width:240px;max-height:135px;display:block;margin:6px 0;border:1px solid var(--line)">` : ""}
-          <input type="file" accept="image/*" data-up="cover"></div>
-        <div><label>Темы (через запятую; по ним фильтруют)</label><input id="aTags" value="${esc(art.tags)}" placeholder="обучение, теги"></div>
+      <div class="head"><button class="btn small" type="button" id="artClose">К списку</button><h2>${art.id ? "Статья" : "Новая статья"}</h2>${art.id && !pub ? `<span class="tagw">черновик</span>` : ""}</div>
+      <div class="panel">
+        <label for="aTitle">Название *</label><input id="aTitle" maxlength="160" value="${esc(art.title)}">
+        <label for="aDesc">Короткое описание для списка</label><textarea id="aDesc" maxlength="1000" rows="3" data-fmt>${esc(art.description)}</textarea>
+        <div class="g2">
+          <div><label>Обложка, горизонтальная</label><div class="blk-i cov">${cov ? `<img src="${esc(cov)}" alt="">` : `<i>нет картинки</i>`}<label class="btn small">${cov ? "Заменить" : "Выбрать файл"}<input type="file" accept="image/*" data-up="cover"></label></div></div>
+          <div><label for="aTags">Темы через запятую, по ним фильтруют</label><input id="aTags" value="${esc(art.tags)}" placeholder="обучение, теги"></div>
+        </div>
       </div>
-      <h3 style="margin:16px 0 4px">Вкладки статьи</h3>
-      ${tabs.map((t, ti) => `<div class="panel" style="margin:10px 0">
-        <div class="toolbar"><div style="flex:1"><label>Название вкладки</label><input data-tf="title" data-ti="${ti}" maxlength="60" value="${esc(t.title)}"></div>
-          <span>
-            <button class="btn small tab-up" type="button" data-ti="${ti}" ${ti === 0 ? "disabled" : ""}>←</button>
-            <button class="btn small tab-down" type="button" data-ti="${ti}" ${ti === tabs.length - 1 ? "disabled" : ""}>→</button>
-            <button class="btn small danger tab-del" type="button" data-ti="${ti}">Удалить вкладку</button></span></div>
+      ${tabs.map((t, ti) => `<div class="panel">
+        <div class="ptop"><div class="grow"><label>Вкладка ${ti + 1}</label><input data-tf="title" data-ti="${ti}" maxlength="60" aria-label="Название вкладки" value="${esc(t.title)}"></div>
+          <span class="mv"><button class="tab-up" type="button" title="Раньше" aria-label="Раньше" data-ti="${ti}" ${ti === 0 ? "disabled" : ""}>↑</button><button class="tab-down" type="button" title="Позже" aria-label="Позже" data-ti="${ti}" ${ti === tabs.length - 1 ? "disabled" : ""}>↓</button><button class="tab-del" type="button" title="Удалить вкладку" aria-label="Удалить вкладку" data-ti="${ti}">×</button></span></div>
         ${t.blocks.map((b, bi) => blockHtml(b, ti, bi, t.blocks.length)).join("")}
-        <button class="btn small blk-add" type="button" data-ti="${ti}">+ блок (картинка с подписью)</button>
+        <button class="btn small blk-add" type="button" data-ti="${ti}">Добавить блок</button>
       </div>`).join("")}
-      <button class="btn small" type="button" id="aAddTab">+ вкладка</button>
-      <div id="artMsg"></div>
-      <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
-        <button class="btn" type="button" id="aSaveDraft">${art.status === "published" ? "Сохранить как черновик (снять с публикации)" : "Сохранить черновик"}</button>
-        <button class="btn red" type="button" id="aPublish">${art.status === "published" ? "Сохранить изменения" : "Опубликовать"}</button>
-      </div>`;
+      <button class="btn" type="button" id="aAddTab">Добавить вкладку</button>
+      <div class="savebar"><span id="artMsg"></span>
+        <button class="btn" type="button" id="aSaveDraft">${pub ? "Снять с публикации" : "Сохранить черновик"}</button>
+        <button class="btn red" type="button" id="aPublish">${pub ? "Сохранить" : "Опубликовать"}</button></div>`;
     F.attachAll(el);
   }
   // состояние обновляется сразу при вводе, поэтому ничего не теряется при перерисовке
@@ -798,7 +853,7 @@
     else return;
     art.dirty = true; drawArtEditor();
   });
-  window.addEventListener("beforeunload", (e) => { if (art && art.dirty) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", (e) => { if (unsaved()) { e.preventDefault(); e.returnValue = ""; } });
 
   // ---------------- БАННЕР ----------------
   let bn = { on: false, image: "", link: "", alt: "" };
@@ -808,7 +863,7 @@
     $("#bnOn").checked = !!bn.on; $("#bnLink").value = bn.link || ""; $("#bnAlt").value = bn.alt || "";
     drawBnPrev();
   }
-  function drawBnPrev() { $("#bnPrev").innerHTML = bn.image ? `<img src="${esc(A.articleUrl(bn.image))}" alt="" style="max-width:360px;max-height:140px;display:block;margin:8px 0;border:1px solid var(--line)">` : `<p class="dim">Картинка не загружена.</p>`; }
+  function drawBnPrev() { $("#bnPrev").innerHTML = bn.image ? `<img src="${esc(A.articleUrl(bn.image))}" alt="">` : `<p class="hint">Картинка не загружена.</p>`; }
   on("#bnFile", "change", async (e) => {
     const file = e.target.files[0]; if (!file) return;
     if (file.size > MAX) return say($("#bnMsg"), "err", "Файл больше 5 МБ: сожми картинку.");
@@ -832,7 +887,7 @@
     const box = $("#stBox"); if (!box) return;
     box.innerHTML = `<p class="dim">Загрузка…</p>`;
     try {
-      if (typeof A.stats !== "function") throw new Error("файл api.js на сайте старой версии: замени его на новый из архива и обнови страницу (Ctrl+F5)");
+      if (typeof A.stats !== "function") throw new Error("обнови страницу (Ctrl+F5)");
       const s = await A.stats(+$("#stDays").value || 30);
       const tbl = (title, rows, cols) => `<div class="stcol"><h3>${title}</h3>${rows && rows.length ? `<table class="sttbl">${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td>${cols(r)}</td><td class="c">${r.n}</td></tr>`).join("")}</table>` : `<p class="dim">пока пусто</p>`}</div>`;
       box.innerHTML = `<div class="stsum"><div><b>${s.totals.open}</b><span>открытий постов</span></div><div><b>${s.totals.search}</b><span>поисковых запросов</span></div><div><b>${s.totals.copy}</b><span>копирований тегов</span></div></div>
@@ -886,7 +941,7 @@
   // ---------------- ШАБЛОНЫ ПОСТОВ И СТРОКИ С ТЕГАМИ ----------------
   const VAR_RE = /\{([A-Za-zА-Яа-яЁё0-9_]+)\}/g;
   const BUILTIN = "название";
-  let tplList = [], postEds = {}, dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false };
+  let tplList = [], dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false };
   const fv = {};   // значения переменных новой формы
   const tplStore = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
@@ -895,11 +950,11 @@
     let rows = (initial || []).map((r) => ({ ...r }));
     function draw() {
       box.classList.add("rowsed");
-      box.innerHTML = (rows.length ? rows.map((r, i) => r.sep
-        ? `<div class="trow tsep" data-i="${i}"><span class="tdots">• • • • •</span><span class="tbtns"><button type="button" class="btn small" data-a="up">↑</button><button type="button" class="btn small" data-a="down">↓</button><button type="button" class="btn small danger" data-a="del">×</button></span></div>`
-        : `<div class="trow" data-i="${i}"><input class="tl" maxlength="200" placeholder="Название (Триггер-слово для Anima)" value="${esc(r.label)}"><input class="tv" maxlength="600" placeholder="Значение (@{триггер})" value="${esc(r.value)}"><label class="tc" title="Попадёт в кнопку «Скопировать теги LoRA и триггер-слово»"><input type="checkbox" class="tcopy" ${r.copy !== false ? "checked" : ""}> в «скопировать всё»</label><span class="tbtns"><button type="button" class="btn small" data-a="up">↑</button><button type="button" class="btn small" data-a="down">↓</button><button type="button" class="btn small danger" data-a="del">×</button></span></div>`).join("")
-        : `<p class="dim" style="margin:4px 0">строк нет</p>`)
-        + `<div class="row" style="justify-content:flex-start"><button type="button" class="btn small" data-a="add">+ строка</button><button type="button" class="btn small" data-a="sep">+ разделитель</button></div>`;
+      const mv = (i) => `<span class="mv"><button type="button" data-a="up" title="Выше" aria-label="Выше" ${i ? "" : "disabled"}>↑</button><button type="button" data-a="down" title="Ниже" aria-label="Ниже" ${i < rows.length - 1 ? "" : "disabled"}>↓</button><button type="button" data-a="del" title="Удалить" aria-label="Удалить">×</button></span>`;
+      box.innerHTML = rows.map((r, i) => r.sep
+        ? `<div class="trow tsep" data-i="${i}"><span class="tdots">разделитель</span>${mv(i)}</div>`
+        : `<div class="trow" data-i="${i}"><input class="tl" maxlength="200" placeholder="название" aria-label="Название" value="${esc(r.label)}"><input class="tv" maxlength="600" placeholder="значение" aria-label="Значение" value="${esc(r.value)}"><label class="tc" title="Попадёт в кнопку «Скопировать теги LoRA и триггер-слово»"><input type="checkbox" class="tcopy" ${r.copy !== false ? "checked" : ""}> копировать</label>${mv(i)}</div>`).join("")
+        + `<div class="radd"><button type="button" class="btn small" data-a="add">Добавить строку</button><button type="button" class="btn small" data-a="sep">Добавить разделитель</button></div>`;
     }
     if (box._off) box._off();
     const onInput = (e) => {
@@ -947,70 +1002,73 @@
     return out;
   }
 
-  // ----- форма нового поста -----
-  const tagsEd = rowsEditor($("#tagsEd"), [], () => { dirty.tags = true; });
-  const altTagsEd = rowsEditor($("#altTagsEd"), [], () => { dirty.altTags = true; });
-  dirty.labels = false;
-  const labelsEd = labelsEditor($("#fLabels"), [], () => { dirty.labels = true; });
+  // ----- форма нового поста: шаблон -----
+  const tagsEd = rowsEditor($("#tagsEd"), [], () => { dirty.tags = true; touch(); });
+  const altTagsEd = rowsEditor($("#altTagsEd"), [], () => { dirty.altTags = true; touch(); });
+  const labelsEd = labelsEditor($("#fLabels"), [], () => { dirty.labels = true; touch(); });
   const formKind = () => {
+    if (ED && ED.id) return kindOf(posts.find((x) => x.id === ED.id) || {});
     const f = $("#fPost"), v = f.elements.variant_of.value, mp = v ? posts.find((x) => x.id === v) : null;
-    return mp ? (mp.kind || "lora") : (f.elements.kind ? f.elements.kind.value : "lora");
+    return mp ? kindOf(mp) : (f.elements.kind ? f.elements.kind.value : "lora");
   };
-  const curTpl = () => tplList.find((t) => t.id === $("#pTpl").value) || null;
-  function drawSlots() {
-    const t = curTpl(), box = $("#newImgs"), imgs = (t && t.data.images) || [];
-    box.innerHTML = "";
-    if (!imgs.length) { box.appendChild(imgRow()); return; }
-    imgs.forEach((i) => box.appendChild(imgRow(subst(i.caption, slotVals()), i.audience, i.caption)));
-  }
+  const curTpl = () => (ED && ED.id ? null : tplList.find((t) => t.id === $("#pTpl").value) || null);
   const slotVals = () => ({ ...fv, [BUILTIN]: $("#fPost").title.value.trim() });
+  // места под картинки из шаблона; уже загруженные картинки остаются и занимают первые места
+  function drawSlots() {
+    const t = curTpl(), pics = imgs.filter(hasPic);
+    const slots = ((t && t.data.images) || []).map((i) => mkImg({ caption: subst(i.caption, slotVals()), audience: i.audience === "alt" ? "alt" : "all", tcap: i.caption }));
+    imgs = pics.map((p) => { const s = slots.shift(); return s && !p.touched && !p.parts ? Object.assign(p, { caption: s.caption, audience: s.audience, tcap: s.tcap }) : p; }).concat(slots);
+    drawImgs();
+  }
   function updSlotCaps() {
-    $$("#newImgs .imgrow[data-tcap]").forEach((r) => { if (!r.dataset.dirty) r.querySelector(".cap").value = subst(r.dataset.tcap, slotVals()); });
+    imgs.forEach((i) => { if (i.tcap == null || i.touched) return; i.caption = subst(i.tcap, slotVals()); const el = $(`.ic[data-k="${i.k}"] textarea`); if (el) el.value = i.caption; });
   }
   function drawFormTpl(reslot) {
     const kind = formKind(), list = tplList.filter((t) => t.kind === kind), sel = $("#pTpl");
     const want = sel.value && list.some((t) => t.id === sel.value) ? sel.value : (tplStore.get("lora_tpl_" + kind) || "");
-    sel.innerHTML = `<option value="">— без шаблона —</option>` + list.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    sel.innerHTML = `<option value="">Без шаблона</option>` + list.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
     sel.value = list.some((t) => t.id === want) ? want : (list[0] ? list[0].id : "");
     drawVars(); applyTpl();
-    if (reslot === true || !$$("#newImgs input[type=file]").some((i) => i.files.length)) drawSlots();
+    if (reslot === true) drawSlots();
   }
   function drawVars() {
     const t = curTpl(), box = $("#tplVars");
-    if (!t) { box.innerHTML = ""; return; }
-    const keys = tplVars(t.data).filter((k) => k !== BUILTIN);
-    box.innerHTML = keys.length ? keys.map((k) => `<div><label>${esc(k.replace(/_/g, " "))}</label><input data-var="${esc(k)}" value="${esc(fv[k] || "")}" autocomplete="off"></div>`).join("") : `<p class="dim" style="margin:0">В этом шаблоне нет переменных.</p>`;
+    const keys = t ? tplVars(t.data).filter((k) => k !== BUILTIN) : [];
+    box.innerHTML = keys.map((k, i) => `<div><label for="tv${i}">${esc(k.replace(/_/g, " "))}</label><input id="tv${i}" data-var="${esc(k)}" value="${esc(fv[k] || "")}" autocomplete="off"></div>`).join("");
   }
   function applyTpl() {
     const t = curTpl(), f = $("#fPost");
-    if (!t) { return; }
-    const vals = { ...fv, [BUILTIN]: f.title.value.trim() };
+    if (!t) return;
+    const vals = slotVals();
     if (!dirty.desc) f.description.value = subst(t.data.description, vals);
     if (!dirty.alt) f.alt_note.value = subst(t.data.alt_note, vals);
     if (!dirty.tags) tagsEd.set(fillRows(t.data.rows, vals));
     if (!dirty.altTags) altTagsEd.set(fillRows(t.data.alt_rows, vals));
     if (!dirty.labels) labelsEd.set(t.data.labels || []);
     updSlotCaps();
-    F.attachAll($("#fPost"));
   }
   on("#pTpl", "change", () => { const t = curTpl(); tplStore.set("lora_tpl_" + formKind(), t ? t.id : ""); dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false }; drawVars(); applyTpl(); drawSlots(); });
   on("#tplVars", "input", (e) => { const k = e.target.dataset.var; if (k) { fv[k] = e.target.value; applyTpl(); } });
   on("#fPost", "input", (e) => {
-    const n = e.target.name;
-    if (n === "title") applyTpl();
-    else if (n === "description") dirty.desc = true;
-    else if (n === "alt_note") dirty.alt = true;
+    const n = e.target.name, id = e.target.id;
+    if (id === "pTpl" || id === "imgFiles" || (e.target.type === "checkbox" && e.target.closest(".ic"))) return;
+    if (n === "title") applyTpl(); else if (n === "description") dirty.desc = true; else if (n === "alt_note") dirty.alt = true;
+    touch();
   });
-  on("#pKind", "change", () => drawFormTpl(true));
-  on("#pVariant", "change", () => drawFormTpl(true));
+  on("#pKind", "change", () => { setLinkLabel(); drawFormTpl(true); });
+  on("#pVariant", "change", () => { setLinkLabel(); drawFormTpl(true); });
 
   // ----- вкладка «Шаблоны» -----
   let tCur = null, tRowsEd = null, tAltEd = null, tLblEd = null;
-  const tImgRow = (i) => `<div class="imgrow tslot"><span class="dim">Слот</span><input class="tcap" maxlength="1000" placeholder="подпись, например: AM preview (main)" value="${esc((i && i.caption) || "")}"><select class="taud"><option value="all"${i && i.audience === "alt" ? "" : " selected"}>Всем</option><option value="alt"${i && i.audience === "alt" ? " selected" : ""}>Только для своих</option></select><button type="button" class="btn small danger rm">×</button></div>`;
+  const tImgRow = (i) => `<div class="tslot"><input class="tcap" maxlength="1000" placeholder="подпись, например: AM preview (main)" aria-label="Подпись" value="${esc((i && i.caption) || "")}"><select class="taud" aria-label="Кто видит">${audOpts(i && i.audience === "alt" ? "alt" : "all")}</select><span class="mv"><button type="button" data-a="up" title="Выше" aria-label="Выше">↑</button><button type="button" data-a="down" title="Ниже" aria-label="Ниже">↓</button><button type="button" data-a="del" title="Убрать" aria-label="Убрать">×</button></span></div>`;
   const drawTImgs = (list) => { $("#tImgs").innerHTML = (list || []).map(tImgRow).join(""); };
   const readTImgs = () => $$("#tImgs .tslot").map((r) => ({ caption: r.querySelector(".tcap").value.trim(), audience: r.querySelector(".taud").value }));
   on("#tImgAdd", "click", () => { $("#tImgs").insertAdjacentHTML("beforeend", tImgRow()); updVarsInfo(); });
-  on("#tImgs", "click", (e) => { if (e.target.classList.contains("rm")) { e.target.closest(".tslot").remove(); updVarsInfo(); } });
+  on("#tImgs", "click", (e) => {
+    const b = e.target.closest("[data-a]"), r = b && b.closest(".tslot"); if (!r) return;
+    if (b.dataset.a === "del") r.remove(); else if (b.dataset.a === "up" && r.previousElementSibling) r.previousElementSibling.before(r); else if (b.dataset.a === "down" && r.nextElementSibling) r.nextElementSibling.after(r);
+    updVarsInfo();
+  });
   function drawTplPick() {
     const sel = $("#tplPick"); if (!sel) return;
     const keep = sel.value;
@@ -1042,24 +1100,22 @@
   on("#tplDup", "click", () => {
     if (!tCur) return;
     const d = readTpl(); openTpl(null);
-    $("#tName").value = ($("#tName").value || "") + ""; $("#tDesc").value = d.description; $("#tAlt").value = d.alt_note;
-    tRowsEd.set(d.rows); tAltEd.set(d.alt_rows); drawTImgs(d.images); tLblEd.set(d.labels); $("#tName").value = (tplList.find((x) => x.id === $("#tplPick").value) || { name: "Шаблон" }).name + " (копия)"; updVarsInfo();
+    $("#tDesc").value = d.description; $("#tAlt").value = d.alt_note;
+    tRowsEd.set(d.rows); tAltEd.set(d.alt_rows); drawTImgs(d.images); tLblEd.set(d.labels); $("#tName").value = (tplList.find((x) => x.id === $("#tplPick").value) || { name: "Шаблон" }).name + " (копия)"; updVarsInfo(); toast("Это копия. Нажми «Сохранить шаблон», чтобы она появилась в списке");
   });
   on("#tSave", "click", async () => {
     const out = $("#tplMsg"), name = $("#tName").value.trim();
     if (!name) return say(out, "err", "Нужно название шаблона.");
     try {
       const id = await A.templateSave({ id: tCur && tCur.id, name, kind: $("#tKind").value, data: readTpl() });
-      tplList = await A.templateList(); tCur = { id }; drawTplPick(); $("#tplPick").value = id; drawFormTpl();
-      say(out, "ok", "Шаблон сохранён. Новые посты будут создаваться по нему.");
+      tplList = await A.templateList(); tCur = { id }; drawTplPick(); $("#tplPick").value = id; (ED && !ED.id && drawFormTpl());
+      toast("Шаблон сохранён");
     } catch (err) { say(out, "err", errText(err)); }
   });
   on("#tDel", "click", async () => {
     if (!tCur || !tCur.id || !confirm("Удалить шаблон? Уже созданные посты не изменятся.")) return;
-    try { await A.templateDelete(tCur.id); tCur = null; tplList = await A.templateList(); $("#tplEditor").hidden = true; drawTplPick(); drawFormTpl(); } catch (err) { say($("#tplMsg"), "err", errText(err)); }
+    try { await A.templateDelete(tCur.id); tCur = null; tplList = await A.templateList(); $("#tplEditor").hidden = true; drawTplPick(); (ED && !ED.id && drawFormTpl()); } catch (err) { say($("#tplMsg"), "err", errText(err)); }
   });
-
-  F.attachAll(document);
 
   boot();
 })();
