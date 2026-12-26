@@ -275,14 +275,29 @@
     $("#selCollage").disabled = n < 2;
   }
   const imgOf = (el) => { const c = el.closest(".ic"); return c ? imgs.find((i) => i.k === +c.dataset.k) : null; };
-  function addFiles(files, target) {
-    const list = [...files].filter((f) => /^image\//.test(f.type)); if (!list.length || !ED || ED.busy) return;
+  // Файл с диска браузер читает только при отправке: если его к тому времени изменили или перенесли, загрузка падает
+  // с «Failed to fetch». Поэтому содержимое копируется в память сразу при выборе. null: редактор успели закрыть
+  let reading = 0;
+  async function readFiles(files) {
+    const was = ED, list = [...files].filter((f) => /^image\//.test(f.type)); if (!list.length || !ED || ED.busy) return null;
+    const bad = []; reading++; $("#postSave").disabled = true;
+    let got;
+    try { got = await Promise.all(list.map(async (f) => { try { return new File([await f.arrayBuffer()], f.name, { type: f.type }); } catch (e) { bad.push(f.name); return null; } })); }
+    finally { if (!--reading && !(ED && ED.busy)) $("#postSave").disabled = false; }
+    if (ED !== was || ED.busy) return null;
+    $("#imgMsg").innerHTML = "";
+    if (bad.length) say($("#imgMsg"), "err", "Браузер не смог прочитать: " + bad.join(", ") + ". Проверь, что файл на месте, и выбери его ещё раз.");
+    return got.filter(Boolean);
+  }
+  async function addFiles(files, target) {
+    const list = await readFiles(files); if (!list || !list.length) return;
+    if (!imgs.includes(target) || hasPic(target)) target = null;
     list.forEach((file) => {
       const slot = target || imgs.find((i) => !hasPic(i)); target = null;
       const o = { file, url: URL.createObjectURL(file) };
       if (slot) Object.assign(slot, o); else imgs.push(mkImg(o));
     });
-    $("#imgMsg").innerHTML = ""; touch(); drawImgs();
+    touch(); drawImgs();
   }
   on("#imgFiles", "change", (e) => { addFiles(e.target.files); e.target.value = ""; });
   on("#imgGrid", "change", (e) => {
@@ -333,12 +348,13 @@
     touch(); drawImgs();
   }
   // несколько файлов в одно место: сразу коллаж; если там уже есть картинка, она станет первым кадром
-  function filesToCollage(files, spot) {
-    const list = [...files].filter((f) => /^image\//.test(f.type)); if (!list.length || !ED || ED.busy || colBusy) return;
+  async function filesToCollage(files, spot) {
+    if (colBusy) return;
+    const list = await readFiles(files); if (!list || !list.length || colBusy) return;
+    if (!imgs.includes(spot)) spot = null;
     if (!spot) spot = imgs.find((i) => !hasPic(i)) || null;
     const old = !spot || !hasPic(spot) ? [] : spot.parts || [spot];
     if (old.length + list.length < 2) return addFiles(list, spot);
-    $("#imgMsg").innerHTML = "";
     const fresh = list.map((file) => mkImg({ file, url: URL.createObjectURL(file), caption: spot ? spot.caption : "", audience: spot ? spot.audience : "all", touched: true }));
     makeCollage([...old, ...fresh], spot, fresh);
   }
