@@ -1511,3 +1511,75 @@ html[data-design="v3"][data-look="e"] body .plook h2 { margin: 0 0 6px; text-ali
   html[data-design="v3"] body .plook { --pb: 40px !important; padding: 34px 26px 34px !important; }
   .plook .lk-two { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
+
+/* ===== новогоднее оформление (html[data-ny], переключатель в меню ☾) ===== */
+.tp-ny, .nyhat { display: none; }
+html[data-season="ny"] .tp-ny { display: block; margin-top: 6px; border-top: 1px solid var(--line); }
+/* картинки: у закрытой и личной версий свои цвета */
+html[data-ny] { --n-embroid: url("ny-embroid.webp"); --n-velvet: url("ny-velvet.webp"); --n-garland: url("ny-garland.webp"); --n-redlace: url("ny-redlace.webp"); --n-bow: url("ny-bow.webp"); --n-deer: url("ny-deer.webp"); --n-holly: url("ny-holly.webp"); --n-cookie: url("ny-cookie.webp"); --n-gifts: url("ny-gifts.webp"); --n-dots: url("ny-dots.webp"); --n-ribbon: url("ny-ribbon.webp"); --n-plaid: url("ny-plaid.webp"); --n-wrap: url("ny-wrap.webp"); }
+html[data-ny][data-skin="alt"] { --n-embroid: url("ny6-embroid.webp"); --n-velvet: url("ny6-velvet.webp"); --n-garland: url("ny6-garland.webp"); --n-redlace: url("ny6-redlace.webp"); --n-bow: url("ny6-bow.webp"); --n-deer: url("ny6-deer.webp"); --n-holly: url("ny6-holly.webp"); --n-cookie: url("ny6-cookie.webp"); --n-gifts: url("ny6-gifts.webp"); --n-dots: url("ny6-dots.webp"); --n-ribbon: url("ny6-ribbon.webp"); --n-plaid: url("ny6-plaid.webp"); --n-wrap: url("ny6-wrap.webp"); }
+html[data-ny][data-skin="own"] { --n-embroid: url("ny7-embroid.webp"); --n-velvet: url("ny7-velvet.webp"); --n-garland: url("ny7-garland.webp"); --n-redlace: url("ny7-redlace.webp"); --n-bow: url("ny7-bow.webp"); --n-deer: url("ny7-deer.webp"); --n-holly: url("ny7-holly.webp"); --n-cookie: url("ny7-cookie.webp"); --n-gifts: url("ny7-gifts.webp"); --n-dots: url("ny7-dots.webp"); --n-ribbon: url("ny7-ribbon.webp"); --n-plaid: url("ny7-plaid.webp"); --n-wrap: url("ny7-wrap.webp"); }
+/* рожки на девушке и кружево с оленями справа на баннере */
+.nylace { display: none; }
+html[data-ny] :is(.nyhat, .nylace) { display: block; position: absolute; pointer-events: none; }
+html[data-ny] .nyhat { left: 10.6%; top: -21.5%; width: 21%; aspect-ratio: 598 / 518; background: url("ny-antlers.webp") center / 100% 100% no-repeat; transform: rotate(-3deg); }
+html[data-ny] .nylace { right: 0; top: 0; bottom: 0; width: 7.6%; background: var(--n-embroid) 50% 0 / 100% auto repeat-y #0b0a0b; }
+@media (min-width: 1081px) { html[data-ny][data-design="v3"] .v3banner { margin-top: 78px; } }   /* место для рожек под меню */
+/* края ткани: бархат и кружево с бантами вместо стежков */
+html[data-ny] .cloth7 :is(.l, .r) { width: 74px; background: var(--n-velvet) 50% 0 / 74px 124px round; }
+html[data-ny] .cloth7 .l { left: -26px; } html[data-ny] .cloth7 .r { right: -26px; }
+html[data-ny] .cloth7 :is(.t, .b) { left: 0; right: 0; height: 92px; background: var(--n-garland) 50% 50% / 137px 92px round; }
+html[data-ny] .cloth7 .t { top: -34px; } html[data-ny] .cloth7 .b { bottom: -40px; }
+/* главная: лента вместо скотча, бант вместо иглы, оленёнок вместо ножниц, остролист вместо бабочки, печенье вместо сердца */
+html[data-ny][data-design="v3"] .tape7.tape7 { width: 190px; height: 74px; top: 14px; background: var(--n-redlace) 0 50% / auto 100% repeat-x !important; box-shadow: none !important; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+html[data-ny] img.needle7 { content: var(--n-bow); }
+html[data-ny][data-design="v3"] .needle7.needle7 { width: 128px; right: -16px; top: -34px; transform: rotate(14deg); filter: drop-shadow(0 5px 4px rgba(0,0,0,.5)); }
+html[data-ny] img.sciss { content: var(--n-deer); }
+html[data-ny][data-look="e"][data-design="v3"] .deco.sciss.sciss { width: 190px; left: -150px; transform: none; filter: drop-shadow(0 8px 8px rgba(0,0,0,.6)); }
+@media (max-width: 1560px) { html[data-ny][data-look="e"][data-design="v3"] .deco.sciss.sciss { width: 148px; left: -104px; } }
+html[data-ny][dir="rtl"][data-look="e"][data-design="v3"] .deco.sciss.sciss { left: auto; right: -150px; transform: scaleX(-1); }
+@media (max-width: 1560px) { html[data-ny][dir="rtl"][data-look="e"][data-design="v3"] .deco.sciss.sciss { right: -104px; } }
+html[data-ny][dir="rtl"][data-design="v3"] .needle7.needle7 { right: auto; left: -16px; transform: rotate(-14deg) scaleX(-1); }
+html[data-ny] img.butter { content: var(--n-holly); }
+html[data-ny][data-design="v3"] .butter.butter { transform: rotate(6deg); }
+html[data-ny] .logo7 .logo { content: var(--n-cookie); width: 170px; filter: drop-shadow(0 8px 10px rgba(0,0,0,.75)) !important; }
+html[data-ny] .logo7 .eyeclip { display: none; }
+@media (max-width: 900px) {
+  html[data-ny] .cloth7 :is(.l, .r) { width: 40px; background-size: 40px 67px; } html[data-ny] .cloth7 .l { left: -8px; } html[data-ny] .cloth7 .r { right: -8px; }
+  html[data-ny] .cloth7 :is(.t, .b) { left: -6px; right: -6px; height: 58px; background-size: 86px 58px; } html[data-ny] .cloth7 .t { top: -20px; } html[data-ny] .cloth7 .b { bottom: -24px; }
+  html[data-ny][data-design="v3"] .tape7.tape7 { width: 130px; height: 50px; }
+  html[data-ny][data-design="v3"] .needle7.needle7 { width: 92px; right: -6px; } html[data-ny] .logo7 .logo { width: 140px; }
+}
+/* заявки: подарки в нише шкафа вместо ключей */
+.nygift, .nyd { display: none; }
+html[data-ny] .nygift { display: block; position: absolute; left: 43.9%; top: 67.5%; width: 12.4%; aspect-ratio: 300 / 181; background: var(--n-gifts) center / 100% 100% no-repeat; filter: drop-shadow(0 4px 5px rgba(0,0,0,.8)); pointer-events: none; }
+/* карточки LoRA и статей: бант или остролист вместо лотоса на рамке */
+html[data-ny] :is(.tile, .artcard) > .nyd { display: block; position: absolute; z-index: 4; left: 50%; top: 0; width: 38%; aspect-ratio: 340 / 322; transform: translate(-50%, -14%); background: var(--n-bow) center / contain no-repeat; pointer-events: none; }
+html[data-ny] :is(.tile, .artcard):nth-child(even) > .nyd { aspect-ratio: 420 / 300; transform: translate(-50%, -4%); background-image: var(--n-holly); }
+@media (min-width: 761px) { html[data-ny] .artcard > .nyd { left: 15%; width: 92px; transform: translate(-50%, -30%) !important; } }
+/* топ, ссылки, вопросы: бант или остролист на углу бумаги */
+html[data-ny][data-look="e"][data-design="v3"] body :is(.toprow, .linkcard, .qthread)::after { content: "" !important; display: block !important; position: absolute; inset: -14px -12px auto auto; width: 84px; height: 62px; z-index: 2; opacity: 1; transform: rotate(8deg); border: 0; background: var(--n-holly) center / contain no-repeat; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); pointer-events: none; }
+html[data-ny][data-look="e"][data-design="v3"] body :is(.toprow:first-child, .qthread.pinned, .linkcard:nth-child(even))::after { background-image: var(--n-bow); height: 80px; }
+/* пост: кружево в горошек слева, лента с бантом вместо сантиметра */
+html[data-ny] { --i-post_lace: var(--n-dots); --i-post_tape: var(--n-ribbon); --i-post_lace2: var(--n-plaid); --i-orch6: var(--n-wrap); }
+html[data-ny][data-design="v3"] .ptape { top: 62px; aspect-ratio: 689 / 157; transform: translateX(-50%); }
+html[data-ny][data-design="v3"] .pgap { display: none; }
+@media (max-width: 760px) { html[data-ny][data-design="v3"] .ptape { top: 26px; } }
+html[data-ny][data-design="v3"] .phead { padding-top: calc(min(620px, 104cqw) * .26 + 14px); }
+/* окно вопроса: бумага перевязана лентой, как подарок, вместо орхидей */
+html[data-ny] .orch6 i { display: none; }
+html[data-ny][data-design="v3"] .orch6.orch6 { --k: .52; --x: 38px; --y: 20px; inset: 10px 0 12px; width: auto; aspect-ratio: auto; transform: scaleX(-1); filter: drop-shadow(0 3px 3px rgba(20,5,8,.45));
+  background: linear-gradient(90deg, rgba(0,0,0,.25), rgba(255,255,255,.1) 30% 60%, rgba(0,0,0,.25)) calc(var(--x) - 24px * var(--k)) 0 / calc(48px * var(--k)) 100% no-repeat, linear-gradient(rgba(0,0,0,.25), rgba(255,255,255,.1) 30% 60%, rgba(0,0,0,.25)) 0 calc(var(--y) - 24px * var(--k)) / 100% calc(48px * var(--k)) no-repeat, linear-gradient(rgb(var(--w-7a1428)) 0 0) calc(var(--x) - 24px * var(--k)) 0 / calc(48px * var(--k)) 100% no-repeat, linear-gradient(rgb(var(--w-7a1428)) 0 0) 0 calc(var(--y) - 24px * var(--k)) / 100% calc(48px * var(--k)) no-repeat; }
+html[data-ny] .orch6::before { content: ""; position: absolute; left: calc(var(--x) - 193px * var(--k)); top: calc(var(--y) - 186px * var(--k)); width: calc(380px * var(--k)); height: calc(380px * var(--k)); background: var(--i-orch6) center / 100% 100% no-repeat; }
+html[data-ny][data-look="e"][data-design="v3"] body .pqa h2 { margin-right: 110px; }
+@media (min-width: 761px) { html[data-ny][data-look="e"][data-design="v3"] body #dlgQa { padding-inline: 66px; max-width: min(972px, 98vw); } }
+/* письмо заявки: остролист под печатью */
+html[data-ny][data-design="v3"] .env3-back::after { content: ""; position: absolute; left: 50%; top: 3.5%; width: 210px; aspect-ratio: 420 / 300; transform: translateX(-50%); background: var(--n-holly) center / contain no-repeat; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)); }
+@media (max-width: 760px) { html[data-ny][data-design="v3"] .orch6.orch6 { --k: .4; --x: 18px; --y: 14px; } html[data-ny][data-design="v3"] .env3-back::after { width: 130px; } }
+.snow { position: fixed; inset: 0; z-index: 80; overflow: hidden; pointer-events: none; contain: strict; }
+.snow i { position: absolute; top: -24px; border-radius: 50%; background: radial-gradient(circle, #fff 30%, rgba(255,255,255,.55) 55%, rgba(255,255,255,0) 72%); animation: snowfall linear infinite, snowsway ease-in-out infinite alternate; will-change: translate, transform; }
+.snow .star { border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath transform='rotate(0)' d='M0 0V-11M0-7l-3-2.6M0-7l3-2.6M0-3.6l-2.2-1.9M0-3.6l2.2-1.9'/%3E%3Cpath transform='rotate(60)' d='M0 0V-11M0-7l-3-2.6M0-7l3-2.6M0-3.6l-2.2-1.9M0-3.6l2.2-1.9'/%3E%3Cpath transform='rotate(120)' d='M0 0V-11M0-7l-3-2.6M0-7l3-2.6M0-3.6l-2.2-1.9M0-3.6l2.2-1.9'/%3E%3Cpath transform='rotate(180)' d='M0 0V-11M0-7l-3-2.6M0-7l3-2.6M0-3.6l-2.2-1.9M0-3.6l2.2-1.9'/%3E%3Cpath transform='rotate(240)' d='M0 0V-11M0-7l-3-2.6M0-7l3-2.6M0-3.6l-2.2-1.9M0-3.6l2.2-1.9'/%3E%3Cpath transform='rotate(300)' d='M0 0V-11M0-7l-3-2.6M0-7l3-2.6M0-3.6l-2.2-1.9M0-3.6l2.2-1.9'/%3E%3C/svg%3E") center / contain no-repeat; }
+@keyframes snowfall { to { translate: 0 calc(100vh + 48px); } }
+@keyframes snowsway { from { transform: translateX(calc(var(--sw) * -1)); } to { transform: translateX(var(--sw)) rotate(var(--rt)); } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+@media print { .snow { display: none; } }
