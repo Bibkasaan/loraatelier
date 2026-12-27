@@ -8,12 +8,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}try{document.documentElement.dataset.theme=localStorage.getItem('lora_theme')||'dark';var d=localStorage.getItem('lora_design')||'v3';if(['v1','v2','v3'].indexOf(d)<0)d='v3';document.documentElement.dataset.design=d;if(d==='v2')document.documentElement.dataset.split='';if(d==='v3')document.documentElement.dataset.theme='dark';if(localStorage.getItem('lora_side')==='0')document.documentElement.dataset.side='off';}catch(e){document.documentElement.dataset.design='v2';document.documentElement.dataset.split='';}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}try{if(sessionStorage.getItem('lora_o')||localStorage.getItem('lora_o')){var o=document.documentElement;o.dataset.skin='own';o.dataset.design='v3';o.dataset.theme='dark';delete o.dataset.split;var s=document.createElement('style');s.id='ownCss';s.textContent=localStorage.getItem('lora_oc')||'';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(s);});}}catch(e){}</script>
-<script src="i18n.js?v=1"></script>
+<script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}document.documentElement.dataset.theme='dark';document.documentElement.dataset.design='v3';try{var d=localStorage.getItem('lora_design');if(d&&d!=='v3')document.documentElement.dataset.lite='';}catch(e){}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}try{if(sessionStorage.getItem('lora_o')||localStorage.getItem('lora_o')){var o=document.documentElement;o.dataset.skin='own';var s=document.createElement('style');s.id='ownCss';s.textContent=localStorage.getItem('lora_oc')||'';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(s);});}}catch(e){}</script>
+<script src="i18n.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -38,11 +38,8 @@
 
 </head>
 <body>
-<div class="bg2" aria-hidden="true"></div>
 <div class="bg3" aria-hidden="true"></div>
 <div class="wrap">
-<button class="navtoggle" id="navToggle" type="button" aria-label="Меню разделов" aria-expanded="false" title="Разделы">‹</button>
-<div class="navscrim" id="navScrim"></div>
 
   <div class="cloth7" aria-hidden="true"><i class="fab"></i><i class="xs l"></i><i class="xs r"></i><i class="xs t"></i><i class="xs b"></i></div>
   <button type="button" class="snd7" id="snd7" title="Звуки сайта" aria-label="Звуки сайта">♪</button>
@@ -50,12 +47,8 @@
     <button class="themebtn" id="themeBtn" type="button" title="Оформление" aria-label="Оформление" aria-haspopup="true" aria-expanded="false">☾</button>
     <div class="themepop" id="themePop" hidden>
       <div class="tp-h">Оформление</div>
-      <button type="button" class="tp-opt" data-design="v1">Классика</button>
-      <button type="button" class="tp-opt" data-design="v2">Классика 2.0</button>
       <button type="button" class="tp-opt" data-design="v3">Ателье</button>
-      <div class="tp-h tp-mode">Тема</div>
-      <button type="button" class="tp-opt tp-mode" data-mode="dark">☾ Тёмная</button>
-      <button type="button" class="tp-opt tp-mode" data-mode="light">☀ Светлая</button>
+      <button type="button" class="tp-opt" data-design="lite">Ателье (Lite)</button>
     </div>
     <div class="langwrap">
       <button class="themebtn langbtn" id="langBtn" type="button" title="Язык" aria-label="Язык" aria-haspopup="true" aria-expanded="false">RU</button>
@@ -128,14 +121,7 @@
   <div class="sitebanner" id="bannerSlot" hidden></div>
   </aside>
 
-  <div class="splitter" id="splitter"><button type="button" id="sideToggle" title="Скрыть правую панель" aria-label="Скрыть или показать правую панель" aria-expanded="true"><span>›</span></button></div>
-
   <div class="mainpane" id="mainpane">
-  <div class="actions actions2">
-    <button class="btn red" data-open="dlgSubmit">Отправить заявку</button>
-    <button class="btn" data-open="dlgCheck">Проверить статус заявки</button>
-    <button class="btn" data-open="dlgCancel">Отменить предыдущую заявку</button>
-  </div>
   <div class="frame3"><div class="views" id="views">
 
   <!-- Главная (только «Ателье») -->
@@ -149,11 +135,11 @@
               <button type="button" class="ar7 p" data-car="-1" aria-label="Предыдущая новость"><span>‹</span></button><button type="button" class="ar7 n" data-car="1" aria-label="Следующая новость"><span>›</span></button>
               <div class="dots7" id="dots7"></div></div>
           </div></div>
-        <aside class="pp p-side"><img class="deco needle7" src="g5-needle7.webp" alt=""><h2>Что нового</h2><ul class="log7" id="log7"></ul></aside>
+        <aside class="pp p-side"><img class="deco needle7" data-src="g5-needle7" alt=""><h2>Что нового</h2><ul class="log7" id="log7"></ul></aside>
       </div>
       <div class="at-what">
-        <article class="pp p-what"><img class="deco sciss" src="g5-d-scissors.webp" alt=""><h2 id="welcomeTitle"></h2><div class="fmt" id="welcomeText"></div><p style="margin-top:1.1em"><button type="button" class="btn red" data-open="dlgSubmit">Заказать LoRA</button></p></article>
-        <article class="pp p-func"><img class="deco butter" src="g5-butter.webp" alt=""><h2>Что здесь есть</h2>
+        <article class="pp p-what"><img class="deco sciss" data-src="g5-d-scissors" alt=""><h2 id="welcomeTitle"></h2><div class="fmt" id="welcomeText"></div><p style="margin-top:1.1em"><button type="button" class="btn red" data-open="dlgSubmit">Заказать LoRA</button></p></article>
+        <article class="pp p-func"><img class="deco butter" data-src="g5-butter" alt=""><h2>Что здесь есть</h2>
           <ul class="fn7">
             <li><button type="button" data-tab="board">Заявки</button><br>Открой ящик шкафа, выбери статус и посмотри, что в очереди, в работе или уже готово.</li>
             <li><button type="button" data-tab="gallery">Готовые LoRA</button><br>Примеры, теги и триггер-слова, которые копируются одной кнопкой.</li>
@@ -182,19 +168,19 @@
         <button class="btn red" data-open="dlgCancel">Отменить заявку</button>
       </div>
       <div class="cab-stage" id="cabStage">
-        <img class="cab-img" src="g4-cab.webp" alt="Шкаф с ящиками и телефоном" draggable="false">
+        <img class="cab-img" data-src="g4-cab" alt="Шкаф с ящиками и телефоном" draggable="false">
         <button type="button" class="cab-hot" data-go="pick" style="left:8.2%;top:19%;width:34%;height:62%" aria-label="Открыть ящики с заявками"></button>
         <button type="button" class="cab-hot" data-go="pick" style="left:58.2%;top:19%;width:34%;height:62%" aria-label="Открыть ящики с заявками"></button>
         <button type="button" class="cab-hot niche" data-go="pick" style="left:43.6%;top:58%;width:12.8%;height:23%" aria-label="Открыть ящики с заявками"></button>
         <button type="button" class="cab-phone" id="phoneBtn" style="left:45.7%;top:21.5%;width:8.6%;height:28.5%" aria-label="Телефон"></button>
-        <img class="line7" src="g5-phone-line.webp" alt="">
+        <img class="line7" data-src="g5-phone-line" alt="">
       </div>
       <p class="cab-hint">Открой ящики, чтобы увидеть заявки</p>
     </div>
     <div class="pick3 v3only" id="pick3">
       <div class="pick-top"><button type="button" class="btn small" data-go="cab">← К шкафу</button></div>
       <div class="shelf3" id="shelf3">
-        <img src="g4-shelf.webp" alt="" draggable="false">
+        <img data-src="g4-shelf" alt="" draggable="false">
         <button type="button" class="label3" id="label3" data-pos="0" aria-label="Открыть заявки этого статуса"><span class="l3t" id="label3t">Заявлено</span><em class="l3n" id="label3n"></em></button>
         <button type="button" class="sh7" data-shelf="0" style="top:3%"><span>Заявлено</span></button><button type="button" class="sh7" data-shelf="1" style="top:35%"><span>В процессе</span></button><button type="button" class="sh7" data-shelf="2" style="top:66%"><span>Готово</span></button>
         <div class="arrows3"><button type="button" id="arrUp" aria-label="Ярлык выше">▲</button><button type="button" id="arrDn" aria-label="Ярлык ниже">▼</button></div>
@@ -293,8 +279,8 @@
 </div>
 <div class="call3" id="call3" hidden>
   <div class="call-dim"></div>
-  <img class="call-cab" id="callCab" src="g5-phone-cab.webp" alt="" draggable="false"><div class="call-vig"></div><button type="button" class="btn red skip7" id="skip7">Пропустить звонок</button>
-  <div class="call-ph" id="callPh"><img class="ph-on" src="g4-phone.webp" alt="" draggable="false"><img class="ph-off" src="g4-phone-off.webp" alt="" draggable="false"></div>
+  <img class="call-cab" id="callCab" data-src="g5-phone-cab" alt="" draggable="false"><div class="call-vig"></div><button type="button" class="btn red skip7" id="skip7">Пропустить звонок</button>
+  <div class="call-ph" id="callPh"><img class="ph-on" data-src="g4-phone" alt="" draggable="false"><img class="ph-off" data-src="g4-phone-off" alt="" draggable="false"></div>
 </div>
 <div id="toast"></div>
 
@@ -484,7 +470,6 @@
     let s = $("#ownCss"); if (!s) { s = document.createElement("style"); s.id = "ownCss"; }
     s.textContent = p.css || ""; document.head.appendChild(s);
     try { localStorage.setItem(OWN_CSS, p.css || ""); } catch (e) {}
-    applyDesign("v3");
     document.documentElement.dataset.skin = "own";
     new Function("ctx", p.js || "")({ html: p.html || "", tabs: TABS, showTab, toast: (t) => toast(t, true) });
   }
@@ -527,7 +512,8 @@
     iris.style.setProperty("--ex", ((dx / dist) * k * 23).toFixed(1) + "%");   // не более ±6 px логотипа по горизонтали
     iris.style.setProperty("--ey", ((dy / dist) * k * 9.6).toFixed(1) + "%"); });  // не более ±2,5 px по вертикали
   }
-  const eyeMove = (e) => { eyePt = { x: e.clientX, y: e.clientY }; if (!eyeRaf) eyeRaf = requestAnimationFrame(eyeLook); };
+  const eyeReset = () => { eyePt = null; eyeLook(); };
+  const eyeMove = (e) => { if ("lite" in document.documentElement.dataset) return; eyePt = { x: e.clientX, y: e.clientY }; if (!eyeRaf) eyeRaf = requestAnimationFrame(eyeLook); };
   window.addEventListener("pointermove", eyeMove, { passive: true });
   window.addEventListener("pointerdown", eyeMove, { passive: true });
 
@@ -561,13 +547,17 @@
     document.dispatchEvent(new Event("skinchange"));
   }
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  // меню оформления: «Классика» / «Классика 2.0» и тёмная / светлая тема
+  // меню оформления: «Ателье» и «Ателье (Lite)», та же страница без тяжёлых эффектов (html[data-lite], конец style.css)
   const root = document.documentElement;
   root.dataset.labels = C.TAB_LABELS_V2 === "ru" ? "ru" : "en";
+  const isLite = () => "lite" in root.dataset;
+  // в Lite те же картинки, но меньшего размера (g8-*)
+  function pickImgs() {
+    $$("img[data-src]").forEach((im) => { const s = (isLite() ? im.dataset.src.replace(/^g\d/, "g8") : im.dataset.src) + ".webp"; if (im.getAttribute("src") !== s) im.src = s; });
+  }
   function syncPop() {
-    $$("#themePop [data-design]").forEach((b) => b.classList.toggle("on", b.dataset.design === root.dataset.design));
+    $$("#themePop [data-design]").forEach((b) => b.classList.toggle("on", b.dataset.design === (isLite() ? "lite" : "v3")));
     $$("#themePop [data-look]").forEach((b) => b.classList.toggle("on", b.dataset.look === root.dataset.look));
-    $$("#themePop [data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === (root.dataset.theme === "light" ? "light" : "dark")));
   }
   // выбор языка: перевод подставляется при загрузке, поэтому страница перезагружается и остаётся на той же вкладке
   const LANG = window.LoraLang;
@@ -583,57 +573,24 @@
     LANG.set(b.dataset.lang);
   });
   function setPop(open) { if (open) setLangPop(false); $("#themePop").hidden = !open; $("#themeBtn").setAttribute("aria-expanded", open ? "true" : "false"); if (open) syncPop(); }
-  // в «Ателье» плашки с шапки боковой панели переезжают под меню, при смене оформления возвращаются
-  const slotHome = {};
-  function relocate() {
-    const v3 = root.dataset.design === "v3", slot = $("#v3slot");
-    ["bannerSlot", "skinRow", "author2"].forEach((id) => {
-      const el = $("#" + id); if (!el || !slot) return;
-      if (!slotHome[id]) slotHome[id] = { p: el.parentNode, n: el.nextSibling };
-      if (v3) slot.appendChild(el);
-      else { const h = slotHome[id]; h.p.insertBefore(el, h.n && h.n.parentNode === h.p ? h.n : null); }
-    });
-  }
-  function v3Tab() {
-    const v3 = root.dataset.design === "v3", cur = (TABS.find((id) => !$("#" + id).hidden)) || "board";
-    if (v3 && cur !== "home" && !location.hash) showTab("home", true);
-    else if (!v3 && cur === "home") showTab("board", true);
-  }
+  // плашки с шапки боковой панели стоят под меню
+  ["bannerSlot", "skinRow", "author2"].forEach((id) => $("#v3slot").appendChild($("#" + id)));
   function applyDesign(d) {
-    root.dataset.design = ["v1", "v3"].includes(d) ? d : "v2";
-    if (root.dataset.design === "v2") root.dataset.split = ""; else delete root.dataset.split;
-    store.set("lora_design", root.dataset.design);
-    const want = root.dataset.design === "v3" ? "dark" : (store.get("lora_theme") === "light" ? "light" : "dark");   // в 3.0 всегда тёмная
-    if (root.dataset.theme !== want) applyTheme(want);
-    relocate(); v3Tab();
-    if (artOpen && !$("#artReader").hidden) { const y = window.scrollY; renderReader(); window.scrollTo(0, y); }   // у открытой статьи своя разметка в «Ателье»
-    syncPop();
+    if (d === "lite") root.dataset.lite = ""; else delete root.dataset.lite;
+    store.set("lora_design", d === "lite" ? "lite" : "v3");
+    pickImgs(); renderGallery(); carAuto(); eyeReset(); syncPop();
   }
-  if (!["v1", "v2", "v3"].includes(root.dataset.design)) root.dataset.design = C.DEFAULT_DESIGN === "v1" ? "v1" : "v2";
-  if (!store.get("lora_design") && ["v1", "v2", "v3"].includes(C.DEFAULT_DESIGN)) root.dataset.design = C.DEFAULT_DESIGN;
-  if (root.dataset.design === "v2") root.dataset.split = ""; else delete root.dataset.split;
-  if (root.dataset.design === "v3" && root.dataset.theme !== "dark") applyTheme("dark");
+  if (!store.get("lora_design") && C.DEFAULT_DESIGN === "lite") root.dataset.lite = "";
+  pickImgs();
   $("#themeBtn").addEventListener("click", (e) => { e.stopPropagation(); setPop($("#themePop").hidden); });
   $("#themePop").addEventListener("click", (e) => {
     e.stopPropagation();
     const b = e.target.closest(".tp-opt"); if (!b) return;
     if (b.dataset.look) { root.dataset.look = b.dataset.look; store.set("lora_look", b.dataset.look); syncPop(); }
     if (b.dataset.design) applyDesign(b.dataset.design);
-    if (b.dataset.mode && root.dataset.design !== "v3") { store.set("lora_theme", b.dataset.mode); applyTheme(b.dataset.mode); syncPop(); }
   });
   document.addEventListener("click", () => { setPop(false); setLangPop(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { setPop(false); setLangPop(false); } });
-
-  // правая панель можно скрыть стрелкой (только в «Классике 2.0» на широком экране)
-  function applySide(off) {
-    if (off) root.dataset.side = "off"; else delete root.dataset.side;
-    const b = $("#sideToggle");
-    b.setAttribute("aria-expanded", off ? "false" : "true");
-    b.title = off ? T("Показать правую панель") : T("Скрыть правую панель");
-    store.set("lora_side", off ? "0" : "1");
-  }
-  applySide(root.dataset.side === "off");
-  $("#sideToggle").addEventListener("click", () => applySide(root.dataset.side !== "off"));
 
   // баннер
   api.banner().then((b) => {
@@ -649,7 +606,6 @@
   const dlgAlt = $("#dlgAlt");
   function openAlt() {
     $("#fAlt").hidden = alt || own; $("#altOut").hidden = !(alt || own);
-    { const at = root.dataset.design === "v3"; $("#altLbl").textContent = at ? T("Скажи что-нибудь в трубку") : T("Назови себя"); $("#altGo").textContent = at ? T("Сказать") : T("Это я"); }
     $("#altTitle").textContent = own ? T("Это ты") : alt ? T("Свои") : T("Кто это?");
     $("#altMsg").innerHTML = ""; $("#altSay").innerHTML = ""; $("#fAlt").pw.value = "";
     dlgAlt.showModal();
@@ -658,7 +614,6 @@
   const SND = (() => {
     let ctx = null, master = null, dial = null, on = store.get("lora_snd7") !== "0";
     const ac = () => {
-      if (root.dataset.design !== "v3") return null;   // звуки есть только в «Ателье»
       if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = .85; master.connect(ctx.destination); } catch (e) { return null; } }
       if (ctx.state === "suspended") ctx.resume();
       return ctx;
@@ -678,7 +633,7 @@
     const GAIN = { ring: 1.1, open: 1.6, close: 1.3, hang: 1.5, paper: .75, fold: .6 };
     return {
       get on() { return on; }, get ctx() { return ctx; }, get out() { return master; },
-      init() { if (!ac()) return; Object.keys(SRC).forEach((n) => load(n).catch(() => {})); },
+      init() { if (!ac() || isLite()) return; Object.keys(SRC).forEach((n) => load(n).catch(() => {})); },
       set(v) { on = !!v; store.set("lora_snd7", on ? "1" : "0"); if (!on) this.stop(); },
       ring() {   // два звонка механического звонка: молоточек бьёт ~20 раз в секунду
         const c = ac(); if (!c || !on) return;
@@ -739,9 +694,9 @@
     call3.style.setProperty("--vx", cx + "px"); call3.style.setProperty("--vy", cy + "px"); call3.style.setProperty("--vr", Wb * 0.95 + "px"); call3.style.setProperty("--vh", H * 0.78 + "px");
     $("#dlgAlt").style.setProperty("--bx", vw > 900 ? Math.max(10, left + Wb * 0.72) + "px" : "");
     call3.hidden = false; call3.classList.remove("up", "ring"); void call3.offsetWidth; call3.classList.add("on");
-    const ringing = SND.on;
-    if (ringing) { if (!reduceMo) call3.classList.add("ring"); callT.push(setTimeout(() => SND.play("ring"), 350)); }
-    const tUp = ringing ? 3350 : (reduceMo ? 50 : 1100), tAlt = ringing ? 3950 : (reduceMo ? 150 : 1900);
+    const calm = reduceMo || isLite(), ringing = SND.on;
+    if (ringing) { if (!calm) call3.classList.add("ring"); callT.push(setTimeout(() => SND.play("ring"), 350)); }
+    const tUp = ringing ? 3350 : (calm ? 50 : 1100), tAlt = ringing ? 3950 : (calm ? 150 : 1900);
     callT.push(setTimeout(() => { call3.classList.remove("ring"); call3.classList.add("up"); SND.stopFile("ring"); SND.click(); }, tUp), setTimeout(() => { openAlt(); SND.dialTone(); }, tAlt));
   }
   // клик, Enter или пробел во время звонка: сразу к разговору
@@ -798,7 +753,7 @@
     paper.appendChild(win); env.append(back, paper, front); d.appendChild(env);
   });
   // шелест бумаги: письма, посты, новый вопрос; до первого клика по странице браузер звук не даёт, поэтому молчим
-  const rustle = (n) => { if (root.dataset.design === "v3" && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) SND.play(n); };
+  const rustle = (n) => { if ((!navigator.userActivation || navigator.userActivation.hasBeenActive)) SND.play(n); };
   ["dlgSubmit", "dlgCheck", "dlgCancel", "dlgQa", "dlgPost"].forEach((id) => {
     const d = $("#" + id), show = d.showModal;
     d.showModal = function () { show.call(d); rustle("paper"); };
@@ -815,28 +770,20 @@
 
   // ---- вкладки ----
   const TABS = ["home", "board", "gallery", "mixes", "top", "articles", "qa", "links"];
-  function setNav(open) {
-    const r = document.documentElement;
-    if (open) r.dataset.nav = "open"; else delete r.dataset.nav;
-    const b = $("#navToggle"); if (b) { b.textContent = open ? "›" : "‹"; b.setAttribute("aria-expanded", open ? "true" : "false"); }
-  }
   document.documentElement.dataset.page = "board";
-  $("#navToggle").addEventListener("click", () => setNav(document.documentElement.dataset.nav !== "open"));
-  $("#navScrim").addEventListener("click", () => setNav(false));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setNav(false); });
   function toTop() { window.scrollTo({ top: 0 }); const v = $("#views"); if (v) v.scrollTop = 0; }
   function showTab(name, keepHash) {
     $$("[data-tab]").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
-    document.documentElement.dataset.page = name; setNav(false);
+    document.documentElement.dataset.page = name;
     TABS.forEach((id) => ($("#" + id).hidden = name !== id));
     if (!keepHash) setHash("");
-    if (name === "board" && root.dataset.design === "v3") boardView("cab");
+    if (name === "board") boardView("cab");
     { const v = $("#views"); if (v) { v.classList.add("enter"); clearTimeout(showTab._t); showTab._t = setTimeout(() => v.classList.remove("enter"), 1100); } }
     if (name === "qa") loadQa();
     if (name === "articles") loadArticles();
     if (name === "links") loadLinks();
   }
-  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => { showTab(b.dataset.tab); if (root.dataset.design === "v3" && b.closest("#home, footer")) window.scrollTo({ top: 0 }); const v = $("#views"); if (v) v.scrollTop = 0; }));
+  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => { showTab(b.dataset.tab); if (b.closest("#home, footer")) window.scrollTo({ top: 0 }); const v = $("#views"); if (v) v.scrollTop = 0; }));
 
   // ---- ссылки на конкретные записи: #lora=ID, #mix=ID, #article=ID, #qa=ID ----
   const baseUrl = () => location.href.split("#")[0];
@@ -972,7 +919,7 @@
     shT = setTimeout(() => { if ($("#board").dataset.v === "pick" && !$("#board").hidden) boardView("list"); }, 560);
   }));
   document.addEventListener("keydown", (e) => {
-    if (root.dataset.design !== "v3" || $("#board").hidden || $("#board").dataset.v !== "pick" || document.querySelector("dialog[open]")) return;
+    if ($("#board").hidden || $("#board").dataset.v !== "pick" || document.querySelector("dialog[open]")) return;
     if (e.key === "ArrowUp") { pickIdx = Math.max(0, pickIdx - 1); updatePick(); }
     else if (e.key === "ArrowDown") { pickIdx = Math.min(ST_ORDER.length - 1, pickIdx + 1); updatePick(); }
     else if (e.key === "Enter" && document.activeElement === document.body) boardView("list");
@@ -1025,6 +972,35 @@
   const saveFavs = () => store.set(FAV_KEY, JSON.stringify([...favs]));
   const favBtn = (p) => `<button class="fav-btn ${favs.has(p.id) ? "on" : ""}" data-fav="${esc(p.id)}" type="button" title="${favs.has(p.id) ? T("Убрать из избранного") : T("В избранное")}">${favs.has(p.id) ? "★" : "☆"}</button>`;
 
+  // Lite: обложки весят до 3 МБ, поэтому браузер один раз уменьшает их и запоминает маленькую копию
+  const thumbs = new Map(); let thQueue = [], thBusy = 0;
+  async function makeThumb(url) {
+    const box = window.caches && !alt && !own ? await caches.open("lora-thumbs-1").catch(() => null) : null, hit = box && await box.match(url);
+    if (hit) return URL.createObjectURL(await hit.blob());
+    const res = await fetch(url); if (!res.ok) throw new Error("нет картинки");
+    const src = await res.blob(), bm = await createImageBitmap(src, { resizeWidth: 560, resizeQuality: "medium" });
+    const cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height;
+    cv.getContext("2d").drawImage(bm, 0, 0); bm.close();
+    const small = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", .82));
+    if (!small) throw new Error("нет картинки");
+    if (box) box.put(url, new Response(small, { headers: { "content-type": "image/jpeg" } })).catch(() => {});
+    return URL.createObjectURL(small);
+  }
+  function thNext() {
+    while (thBusy < 2 && thQueue.length) {
+      const job = thQueue.shift(); thBusy++;
+      makeThumb(job.url).catch(() => job.url).then(job.ok).finally(() => { thBusy--; thNext(); });
+    }
+  }
+  function showThumb(el) {
+    const url = el.dataset.th; if (!url) return; el.removeAttribute("data-th");
+    if (!thumbs.has(url)) thumbs.set(url, new Promise((ok) => { thQueue.push({ url, ok }); thNext(); }));
+    thumbs.get(url).then((u) => { el.style.backgroundImage = cssUrl(u); });
+  }
+  const thSeen = window.IntersectionObserver ? new IntersectionObserver((list) => list.forEach((x) => { if (x.isIntersecting) { thSeen.unobserve(x.target); showThumb(x.target); } }), { rootMargin: "500px" }) : null;
+  const watchThumbs = (sel) => $$(sel + " [data-th]").forEach((el) => (thSeen ? thSeen.observe(el) : showThumb(el)));
+  const coverAttr = (p) => { const u = cover(p); return !u ? "" : isLite() ? `data-th="${esc(u)}"` : `style="background-image:url('${esc(u)}')"`; };
+
   const cover = (p) => (p.images && p.images[0] ? p.images[0].image_url : "");
   const heartBtn = (p) => `<button class="heart-btn ${mine.has(p.id) ? "on" : ""}" data-heart="${esc(p.id)}" type="button" title="${T("Поставить сердечко")}"><span class="h">${mine.has(p.id) ? "♥" : "♡"}</span><span>${p.hearts || 0}</span></button>`;
   const linkBtn = (p) => {
@@ -1069,10 +1045,11 @@
     const fresh = (p) => Date.now() - new Date(p.created_at) < 14 * 864e5;
     $(c.grid).innerHTML = list.length ? list.map((p) =>
       `<div class="tile" data-id="${esc(p.id)}">
-        <div class="ph" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}">${cover(p) ? "" : "✝"}${p.images.length > 1 ? `<span class="cnt">${T("{n} фото", { n: p.images.length })}</span>` : ""}${p.pinned ? `<span class="pinb">${T("📌 Закреплено")}</span>` : ""}${fresh(p) && !p.pinned ? `<span class="newb">${T("Новое")}</span>` : ""}</div>
+        <div class="ph" ${coverAttr(p)}>${cover(p) ? "" : "✝"}${p.images.length > 1 ? `<span class="cnt">${T("{n} фото", { n: p.images.length })}</span>` : ""}${p.pinned ? `<span class="pinb">${T("📌 Закреплено")}</span>` : ""}${fresh(p) && !p.pinned ? `<span class="newb">${T("Новое")}</span>` : ""}</div>
         <div class="meta">${typeBadges(p)}<b>${esc(p.title)}</b>${lblsHtml(p)}
           <div class="foot">${heartBtn(p)}${favBtn(p)}${linkBtn(p)}</div></div>
       </div>`).join("") : `<p class="empty" style="grid-column:1/-1">${q || c.sel.size ? T("Ничего не нашлось по такому запросу") : c.favOnly ? T("В избранном пока пусто: нажми ☆ на карточке") : T("пока ничего нет")}</p>`;
+    watchThumbs(c.grid);
     $$(c.grid + " .tile").forEach((t) => t.addEventListener("click", (e) => {
       if (e.target.closest("[data-heart], [data-fav], a")) return;
       navList = c.last || []; openPost(t.dataset.id);
@@ -1087,7 +1064,7 @@
     const list = posts.filter((p) => !p.variant_of).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
     navNews = list.map((p) => p.id); carN = list.length; car7 = Math.min(car7, Math.max(0, carN - 1));
     const isMix = (p) => (p.kind || "lora") === "mix";
-    trk.innerHTML = list.length ? list.map((p, i) => `<button type="button" class="sl7" data-news="${esc(p.id)}" aria-label="${esc(T("{title}: открыть пост", { title: p.title }))}"><span class="im" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}"></span>
+    trk.innerHTML = list.length ? list.map((p, i) => `<button type="button" class="sl7" data-news="${esc(p.id)}" aria-label="${esc(T("{title}: открыть пост", { title: p.title }))}"><span class="im" data-im="${esc(cover(p))}"></span>
         <span class="cap"><span class="tag">${isMix(p) ? T("Новая меша") : T("Новая LoRA")}</span><b>${esc(p.title)}</b></span></button>`).join("") : `<p class="empty">${T("Пока тихо. Новая LoRA появится здесь.")}</p>`;
     $("#dots7").innerHTML = list.map((p, i) => `<button type="button" data-dot="${i}" aria-label="${T("Новость {n}", { n: i + 1 })}"></button>`).join("");
     $("#log7").innerHTML = list.map((p, i) => { const l = labelsOf(p); return `<li><button type="button" data-dot="${i}"><small>${fmt(p.created_at)} · ${isMix(p) ? (l.length ? T("добавлена новая меша для {models}", { models: esc(l.join(", ")) }) : T("добавлена новая меша")) : T("добавлена LoRA")}</small><b>+ ${esc(p.title)}</b></button></li>`; }).join("");
@@ -1095,11 +1072,17 @@
   }
   function carGo(i) {
     if (!carN) return; car7 = (i + carN) % carN;
+    // в Lite грузится только картинка текущей новости
+    $$("#trk7 [data-im]").forEach((x, k) => {
+      if (!x.dataset.im || (isLite() && k !== car7)) return;
+      if (isLite()) { x.dataset.th = x.dataset.im; showThumb(x); } else x.style.backgroundImage = cssUrl(x.dataset.im);
+      x.removeAttribute("data-im");
+    });
     $("#trk7").style.transform = `translateX(${-100 * car7}%)`;
     $$("#home [data-dot]").forEach((b) => b.classList.toggle("on", +b.dataset.dot === car7));
     $$("#trk7 .sl7").forEach((s, k) => { s.tabIndex = k === car7 ? 0 : -1; });
   }
-  const carAuto = () => { clearInterval(carT); if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) carT = setInterval(() => { if (!$("#home").hidden && !document.hidden && !document.querySelector("dialog[open]") && !$("#car7").matches(":hover, :focus-within")) carGo(car7 + 1); }, 7000); };
+  const carAuto = () => { clearInterval(carT); if (!isLite() && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) carT = setInterval(() => { if (!$("#home").hidden && !document.hidden && !document.querySelector("dialog[open]") && !$("#car7").matches(":hover, :focus-within")) carGo(car7 + 1); }, 7000); };
   { let x0 = null, moved = false; const el = $("#car7"); carAuto();
     el.addEventListener("pointerdown", (e) => { x0 = e.clientX; moved = false; });
     window.addEventListener("pointerup", (e) => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 45) { moved = true; carGo(car7 + (d < 0 ? 1 : -1)); carAuto(); setTimeout(() => { moved = false; }, 60); } });
@@ -1118,10 +1101,11 @@
     $("#toplist").innerHTML = list.length ? list.map((p, i) =>
       `<div class="toprow" data-id="${esc(p.id)}">
         <div class="rank">${i + 1}</div>
-        <div class="th" style="${cover(p) ? `background-image:url('${esc(cover(p))}')` : ""}">${cover(p) ? "" : "✝"}</div>
+        <div class="th" ${coverAttr(p)}>${cover(p) ? "" : "✝"}</div>
         <div>${p.kind === "mix" ? `<span class="badge">${T("микс")}</span>` : ""}${typeBadges(p)}<b>${esc(p.title)}</b></div>
         ${heartBtn(p)}
       </div>`).join("") : `<p class="empty">${T("Пока никто не поставил сердечко. Будь первой(ым) ♡")}</p>`;
+    watchThumbs("#toplist");
     $$("#toplist .toprow").forEach((r) => r.addEventListener("click", (e) => {
       if (e.target.closest("[data-heart]")) return;
       navList = []; openPost(r.dataset.id);
@@ -1162,7 +1146,6 @@
   const navIdx = () => navList.indexOf(openId);
   function navHtml(p) {
     const i = navIdx(); if (i < 0 || navList.length < 2) return "";
-    if (root.dataset.design !== "v3") return `<div class="pnav"><button type="button" data-pnav="-1" title="${T("Предыдущая (←)")}">${T("← назад")}</button><span class="dim">${T("{a} из {b}", { a: i + 1, b: navList.length })}</span><button type="button" data-pnav="1" title="${T("Следующая (→)")}">${T("дальше →")}</button></div>`;
     return `<p class="pcount">${T("{a} из {b}", { a: i + 1, b: navList.length })}</p>`;
   }
   function stepPost(d) {
@@ -1351,11 +1334,10 @@
     } catch (e) { $("#grid").innerHTML = `<p class="empty" style="grid-column:1/-1">${T("Не удалось загрузить посты.")}</p>`; }
   }
   renderChips();
-  relocate();
-  if (root.dataset.design === "v3") showTab("home", true);
+  showTab("home", true);
   try {   // после смены языка возвращаемся на ту же вкладку
     const back = sessionStorage.getItem("lora_tab"); sessionStorage.setItem("lora_tab", "");
-    if (TABS.includes(back) && !location.hash && (back !== "home" || root.dataset.design === "v3")) showTab(back, true);
+    if (TABS.includes(back) && !location.hash) showTab(back, true);
   } catch (e) {}
   load().then(applyHash);
   if (own) api.ownEnter(readOwn()).then((p) => {
@@ -1733,16 +1715,16 @@
     if (!a) { artOpen = null; $("#artListView").hidden = false; $("#artReader").hidden = true; return; }
     const tabs = a.content.tabs;
     if (artTabIdx >= tabs.length) artTabIdx = 0;
-    const t = tabs[artTabIdx], atelier = root.dataset.design === "v3";
+    const t = tabs[artTabIdx];
     $("#artListView").hidden = true;
     const r = $("#artReader"); r.hidden = false; setHash("article=" + a.id);
     r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">${T("← ко всем статьям")}</button><span style="display:flex;gap:8px"><button class="linkbtn" type="button" data-copylink="article:${esc(a.id)}" title="${T("Скопировать ссылку на эту статью")}">${T("🔗 Ссылка")}</button>${aHeart(a)}${aFavBtn(a)}</span></div>
       <div class="preader">${artNav.length > 1 && artNav.includes(a.id) ? `<div class="pseals"><button type="button" class="pseal p" data-astep="-1" aria-label="${T("Предыдущая статья")}" title="${T("Предыдущая статья")}"><span>‹</span></button><button type="button" class="pseal n" data-astep="1" aria-label="${T("Следующая статья")}" title="${T("Следующая статья")}"><span>›</span></button></div>` : ""}
-      <div class="pp ppost artview${atelier ? "" : " qthread"}"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span><div class="phead">
+      <div class="pp ppost artview"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span><div class="phead">
         <h2>${esc(a.title)}</h2>
         ${a.description ? `<p class="dim">${F.inline(a.description)}</p>` : ""}
         ${a.tags.length ? `<p>${a.tags.map((x) => `<span class="tg badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-        ${atelier && artNav.length > 1 && artNav.includes(a.id) ? `<p class="pcount">${T("{a} из {b}", { a: artNav.indexOf(a.id) + 1, b: artNav.length })}</p>` : ""}</div><div class="aclr"></div>
+        ${artNav.length > 1 && artNav.includes(a.id) ? `<p class="pcount">${T("{a} из {b}", { a: artNav.indexOf(a.id) + 1, b: artNav.length })}</p>` : ""}</div><div class="aclr"></div>
         ${tabs.length > 1 ? `<div class="ptabs">${tabs.map((x, i) => `<button type="button" data-atab="${i}" class="${i === artTabIdx ? "on" : ""}">${esc(x.title || T("Вкладка {n}", { n: i + 1 }))}</button>`).join("")}</div>` : ""}
         ${t ? t.blocks.map((b) => `<div class="art-block">
             ${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.caption || "")}" loading="lazy" data-azoom>` : ""}
