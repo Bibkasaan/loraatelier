@@ -1487,3 +1487,27 @@ html[data-lite]:not([data-skin]) body :is(.pp, .ppost, .pqa)::after { border-ima
 html[data-lite]:not([data-skin]) body .tile::after { border-image-slice: 265 160 !important; }
 html[data-lite]:not([data-skin]) body .artcard::after { border-image-slice: 160 265 !important; }
 @media (max-width: 760px) { html[data-lite]:not([data-skin]) body .artcard::after { border-image-slice: 265 160 !important; } }
+
+/* ===== первый визит: выбор оформления (окно открывается поверх Lite, поэтому без фильтров и анимаций) ===== */
+html[data-design="v3"] body #dlgLook { max-width: min(1000px, 98vw); max-height: 100vh; max-height: 100dvh; overflow: hidden auto; padding: 10px; background: none; border: 0; box-shadow: none; border-radius: 0; }
+html[data-design="v3"] body #dlgLook::before { display: none; }
+html[data-design="v3"] body .plook { --pi: var(--i-t_led); --pb: 60px; padding: 36px 58px 38px; }
+html[data-design="v3"][data-look="e"] body .plook h2 { margin: 0 0 6px; text-align: center; outline: none; }
+.plook .lk-lang { display: flex; justify-content: center; gap: 4px; margin: 0 0 8px; direction: ltr; }
+.plook .lk-lang button { min-height: 32px; padding: 2px 12px; font: inherit; font-size: .95rem; color: inherit; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+.plook .lk-lang .on { border-color: rgb(var(--w-8e1a2e)); }
+.plook :is(.lk-sub, .lk-foot) { text-align: center; }
+.plook .lk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin: 10px 0 12px; }
+.plook .lk { display: flex; flex-direction: column; padding: 10px 10px 16px; background: rgba(255,255,255,.34); border: 1px solid rgba(var(--w-5a2a30),.35); cursor: pointer; }
+.plook .lk:hover, .plook .lk:focus-within { background: rgba(255,255,255,.55); border-color: rgb(var(--w-8e1a2e)); }
+.plook .lk img { display: block; width: 100%; height: auto; background: #2a2a2c; }
+.plook .lk h3 { margin: 12px 6px 6px; font: 600 1.6rem/1.1 var(--gothic); color: var(--wine7); }
+.plook .lk ul { margin: 0 6px 10px; padding-inline-start: 18px; line-height: 1.35; }
+.plook .lk li { margin: 0 0 4px; }
+.plook .lk .lk-for { margin: auto 6px 12px; font-weight: 700; }
+.plook .lk .btn { align-self: center; }
+@media (max-width: 700px) {
+  html[data-design="v3"] body #dlgLook { padding: 4px; }
+  html[data-design="v3"] body .plook { --pb: 40px !important; padding: 34px 26px 34px !important; }
+  .plook .lk-two { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
