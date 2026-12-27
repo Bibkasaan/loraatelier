@@ -8,12 +8,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}document.documentElement.dataset.theme='dark';document.documentElement.dataset.design='v3';try{var d=localStorage.getItem('lora_design');if(d&&d!=='v3')document.documentElement.dataset.lite='';}catch(e){}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}try{if(sessionStorage.getItem('lora_o')||localStorage.getItem('lora_o')){var o=document.documentElement;o.dataset.skin='own';var s=document.createElement('style');s.id='ownCss';s.textContent=localStorage.getItem('lora_oc')||'';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(s);});}}catch(e){}</script>
-<script src="i18n.js?v=2"></script>
+<script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}document.documentElement.dataset.theme='dark';document.documentElement.dataset.design='v3';try{var d=localStorage.getItem('lora_design');if(d&&d!=='v3')document.documentElement.dataset.lite='';if(!d&&(localStorage.getItem('lora_ask')||!Object.keys(localStorage).some(function(k){return k.indexOf('lora_')===0;}))){localStorage.setItem('lora_ask','1');document.documentElement.dataset.ask='';document.documentElement.dataset.lite='';}}catch(e){}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}try{if(sessionStorage.getItem('lora_o')||localStorage.getItem('lora_o')){var o=document.documentElement;o.dataset.skin='own';var s=document.createElement('style');s.id='ownCss';s.textContent=localStorage.getItem('lora_oc')||'';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(s);});}}catch(e){}</script>
+<script src="i18n.js?v=3"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -283,6 +283,42 @@
   <div class="call-ph" id="callPh"><img class="ph-on" data-src="g4-phone" alt="" draggable="false"><img class="ph-off" data-src="g4-phone-off" alt="" draggable="false"></div>
 </div>
 <div id="toast"></div>
+
+<!-- Первый визит: какое оформление выбрать -->
+<dialog id="dlgLook" aria-labelledby="lookTitle">
+  <div class="pp plook">
+    <div class="lk-lang" id="lookLang" role="group" aria-label="Язык">
+      <button type="button" data-lang="ru" lang="ru">Русский</button><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="he" lang="he">עברית</button>
+    </div>
+    <h2 id="lookTitle" tabindex="-1" autofocus>Какое оформление выбрать?</h2>
+    <p class="lk-sub">Содержание сайта одинаковое. Разница в эффектах и скорости.</p>
+    <div class="lk-two">
+      <article class="lk" data-pick="v3">
+        <img data-look-img="v3" width="840" height="600" alt="Превью: Ателье">
+        <h3>Ателье</h3>
+        <ul>
+          <li>Все анимации и мягкие тени, бумага лежит чуть наклонно</li>
+          <li>Новости на главной листаются сами</li>
+          <li>Картинки в полном размере</li>
+        </ul>
+        <p class="lk-for">Для компьютера или быстрого телефона</p>
+        <button type="button" class="btn red">Выбрать Ателье</button>
+      </article>
+      <article class="lk" data-pick="lite">
+        <img data-look-img="lite" width="840" height="600" alt="Превью: Ателье (Lite)">
+        <h3>Ателье (Lite)</h3>
+        <ul>
+          <li>Почти без анимаций, тени проще, бумага лежит ровно</li>
+          <li>Новости листаешь вручную</li>
+          <li>Картинки легче: главная загружает примерно в 3 раза меньше данных</li>
+        </ul>
+        <p class="lk-for">Для слабого устройства или медленного интернета</p>
+        <button type="button" class="btn red">Выбрать Lite</button>
+      </article>
+    </div>
+    <p class="lk-foot">Передумать можно в любой момент: кнопка ☾ вверху страницы.</p>
+  </div>
+</dialog>
 
 <!-- Отправить заявку -->
 <dialog id="dlgSubmit">
@@ -763,10 +799,33 @@
     if (e.target.closest("#artBack, #qaBack")) rustle("fold");
     else if (e.target.closest("button[data-thread]") || (e.target.closest("[data-art]") && !e.target.closest("[data-art] :is(a, button)"))) rustle("paper");
   }, true);
-  $$("dialog").forEach((d) => {
+  $$("dialog:not(#dlgLook)").forEach((d) => {
     d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
     d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => d.close()));
   });
+
+  // ---- первый визит: вопрос об оформлении ----
+  // data-ask ставит скрипт в <head>, если в этом браузере ещё нет ни одной записи сайта. Пока ответа нет, страница грузится как Lite
+  let lookDone = Promise.resolve();
+  if ("ask" in root.dataset) {
+    const d = $("#dlgLook");
+    $$("[data-look-img]").forEach((im) => { im.src = `look-${im.dataset.lookImg}-${LANG.lang}.webp`; });
+    $$("#lookLang [data-lang]").forEach((b) => { b.classList.toggle("on", b.dataset.lang === LANG.lang); b.setAttribute("aria-pressed", b.dataset.lang === LANG.lang); b.addEventListener("click", () => LANG.set(b.dataset.lang)); });
+    lookDone = new Promise((ok) => {
+      const pick = (v) => {
+        if (!("ask" in root.dataset)) return;
+        delete root.dataset.ask; applyDesign(v);
+        try { localStorage.removeItem("lora_ask"); } catch (e) {}
+        if (d.open) d.close();
+        if (SND.on) SND.init();
+        ok();
+      };
+      d.addEventListener("click", (e) => { const c = e.target.closest("[data-pick]"); if (c) pick(c.dataset.pick); });
+      d.addEventListener("cancel", (e) => e.preventDefault());
+      d.addEventListener("close", () => pick("v3"));   // браузер всё же закрыл окно без ответа: обычное «Ателье»
+    });
+    d.showModal(); d.scrollTop = 0;
+  }
 
   // ---- вкладки ----
   const TABS = ["home", "board", "gallery", "mixes", "top", "articles", "qa", "links"];
@@ -836,6 +895,7 @@
   });
   const parseHash = () => { const m = location.hash.match(/^#(lora|mix|article|qa)=([\w%-]+)$/); return m ? { kind: m[1], id: decodeURIComponent(m[2]) } : null; };
   async function applyHash() {
+    await lookDone;   // сначала ответ об оформлении, потом пост по ссылке
     const h = parseHash(); if (!h) return;
     if (h.kind === "lora" || h.kind === "mix") {
       showTab(h.kind === "mix" ? "mixes" : "gallery", true);
