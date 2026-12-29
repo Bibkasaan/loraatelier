@@ -1634,12 +1634,13 @@ html[data-design="v3"] .art-div { background: rgb(var(--w-7a1428)); opacity: 1; 
 @media (prefers-reduced-motion: reduce) { .ltopic > summary, .ltopic > summary::after { transition: none; } .ltopic > summary:hover { transform: none; } }
 html[data-lite]:not([data-skin]) .ltopic > summary { --ps: 90; }
 html[data-lite] .ltopic > summary::before { filter: none; }
-.ltopic .lt-c { flex: none; width: 132px; height: 92px; object-fit: cover; border: 4px solid #efe8db; box-shadow: 0 3px 7px rgba(0,0,0,.4); }
+.ltopic .lt-c { flex: none; box-sizing: border-box; width: 300px; height: auto; max-height: 210px; object-fit: cover; border: 4px solid #efe8db; box-shadow: 0 3px 7px rgba(0,0,0,.4); }
 .ltopic .lt-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ltopic .lt-t b { display: block; font: 600 1.75rem/1.15 var(--serif); }
 .ltopic .lt-d { display: block; margin-top: 4px; color: var(--dim); }
 .ltopic .lt-n { flex: none; font: 600 1.25rem/1 var(--serif); color: var(--dim); }
 .ltopic .lt-list { padding: 12px 0 10px; }
 @media (max-width: 900px) { .ltopic > summary { min-height: 88px; padding: 22px 28px; gap: 14px; } .ltopic .lt-t b { font-size: 1.45rem; } }
-@media (max-width: 520px) { .ltopic > summary:has(.lt-c) { flex-wrap: wrap; } .ltopic .lt-c { box-sizing: border-box; width: 100%; height: 150px; } }
+@media (max-width: 900px) { .ltopic .lt-c { width: 230px; } }
+@media (max-width: 640px) { .ltopic > summary:has(.lt-c) { flex-wrap: wrap; } .ltopic .lt-c { width: 100%; max-height: 230px; } }
 [dir="rtl"] .ltopic :is(.lt-t b, .lt-d) { unicode-bidi: plaintext; text-align: right; }
