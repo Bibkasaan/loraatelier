@@ -1621,21 +1621,23 @@ html[data-design="v3"] .env3-win #orderInfo summary { color: rgb(var(--w-6f1223)
 html[data-design="v3"] .art-div { background: rgb(var(--w-7a1428)); opacity: 1; }
 @media (max-width: 640px) { html[data-design="v3"] .art-div { -webkit-mask-size: auto 26px; mask-size: auto 26px; } }
 
-/* ===== ссылки по темам ===== */
-.ltopic { margin: 0 0 14px; }
-.ltopic > summary { display: flex; align-items: center; gap: 14px; padding: 12px 16px; cursor: pointer; list-style: none; background: var(--panel); border: 1px solid var(--line2); border-radius: 4px; color: var(--ink); transition: border-color .2s; }
+/* ===== ссылки по темам: закрытая тема на рваной бумаге, открытая на бордовой ===== */
+.ltopic { margin: 0 0 12px; }
+.ltopic > summary { --pi: var(--i-t_ash); --ps: 180; --ink: rgb(var(--w-7a1428)); --dim: #5d4542; position: relative; isolation: isolate; display: flex; align-items: center; gap: 18px; min-height: 104px; padding: 24px 40px; cursor: pointer; list-style: none; color: var(--ink); transition: transform .25s; }
 .ltopic > summary::-webkit-details-marker { display: none; }
-.ltopic > summary::before { content: "+"; flex: none; width: 1em; text-align: center; font: 600 1.6rem/1 var(--serif); color: var(--red2); }
-.ltopic[open] > summary::before { content: "−"; }
-.ltopic > summary:hover { border-color: var(--red2); }
+.ltopic > summary::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 1px solid transparent; border-image: var(--pi) var(--ps) fill / 44px / 0 round; filter: drop-shadow(0 6px 8px rgba(0,0,0,.55)); pointer-events: none; }
+.ltopic > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin-top: -6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .25s; }
+.ltopic[open] > summary { --pi: var(--i-t_wine); --ink: #f6ebe4; --dim: rgb(var(--w-dcc3bd)); }
+.ltopic[open] > summary::after { margin-top: 6px; transform: rotate(225deg); }
 .ltopic > summary:focus-visible { outline: 2px solid var(--red2); outline-offset: 3px; }
+@media (hover: hover) { .ltopic > summary:hover { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .ltopic > summary, .ltopic > summary::after { transition: none; } .ltopic > summary:hover { transform: none; } }
+html[data-lite]:not([data-skin]) .ltopic > summary { --ps: 90; }
+html[data-lite] .ltopic > summary::before { filter: none; }
 .ltopic .lt-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ltopic .lt-t b { display: block; font: 600 1.5rem/1.2 var(--serif); }
-.ltopic .lt-d { display: block; margin-top: 2px; color: var(--dim); }
-.ltopic .lt-n { flex: none; min-width: 1.9em; padding: 2px 8px; text-align: center; border: 1px solid var(--line2); border-radius: 999px; color: var(--dim); }
-.ltopic .lt-list { padding-top: 16px; }
-/* как кнопки меню: закрытая тема бумажная, открытая бордовая */
-html[data-design="v3"] .ltopic > summary { --ink: #2a1a1c; --dim: #5d4542; --line2: rgba(var(--w-5a2a30),.5); --red2: rgb(var(--w-8e1a2e)); padding: 14px 20px; background: linear-gradient(#ddd3c4, #c9bead); border: 1px solid rgba(var(--w-3c1e1e),.6); box-shadow: 0 5px 10px rgba(0,0,0,.45); }
-html[data-design="v3"] .ltopic > summary:hover { --ink: rgb(var(--w-7a1428)); }
-html[data-design="v3"] .ltopic[open] > summary { --ink: #f6ebe4; --dim: rgb(var(--w-dcc3bd)); --line2: rgba(246,235,228,.5); --red2: #f6ebe4; background: rgb(var(--w-8e1a2e)); }
+.ltopic .lt-t b { display: block; font: 600 1.75rem/1.15 var(--serif); }
+.ltopic .lt-d { display: block; margin-top: 4px; color: var(--dim); }
+.ltopic .lt-n { flex: none; font: 600 1.25rem/1 var(--serif); color: var(--dim); }
+.ltopic .lt-list { padding: 12px 0 10px; }
+@media (max-width: 900px) { .ltopic > summary { min-height: 88px; padding: 22px 28px; gap: 14px; } .ltopic .lt-t b { font-size: 1.45rem; } }
 [dir="rtl"] .ltopic :is(.lt-t b, .lt-d) { unicode-bidi: plaintext; text-align: right; }
