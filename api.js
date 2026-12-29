@@ -577,6 +577,14 @@
       return { on: true, image_url: artUrl(b.image), link: b.link || "", alt: b.alt || "", image: b.image };
     },
 
+    // условия и сроки у формы заявки: { notice, until, text }
+    async orderInfo() {
+      if (!live) return demoDb().order_info || null;
+      const { data, error } = await sb.rpc("order_info");
+      if (error) throw netErr(error);
+      return data;
+    },
+
     // altPassword: если передан, заявка отправляется как секретная (видна только закрытой версии); неверный пароль -> null
     async submit(type, character, source, requester, altPassword) {
       if (!TYPES.includes(type)) type = "character";
@@ -946,6 +954,7 @@
           tags: cleanRows(post.tags), alt_tags: cleanRows(post.alt_tags), labels: cleanLabels(post.labels),
           pinned: !!post.pinned, draft: !!post.draft, publish_at: post.publish_at || null
         };
+        if (post.link_image) row.link_image = post.link_image;
         if (post.variant_of) row.variant_of = post.variant_of;
         if (!live) {
           const d = demoDb();
@@ -1005,7 +1014,7 @@
         }
         const { error } = await sb.from("posts").delete().eq("id", post.id);
         if (error) throw error;
-        for (const im of post.images || []) { try { await removeStored(im.image_url); } catch (e) {} }
+        for (const u of [...(post.images || []).map((im) => im.image_url), post.link_image]) if (u) { try { await removeStored(u); } catch (e) {} }
       },
       async imageAdd(postId, file, caption, position, audience) {
         if (!live) {
@@ -1444,6 +1453,15 @@
         const { error } = await sb.rpc("own_code_set", { p_code: code });
         if (error) throw /same_as_alt/.test(error.message) ? new Error("Этот код уже занят паролем закрытой версии, придумай другой") : error;
       },
+
+      async orderInfoSet(p) {
+        if (!live) { const d = demoDb(); d.order_info = p; return demoSave(d); }
+        const { error } = await sb.rpc("order_info_set", { p });
+        if (error) throw netErr(error);
+      },
+      // картинка для ссылки на пост: загрузить новую, убрать старую
+      linkImageUpload: (file) => uploadFile(file),
+      linkImageRemove: (url) => removeStored(url),
 
       // резервная копия
       async backupExport() {

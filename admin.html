@@ -9,8 +9,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="style.css?v=21">
-<link rel="stylesheet" href="panel.css?v=3">
+<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="panel.css?v=4">
 <script src="supabase.js?v=2.121.0"></script>
 </head>
 <body id="pn" data-panel="admin">
@@ -135,6 +135,17 @@
               </div>
               <button class="lnk bad" type="button" id="postDel">Удалить пост</button>
             </div>
+            <div class="panel" id="linkPanel">
+              <h3>Карточка ссылки</h3>
+              <p class="hint">Так ссылка на пост выглядит в Telegram. Если картинку не выбрать, будет обложка поста.</p>
+              <div class="lcard"><div id="lcPic"></div><b id="lcT"></b><small id="lcD"></small></div>
+              <label class="btn small lcup">Своя картинка<input type="file" id="lcFile" accept="image/*"></label>
+              <button class="btn small" type="button" id="lcPick">Взять из поста</button>
+              <button class="lnk bad" type="button" id="lcReset">Вернуть обложку</button>
+              <div id="lcList" class="lclist" hidden></div>
+              <div id="lcMsg"></div>
+              <p class="hint">Карточка обновляется не сразу, обычно в течение получаса после сохранения. Если Telegram показывает старую, отправь ссылку боту <a href="https://t.me/WebpageBot" target="_blank" rel="noopener noreferrer">@WebpageBot</a>.</p>
+            </div>
           </div>
         </div>
         <div class="savebar"><span id="postState" role="status"></span><button class="btn red" type="submit" id="postSave">Опубликовать</button></div>
@@ -169,6 +180,16 @@
       </div>
       <div class="panel"><div id="list"></div>
         <div class="row" id="archRow" hidden><button class="btn small" type="button" id="archDone">Убрать все готовые в архив</button></div></div>
+      <details class="panel fold"><summary>Условия и сроки у формы</summary>
+        <form id="fOrder">
+          <p class="hint">Заказчик видит это над формой заявки.</p>
+          <label for="oiN">Объявление, видно сразу</label><input id="oiN" name="notice" maxlength="300" placeholder="например: в январе очередь идёт медленнее">
+          <label for="oiU">Показывать объявление до этого дня включительно, пусто = всегда</label><input id="oiU" name="until" type="date">
+          <label for="oiT">Условия, открываются по нажатию</label><textarea id="oiT" name="text" rows="8" maxlength="3000" data-fmt></textarea>
+          <div id="orderMsg"></div>
+          <div class="row"><button class="btn red" type="submit">Сохранить</button></div>
+        </form>
+      </details>
       <details class="panel fold"><summary>Добавить карточку вручную</summary>
         <form id="fAdd">
           <div class="g2">
@@ -432,8 +453,8 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="api.js?v=16"></script>
+<script src="api.js?v=17"></script>
 <script src="collage.js?v=2"></script>
-<script src="panel.js?v=17"></script>
+<script src="panel.js?v=18"></script>
 </body>
 </html>
