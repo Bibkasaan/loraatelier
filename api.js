@@ -643,6 +643,18 @@
       return data;
     },
 
+    // уведомления заказчику в Telegram: [{ code, linked, url }], пусто, если бот не подключён
+    async tgLinks(codes) {
+      if (!live || !codes.length) return [];
+      const { data, error } = await sb.rpc("tg_links", { p_codes: codes.slice(0, 50), p_lang: (window.LoraLang && window.LoraLang.lang) || "ru" });
+      if (error) throw netErr(error);
+      return data || [];
+    },
+    async tgUnlink(code) {
+      const { error } = await sb.rpc("tg_unlink", { p_code: code });
+      if (error) throw netErr(error);
+    },
+
     // ---------- Вопрос-ответ ----------
     async qaThreads() {
       if (!live) {
