@@ -1612,3 +1612,7 @@ html[data-tg][data-design="v3"] .wrap > .tgfull { position: absolute; z-index: 6
 html[data-design="v3"] .env3-win #orderInfo { color: #2a1a1c; font-size: 1.18rem; line-height: 1.4; }
 html[data-design="v3"] .env3-win #orderInfo .oi-n { background: rgba(255,255,255,.35); border-color: rgb(var(--w-8e1a2e)); color: #2a1a1c; }
 html[data-design="v3"] .env3-win #orderInfo summary { color: rgb(var(--w-6f1223)); }
+
+/* Разделители в статьях: на светлой бумаге кружево цвета фона не видно */
+html[data-design="v3"] .art-div { background: rgb(var(--w-7a1428)); opacity: 1; }
+@media (max-width: 640px) { html[data-design="v3"] .art-div { -webkit-mask-size: auto 26px; mask-size: auto 26px; } }
