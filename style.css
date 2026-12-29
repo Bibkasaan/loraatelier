@@ -1189,6 +1189,10 @@ html[data-design="v3"] .cloth7 { bottom: 278px; } @media (max-width: 900px) { ht
 html[data-design="v3"] .env3-win .msg { font-size: 1.24rem; line-height: 1.5; } html[data-design="v3"] .env3-win .msg b { -webkit-text-stroke: .4px currentColor; } html[data-design="v3"] .env3-win .pill { font-size: 1.1rem; line-height: 1.35; }
 /* в коде важно различать О и 0, поэтому он основным шрифтом */
 html[data-design="v3"] .env3-win input[name="code"], html[data-design="v3"] .env3-win code { font-family: var(--serif); font-size: 1.12rem; letter-spacing: .06em; }
+/* текст письма: Caveat (The Caveat Project Authors, SIL OFL 1.1), читается легче, чем Flores del Sol; заголовок письма остаётся на Flores */
+@font-face { font-family: "Caveat Letter"; font-weight: 500 700; font-display: swap; size-adjust: 120%; src: url("font-caveat.woff2") format("woff2"); }
+html[data-design="v3"] .env3-win { --script: "Caveat Letter", "Gveret Levin", "Frank Ruhl Libre", cursive; font-weight: 500; }
+html[data-design="v3"] .env3-win :is(label, input, select, textarea, .btn) { font-weight: 500; }
 @font-face { font-family: "Flores Dot"; unicode-range: U+B7, U+26, U+2116, U+25; src: url("font-greengoth.woff2") format("woff2"); }
 
 /* ===== версия 4: ярлык, рамки, окно поста ===== */
