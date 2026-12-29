@@ -23,11 +23,11 @@
 (function(){var n=new Date(),m=n.getMonth(),r=document.documentElement;if(m!==11&&!(m===0&&n.getDate()<15))return;r.dataset.season='ny';try{if(localStorage.getItem('lora_ny')==='0')return;}catch(e){}r.dataset.ny='';})();</script>
 <script>/* открыто внутри Telegram: только тогда подключаем его скрипт и tg.js, обычный сайт их не грузит */
 (function(){var t=/tgWebApp(Data|Version|Platform)=/.test(location.hash);try{t=t||/tgWebAppVersion/.test(sessionStorage.getItem('__telegram__initParams')||'');}catch(e){}if(!t)return;document.documentElement.dataset.tg='';document.write('<script src="telegram-web-app.js?v=8.0.2"><\/script><script src="tg.js?v=1"><\/script>');})();</script>
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script src="supabase.js?v=2.121.0"></script>
 
 
@@ -463,7 +463,7 @@
 
 <script>LoraLang.apply(document.body)</script>
 <script src="config.js"></script>
-<script src="api.js?v=16"></script>
+<script src="api.js?v=18"></script>
 <script>
 (function () {
   const C = window.SITE_CONFIG, api = window.LoraApi;
@@ -1835,14 +1835,11 @@
     } finally { btn.disabled = false; }
   });
 
-  // ---- Полезные ссылки ----
-  async function loadLinks() {
-    const box = $("#linksList");
-    try {
-      const list = await api.links();
-      box.innerHTML = list.length ? list.map((l) => {
-        const au = safeHttp(l.author_url), su = safeHttp(l.site_url);
-        return `<article class="linkcard">
+  // ---- Полезные ссылки: темы раскрываются, внутри карточки ----
+  const topicsOpen = new Set();
+  const linkCard = (l) => {
+    const au = safeHttp(l.author_url), su = safeHttp(l.site_url);
+    return `<article class="linkcard">
           ${l.image_url ? `<img src="${esc(l.image_url)}" alt="" loading="lazy">` : ""}
           <div>
             <h3>${esc(TC(l.title))}</h3>
@@ -1853,9 +1850,25 @@
               ${su ? `<a class="btn small" href="${esc(su)}" target="_blank" rel="noopener noreferrer nofollow">${T("Перейти на сайт ↗")}</a>` : ""}
             </div>
           </div></article>`;
-      }).join("") : `<div class="empty">${T("Пока ничего нет.")}</div>`;
+  };
+  async function loadLinks() {
+    const box = $("#linksList");
+    try {
+      const [list, topics] = await Promise.all([api.links(), api.linkTopics()]);
+      const known = new Set(topics.map((t) => t.id)), rest = list.filter((l) => !known.has(l.topic_id));
+      // пустые темы не показываем; ссылки без темы идут последними
+      const groups = topics.map((t) => ({ id: t.id, title: TC(t.title), body: t.body, items: list.filter((l) => l.topic_id === t.id) })).filter((g) => g.items.length);
+      if (!groups.length) { box.innerHTML = rest.length ? rest.map(linkCard).join("") : `<div class="empty">${T("Пока ничего нет.")}</div>`; return; }
+      if (rest.length) groups.push({ id: "", title: T("Разное"), items: rest });
+      box.innerHTML = groups.map((g) => `<details class="ltopic" data-topic="${esc(g.id)}"${groups.length === 1 || topicsOpen.has(g.id) ? " open" : ""}>
+          <summary><span class="lt-t"><b>${esc(g.title)}</b>${g.body ? `<span class="lt-d">${F.inline(TC(g.body))}</span>` : ""}</span><span class="lt-n">${g.items.length}</span></summary>
+          <div class="lt-list">${g.items.map(linkCard).join("")}</div></details>`).join("");
     } catch (e) { box.innerHTML = `<div class="empty">${T("Не удалось загрузить ссылки. Попробуй позже.")}</div>`; }
   }
+  $("#linksList").addEventListener("toggle", (e) => {
+    const d = e.target; if (!d.matches || !d.matches(".ltopic")) return;
+    if (d.open) topicsOpen.add(d.dataset.topic); else topicsOpen.delete(d.dataset.topic);
+  }, true);
 
   // ---- Статьи ----
   let arts = [], artMine = new Set(), artTag = "", artFavOnly = false, artOpen = null, artTabIdx = 0, artLoaded = false, artNav = [];

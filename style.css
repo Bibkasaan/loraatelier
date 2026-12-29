@@ -1620,3 +1620,22 @@ html[data-design="v3"] .env3-win #orderInfo summary { color: rgb(var(--w-6f1223)
 /* Разделители в статьях: на светлой бумаге кружево цвета фона не видно */
 html[data-design="v3"] .art-div { background: rgb(var(--w-7a1428)); opacity: 1; }
 @media (max-width: 640px) { html[data-design="v3"] .art-div { -webkit-mask-size: auto 26px; mask-size: auto 26px; } }
+
+/* ===== ссылки по темам ===== */
+.ltopic { margin: 0 0 14px; }
+.ltopic > summary { display: flex; align-items: center; gap: 14px; padding: 12px 16px; cursor: pointer; list-style: none; background: var(--panel); border: 1px solid var(--line2); border-radius: 4px; color: var(--ink); transition: border-color .2s; }
+.ltopic > summary::-webkit-details-marker { display: none; }
+.ltopic > summary::before { content: "+"; flex: none; width: 1em; text-align: center; font: 600 1.6rem/1 var(--serif); color: var(--red2); }
+.ltopic[open] > summary::before { content: "−"; }
+.ltopic > summary:hover { border-color: var(--red2); }
+.ltopic > summary:focus-visible { outline: 2px solid var(--red2); outline-offset: 3px; }
+.ltopic .lt-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ltopic .lt-t b { display: block; font: 600 1.5rem/1.2 var(--serif); }
+.ltopic .lt-d { display: block; margin-top: 2px; color: var(--dim); }
+.ltopic .lt-n { flex: none; min-width: 1.9em; padding: 2px 8px; text-align: center; border: 1px solid var(--line2); border-radius: 999px; color: var(--dim); }
+.ltopic .lt-list { padding-top: 16px; }
+/* как кнопки меню: закрытая тема бумажная, открытая бордовая */
+html[data-design="v3"] .ltopic > summary { --ink: #2a1a1c; --dim: #5d4542; --line2: rgba(var(--w-5a2a30),.5); --red2: rgb(var(--w-8e1a2e)); padding: 14px 20px; background: linear-gradient(#ddd3c4, #c9bead); border: 1px solid rgba(var(--w-3c1e1e),.6); box-shadow: 0 5px 10px rgba(0,0,0,.45); }
+html[data-design="v3"] .ltopic > summary:hover { --ink: rgb(var(--w-7a1428)); }
+html[data-design="v3"] .ltopic[open] > summary { --ink: #f6ebe4; --dim: rgb(var(--w-dcc3bd)); --line2: rgba(246,235,228,.5); --red2: #f6ebe4; background: rgb(var(--w-8e1a2e)); }
+[dir="rtl"] .ltopic :is(.lt-t b, .lt-d) { unicode-bidi: plaintext; text-align: right; }
