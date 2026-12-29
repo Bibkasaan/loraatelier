@@ -792,9 +792,9 @@
   });
 
   let toastTimer;
-  function toast(text, ok) {
+  function toast(text, ok, ms) {
     $("#toast").innerHTML = `<div class="msg ${ok ? "ok" : "err"}">${esc(text)}</div>`;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => ($("#toast").innerHTML = ""), 3500);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => ($("#toast").innerHTML = ""), ms || 3500);
   }
 
   // ---- окна ----
@@ -1619,7 +1619,7 @@
     for (const x of wait) {
       try { const r = await api.check(x.c); if (r && r.status !== x.s) { news.push(r); saveCode(x.c, r.status); } } catch (e) { return; }
     }
-    if (news.length) toast(news.map((r) => T("Твоя заявка «{name}»: {status}", { name: r.character_name, status: (ST[r.status] || r.status).toLowerCase() })).join(" · "));
+    if (news.length) toast(news.map((r) => T("Твоя заявка «{name}»: {status}", { name: r.character_name, status: (ST[r.status] || r.status).toLowerCase() })).join(" · "), true, 12000);
   })();
 
   // ---- недельный лимит заявок ----
