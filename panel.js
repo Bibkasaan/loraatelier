@@ -813,6 +813,36 @@
   const linksOf = (tid) => linkRows.filter((l) => (topicRows.some((t) => t.id === l.topic_id) ? l.topic_id : "") === tid);
   const topicOpts = (cur) => [{ id: "", title: "Без темы" }, ...topicRows].map((t) => `<option value="${esc(t.id)}"${t.id === (cur || "") ? " selected" : ""}>${esc(t.title)}</option>`).join("");
   async function loadLinksAdmin() { [linkRows, topicRows] = await Promise.all([api.links(), api.linkTopics()]); drawLinks(); }
+  // обложки тем: ключ = id темы или "new"; { file, url } = новая картинка, null = убрать, нет ключа = без изменений
+  const covers = new Map();
+  const coverBox = (key, url) => {
+    const c = covers.get(key), src = c === null ? "" : c ? c.url : url || "";
+    return `<span class="lb">Обложка</span><div class="tcov" data-cov="${esc(key)}">${src ? `<img src="${esc(src)}" alt="">` : `<i>Без обложки</i>`}
+      <label class="btn small lcup">${src ? "Заменить картинку" : "Выбрать картинку"}<input type="file" accept="image/*"></label>${src ? `<button class="lnk bad" data-t="nocover" type="button">Убрать</button>` : ""}</div>`;
+  };
+  const coverWrap = (key) => (key === "new" ? $("#ftCover") : $$("#linkRows [data-topic]").find((x) => x.dataset.topic === key).querySelector(".tcw"));
+  function setCover(key, v) {
+    const old = covers.get(key); if (old) URL.revokeObjectURL(old.url);
+    if (v === undefined) covers.delete(key); else covers.set(key, v);
+    const t = topicRows.find((x) => x.id === key); coverWrap(key).innerHTML = coverBox(key, t && t.cover_url);
+  }
+  on("#linkx", "change", async (e) => {
+    const f = e.target.type === "file" && e.target.files[0], key = f && e.target.closest("[data-cov]").dataset.cov; if (!f) return;
+    try {
+      const file = new File([await f.arrayBuffer()], f.name, { type: f.type });   // копия в память: исходный файл могут сразу удалить
+      try { (await createImageBitmap(file)).close(); } catch (x) { throw new Error("не получилось открыть эту картинку, попробуй другую"); }
+      setCover(key, { file, url: URL.createObjectURL(file) });
+    } catch (err) { fail(err); }
+  });
+  on("#linkx", "click", (e) => { const b = e.target.closest("[data-t=nocover]"); if (b) { const key = b.closest("[data-cov]").dataset.cov; setCover(key, key === "new" ? undefined : null); } });
+  // сохранить тему вместе с обложкой; старая картинка удаляется только после успешного сохранения
+  async function saveTopic(key, t) {
+    const c = covers.get(key), was = t.cover_path || null, path = c ? await A.linkCoverUpload(c.file) : c === null ? null : was;
+    try { await A.linkTopicSave({ ...t, cover_path: path }); }
+    catch (e) { if (c) A.linkCoverRemove(path).catch(() => {}); throw e; }
+    if (was && was !== path) A.linkCoverRemove(was).catch(() => {});
+    if (c) URL.revokeObjectURL(c.url); covers.delete(key);
+  }
   const linkRow = (l, i, n) => `
       <div class="fr" data-id="${esc(l.id)}">${arrows(i, n)}<details><summary><b>${esc(l.title)}</b><small>${esc(l.author_name || l.site_url || "")}</small></summary>
         <label>Тема</label><select class="ltp" aria-label="Тема">${topicOpts(l.topic_id)}</select>
@@ -827,12 +857,15 @@
   function drawLinks() {
     const sel = $("#fkTopic"), rest = linksOf(""), body = (rows, none) => rows.length ? rows.map((l, i) => linkRow(l, i, rows.length)).join("") : `<p class="none">${none}</p>`;
     sel.innerHTML = topicOpts(sel.value);
+    for (const [k, c] of covers) if (k !== "new") { if (c) URL.revokeObjectURL(c.url); covers.delete(k); }
+    if (!$("#ftCover").firstChild) $("#ftCover").innerHTML = coverBox("new");
     $("#linkRows").innerHTML = topicRows.map((t, i) => `
       <div class="panel ltp-box" data-topic="${esc(t.id)}">
-        <div class="ltp-h">${arrows(i, topicRows.length)}<h3>${esc(t.title)}</h3><button class="btn small" data-t="add" type="button">＋ Ссылка в тему</button></div>
+        <div class="ltp-h">${arrows(i, topicRows.length)}${t.cover_url ? `<img src="${esc(t.cover_url)}" alt="">` : ""}<h3>${esc(t.title)}</h3><button class="btn small" data-t="add" type="button">＋ Ссылка в тему</button></div>
         <details class="inner"><summary>Изменить тему</summary>
           <label>Название</label><input class="tt" value="${esc(t.title)}" maxlength="80">
           <label>Короткое описание</label><input class="tb" value="${esc(t.body || "")}" maxlength="300">
+          <div class="tcw">${coverBox(t.id, t.cover_url)}</div>
           <div class="row"><button class="lnk bad" data-t="del" type="button">Удалить тему</button><button class="btn small red" data-t="save" type="button">Сохранить</button></div>
         </details>
         ${body(linksOf(t.id), "В этой теме пока нет ссылок")}
@@ -854,12 +887,14 @@
     } catch (err) { say($("#linkMsg"), "err", errText(err)); }
   });
   on("#fTopic", "submit", async (e) => {
-    e.preventDefault(); const f = e.target, title = f.title.value.trim();
+    e.preventDefault(); const f = e.target, title = f.title.value.trim(), go = f.querySelector("[type=submit]");
+    if (go.disabled) return; go.disabled = true;
     try {
       if (!title) throw new Error("нужно название темы");
-      await A.linkTopicSave({ title, body: f.body.value.trim(), position: topicRows.reduce((m, t) => Math.max(m, t.position + 1), 0) });
-      f.reset(); $("#topicMsg").innerHTML = ""; $("#topicAdd").open = false; await loadLinksAdmin(); toast("Тема создана");
+      await saveTopic("new", { title, body: f.body.value.trim(), position: topicRows.reduce((m, t) => Math.max(m, t.position + 1), 0) });
+      f.reset(); setCover("new"); $("#topicMsg").innerHTML = ""; $("#topicAdd").open = false; await loadLinksAdmin(); toast("Тема создана");
     } catch (err) { say($("#topicMsg"), "err", errText(err)); }
+    finally { go.disabled = false; }
   });
   async function topicClick(b) {
     const box = b.closest("[data-topic]"), id = box.dataset.topic, t = topicRows.find((x) => x.id === id), a = b.dataset.t || b.dataset.a;
@@ -870,11 +905,13 @@
       b.disabled = true; await moveRow(topicRows, id, a === "up" ? -1 : 1, A.linkTopicSave); await loadLinksAdmin();
     } else if (a === "save") {
       const title = box.querySelector(".tt").value.trim(); if (!title) throw new Error("нужно название темы");
-      await A.linkTopicSave({ ...t, title, body: box.querySelector(".tb").value.trim() }); await loadLinksAdmin(); toast("Тема сохранена");
+      b.disabled = true;
+      try { await saveTopic(id, { ...t, title, body: box.querySelector(".tb").value.trim() }); } finally { b.disabled = false; }
+      await loadLinksAdmin(); toast("Тема сохранена");
     } else if (a === "del") {
       const n = linksOf(id).length;
       if (!confirm("Удалить тему «" + t.title + "»?" + (n ? " Ссылки из неё не удалятся, они окажутся без темы." : ""))) return;
-      await A.linkTopicDelete(id); await loadLinksAdmin(); toast("Тема удалена");
+      await A.linkTopicDelete(id); if (t.cover_path) A.linkCoverRemove(t.cover_path).catch(() => {}); await loadLinksAdmin(); toast("Тема удалена");
     }
   }
   on("#linkRows", "click", async (e) => {
