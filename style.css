@@ -1595,3 +1595,4 @@ html[data-ny][data-design="v3"] .env3-back::after { content: ""; position: absol
 html[data-design="v3"] .env3-win #myReqs { color: #2a1a1c; }
 html[data-design="v3"] .env3-win .myreqs li { border-color: rgba(var(--w-5a2a30),.45); }
 html[data-design="v3"] .env3-win .myreqs .lnk { color: rgb(var(--w-6f1223)); font-family: var(--serif); }
+#subTg p { margin: 10px 0 2px; } #subTg small { display: block; }
