@@ -42,6 +42,7 @@
     $("#logout").hidden = !api.live;
   }
   async function boot() {
+    if (api.offline) return denied('Нет связи с сайтом. Проверь интернет и обнови страницу.');
     if (!api.live) { try { localStorage.setItem("lora_demo_role", PANEL === "mod" ? "mod" : "admin"); } catch (e) {} }
     if (!(await A.session())) { $("#loginBox").hidden = false; $("#app").hidden = true; $("#logout").hidden = true; $("#denied").hidden = true; return; }
     $("#loginBox").hidden = true; $("#logout").hidden = !api.live;
@@ -87,7 +88,7 @@
       flagsState = await api.flags(); drawFlags();
       gallery = await A.galleryList(); drawGallery();
       await loadQa();
-      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadOwnState(); loadLimit(); loadStats(); loadPhone(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
+      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadOwnState(); loadLimit(); loadStats(); loadPhone(); loadTg(); loadBackup(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
     } catch (err) { toast("Ошибка загрузки: " + ((err && err.message) || err), "err"); }
   }
   const opt = (v, cur, t) => `<option value="${v}" ${v === cur ? "selected" : ""}>${t}</option>`;
@@ -174,6 +175,85 @@
     e.preventDefault();
     try { await A.settingSet("request_weekly_limit", String(parseInt(e.target.limit.value, 10) || 0)); toast("Лимит сохранён"); } catch (err) { fail(err); }
   });
+
+  // ---------------- УВЕДОМЛЕНИЯ В TELEGRAM ----------------
+  async function loadTg() {
+    const box = $("#tgBox"); if (!box) return;
+    let s; try { s = await A.tgStatus(); } catch (e) { box.innerHTML = `<p class="dim">Не удалось проверить: ${esc((e && e.message) || e)}</p>`; return; }
+    if (s.connected) box.innerHTML = `<p>✓ Включены, пишет бот @${esc(s.bot || "")}. Получатель: ${esc(s.name || "")}.</p>
+      <div class="row"><button type="button" class="lnk bad" data-tg="off">Отключить</button><button type="button" class="btn" data-tg="test">Отправить проверочное</button></div>`;
+    else if (s.token && s.bot) box.innerHTML = `<p>Шаг 2 из 2. Открой бота и нажми «Запустить», потом вернись сюда и нажми «Готово».</p>
+      <div class="row"><button type="button" class="lnk bad" data-tg="off">Начать заново</button><a class="btn" href="https://t.me/${encodeURIComponent(s.bot)}?start=${encodeURIComponent(s.code)}" target="_blank" rel="noopener noreferrer">Открыть @${esc(s.bot)} ↗</a><button type="button" class="btn red" data-tg="find">Готово</button></div>`;
+    else box.innerHTML = `<p>Шаг 1 из 2. Открой <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a>, отправь ему /newbot, придумай имя и адрес бота. Он пришлёт ключ, вставь его сюда. Больше никому ключ не показывай.</p>
+      <form id="fTg"><label for="tgT">Ключ бота</label><div class="oneline"><input id="tgT" type="password" autocomplete="off" required><button class="btn red" type="submit">Дальше</button></div></form>`;
+  }
+  async function tgDo(btn, fn, okText) {
+    btn.disabled = true; $("#tgMsg").innerHTML = `<p class="dim">Жду ответа Telegram…</p>`;
+    try { await fn(); await loadTg(); $("#tgMsg").innerHTML = ""; if (okText) say($("#tgMsg"), "ok", okText); }
+    catch (err) { say($("#tgMsg"), "err", (err && err.message) || String(err)); }
+    finally { btn.disabled = false; }
+  }
+  on("#tgBox", "submit", (e) => { e.preventDefault(); tgDo(e.target.querySelector("button"), () => A.tgStep("token", $("#tgT").value.trim())); });
+  on("#tgBox", "click", (e) => {
+    const b = e.target.closest("[data-tg]"); if (!b) return;
+    if (b.dataset.tg === "off") { if (confirm("Отключить бота? Ключ будет удалён с сайта.")) tgDo(b, () => A.tgOff()); }
+    else if (b.dataset.tg === "find") tgDo(b, async () => { await A.tgStep("find"); await A.tgStep("test").catch(() => {}); }, "Готово! Бот прислал тебе проверочное сообщение.");
+    else tgDo(b, () => A.tgStep("test"), "Отправлено, проверь Telegram.");
+  });
+
+  // ---------------- РЕЗЕРВНАЯ КОПИЯ ----------------
+  async function loadBackup() {
+    const el = $("#bkLast"); if (!el) return;
+    try {
+      const at = await A.backupLast(false), days = at ? Math.floor((Date.now() - new Date(at)) / 864e5) : 0;
+      el.innerHTML = at ? `Последняя полная копия: ${esc(fmt(at))}${days > 30 ? ` <span class="tagw">пора обновить</span>` : ""}` : "Полной копии ещё не было.";
+    } catch (e) { el.textContent = ""; }
+  }
+  // архив .zip без сжатия: картинки и так сжаты, а библиотека не нужна
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (u) => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zipMaker() {
+    const enc = new TextEncoder(), parts = [], dir = []; let off = 0;
+    const d = new Date(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const head = (sig, len, f) => { const b = new DataView(new ArrayBuffer(len)); b.setUint32(0, sig, true); f(b); return new Uint8Array(b.buffer); };
+    const common = (b, o, e) => { b.setUint16(o, 20, true); b.setUint16(o + 2, 0x800, true); b.setUint16(o + 6, tm, true); b.setUint16(o + 8, dt, true); b.setUint32(o + 10, e.crc, true); b.setUint32(o + 14, e.size, true); b.setUint32(o + 18, e.size, true); b.setUint16(o + 22, e.name.length, true); };
+    return {
+      add(name, bytes) {
+        const e = { name: enc.encode(name), crc: crc32(bytes), size: bytes.length, off };
+        parts.push(head(0x04034b50, 30, (b) => common(b, 4, e)), e.name, new Blob([bytes])); dir.push(e); off += 30 + e.name.length + e.size;
+      },
+      done() {
+        const start = off; let n = 0;
+        dir.forEach((e) => { parts.push(head(0x02014b50, 46, (b) => { b.setUint16(4, 20, true); common(b, 6, e); b.setUint32(42, e.off, true); }), e.name); n += 46 + e.name.length; });
+        parts.push(head(0x06054b50, 22, (b) => { b.setUint16(8, dir.length, true); b.setUint16(10, dir.length, true); b.setUint32(12, n, true); b.setUint32(16, start, true); }));
+        return new Blob(parts, { type: "application/zip" });
+      }
+    };
+  }
+  async function makeBackup(full) {
+    const btns = [$("#bkData"), $("#bkAll")], out = $("#bkMsg"), note = (t) => { out.innerHTML = `<p class="dim">${esc(t)}</p>`; };
+    btns.forEach((b) => { b.disabled = true; });
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", warn);
+    try {
+      note("Собираю тексты…");
+      const data = await A.backupExport(), zip = zipMaker(), text = (t) => new TextEncoder().encode(t), miss = [];
+      zip.add("данные.json", text(JSON.stringify(data, null, 1)));
+      if (full) {
+        const q = data.files.slice(), all = q.length; let ok = 0;
+        const work = async () => { for (let f; (f = q.shift());) { try { zip.add("картинки/" + f.bucket + "/" + f.name, await A.backupFile(f)); } catch (e) { miss.push(f.bucket + "/" + f.name); } note(`Скачиваю картинки: ${++ok} из ${all}. Не закрывай страницу.`); } };
+        await Promise.all([work(), work(), work(), work()]);
+      }
+      zip.add("ЧИТАЙ.txt", text("Резервная копия сайта LoRA Atelier от " + new Date().toLocaleString("ru-RU") + ".\nданные.json: все тексты, заявки и настройки.\nкартинки: файлы сайта" + (full ? "." : " в эту копию не входят.") + "\nЗдесь есть личные данные заказчиков, никому не отправляй.\nЧтобы вернуть данные, пришли этот архив Claude в проект сайта." + (miss.length ? "\n\nНе скачались:\n" + miss.join("\n") : "") + "\n"));
+      const a = document.createElement("a"), d = new Date(), z = (n) => String(n).padStart(2, "0");
+      a.href = URL.createObjectURL(zip.done()); a.download = `LoRA-Atelier-${full ? "backup" : "texts"}-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.zip`;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e5);
+      if (full && !miss.length) { try { await A.backupLast(true); } catch (e) {} loadBackup(); }
+      if (miss.length) say(out, "err", `Копия скачана, но без ${plural(miss.length, "картинки", "картинок", "картинок")}. Попробуй ещё раз.`);
+      else say(out, "ok", "Готово. Архив в папке загрузок, лучше держать его ещё и в облаке или на флешке.");
+    } catch (err) { say(out, "err", "Копия не собралась: " + ((err && err.message) || err)); }
+    finally { window.removeEventListener("beforeunload", warn); btns.forEach((b) => { b.disabled = false; }); }
+  }
+  on("#bkData", "click", () => makeBackup(false)); on("#bkAll", "click", () => makeBackup(true));
 
   // ---------------- ПОСТЫ: СПИСОК ----------------
   const kindOf = (p) => p.kind || "lora";

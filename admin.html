@@ -9,9 +9,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="style.css?v=20">
-<link rel="stylesheet" href="panel.css?v=2">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="panel.css?v=3">
+<script src="supabase.js?v=2.121.0"></script>
 </head>
 <body id="pn" data-panel="admin">
 <div class="bg3" aria-hidden="true"></div>
@@ -357,6 +357,19 @@
       <div class="head"><h2>Настройки</h2></div>
       <div class="panel"><h3>Функции сайта</h3><p class="hint">Выключенная функция не показывается посетителям, данные не удаляются.</p><div id="flagBox"></div></div>
       <!-- @admin -->
+      <div class="panel" id="tgPanel">
+        <h3>Уведомления в Telegram</h3>
+        <p class="hint">Бот напишет тебе о каждой новой заявке и вопросе.</p>
+        <div id="tgBox"></div>
+        <div id="tgMsg"></div>
+      </div>
+      <div class="panel">
+        <h3>Резервная копия</h3>
+        <p class="hint">Архив со всеми постами, заявками, вопросами, статьями и картинками. С картинками это около 250 МБ, скачивай примерно раз в месяц. В нём есть ники и коды заказчиков, поэтому никому его не отправляй. Пароли и ключ бота в архив не попадают.</p>
+        <p id="bkLast"></p>
+        <div class="row"><button class="btn" type="button" id="bkData">Только тексты</button><button class="btn red" type="button" id="bkAll">Скачать всё с картинками</button></div>
+        <div id="bkMsg" role="status"></div>
+      </div>
       <div class="panel">
         <h3>Баннер</h3>
         <label class="chk"><input type="checkbox" id="bnOn"> Показывать баннер</label>
@@ -419,8 +432,8 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="api.js?v=14"></script>
+<script src="api.js?v=15"></script>
 <script src="collage.js?v=2"></script>
-<script src="panel.js?v=15"></script>
+<script src="panel.js?v=16"></script>
 </body>
 </html>

@@ -12,8 +12,14 @@
   }
   const SB_URL = cleanUrl(C.SUPABASE_URL);
   const SB_KEY = String(C.SUPABASE_ANON_KEY || "").trim();
-  const live = !!(SB_URL && SB_KEY && window.supabase);
-  const sb = live ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+  const live = !!(SB_URL && SB_KEY);
+  const NO_NET = "Нет связи с сайтом. Проверь интернет и обнови страницу.";
+  // библиотека не загрузилась: демо НЕ включаем (иначе заявка «примется», но никуда не дойдёт), каждый запрос честно вернёт ошибку
+  const offline = live && !window.supabase;
+  const deadDb = () => { const p = new Proxy(function () {}, { get: (t, k) => (k === "then" ? (ok, no) => Promise.resolve({ data: null, error: new Error(T(NO_NET)) }).then(ok, no) : p), apply: () => p }); return p; };
+  const sb = !live ? null : offline ? deadDb() : window.supabase.createClient(SB_URL, SB_KEY);
+  // «Failed to fetch» и похожее показываем человеческими словами
+  const netErr = (e) => (/failed to fetch|networkerror|load failed|network request failed/i.test(String((e && e.message) || e)) ? new Error(T(NO_NET)) : e);
 
   const DEMO_KEY = "lora_demo_db_v9";
   const TYPES = ["character", "style", "concept", "other"];
@@ -335,7 +341,7 @@
   }
 
   const api = {
-    live, TYPES, voterId,
+    live, offline, netErr, TYPES, voterId,
 
     // ---------- публичная часть ----------
     async board() {
@@ -1425,6 +1431,55 @@
         if (!live) throw new Error("В демо-режиме личный код не сохраняется");
         const { error } = await sb.rpc("own_code_set", { p_code: code });
         if (error) throw /same_as_alt/.test(error.message) ? new Error("Этот код уже занят паролем закрытой версии, придумай другой") : error;
+      },
+
+      // резервная копия
+      async backupExport() {
+        if (!live) return { format: 1, made_at: new Date().toISOString(), tables: demoDb(), files: [] };
+        const { data, error } = await sb.rpc("backup_export");
+        if (error) throw netErr(error);
+        return data;
+      },
+      async backupLast(mark) {
+        if (!live) return null;
+        const { data, error } = await sb.rpc("backup_last", { p_mark: !!mark });
+        if (error) throw netErr(error);
+        return data;
+      },
+      async backupFile(f) {
+        const url = sb.storage.from(f.bucket).getPublicUrl(f.name).data.publicUrl;
+        for (let i = 0; ; i++) {
+          try { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status); return new Uint8Array(await r.arrayBuffer()); }
+          catch (e) { if (i >= 2) throw e; await new Promise((ok) => setTimeout(ok, 800 * (i + 1))); }
+        }
+      },
+
+      // уведомления в Telegram
+      async tgStatus() {
+        if (!live) return { token: false };
+        const { data, error } = await sb.rpc("tg_status");
+        if (error) throw netErr(error);
+        return data;
+      },
+      async tgOff() {
+        const { error } = await sb.rpc("tg_off");
+        if (error) throw netErr(error);
+      },
+      // шаг выполняет база: начинаем и ждём ответа Telegram
+      async tgStep(step, token) {
+        if (!live) throw new Error("В демо-режиме Telegram не подключается");
+        const { data: id, error } = await sb.rpc("tg_begin", { p_step: step, p_token: token || null });
+        if (error) throw /bad_token/.test(error.message) ? new Error("Это не похоже на ключ бота. Он выглядит так: 123456789:AAE…") : netErr(error);
+        for (let i = 0; i < 20; i++) {
+          await new Promise((ok) => setTimeout(ok, 800));
+          const { data, error: e2 } = await sb.rpc("tg_result", { p_id: id });
+          if (e2) throw netErr(e2);
+          if (data.wait) continue;
+          if (data.ok) return true;
+          throw new Error({ token: "Telegram не узнал ключ. Скопируй его у BotFather ещё раз.", blocked: "Бот заблокирован в твоём Telegram. Разблокируй его и попробуй снова.",
+            not_found: "Бот пока не видит твоего сообщения. Открой его по кнопке выше, нажми «Запустить» и вернись сюда.", busy: "Этот бот уже используется в другой программе. Создай для сайта отдельного." }[data.why] || "Telegram не ответил. Попробуй ещё раз.");
+        }
+        throw new Error("Telegram долго не отвечает. Попробуй ещё раз.");
       },
 
       // пароль закрытой версии

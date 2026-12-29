@@ -1583,3 +1583,15 @@ html[data-ny][data-design="v3"] .env3-back::after { content: ""; position: absol
 @keyframes snowsway { from { transform: translateX(calc(var(--sw) * -1)); } to { transform: translateX(var(--sw)) rotate(var(--rt)); } }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 @media print { .snow { display: none; } }
+
+/* «Мои заявки» и предупреждение о связи */
+.netnote { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: center; text-align: center; margin: 0 0 16px; }
+.netnote[hidden] { display: none; }
+#myReqs h3 { margin: 6px 0; } #myReqs small { display: block; }
+.myreqs { list-style: none; margin: 0; padding: 0; }
+.myreqs li { padding: 8px 0; border-bottom: 1px dashed var(--line2); overflow-wrap: anywhere; }
+.myreqs .mr-a { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.myreqs .lnk { background: none; border: 0; padding: 4px 0; font: inherit; font-size: .95rem; color: var(--accent-text); text-decoration: underline; cursor: pointer; }
+html[data-design="v3"] .env3-win #myReqs { color: #2a1a1c; }
+html[data-design="v3"] .env3-win .myreqs li { border-color: rgba(var(--w-5a2a30),.45); }
+html[data-design="v3"] .env3-win .myreqs .lnk { color: rgb(var(--w-6f1223)); font-family: var(--serif); }
