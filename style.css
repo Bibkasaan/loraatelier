@@ -1596,3 +1596,10 @@ html[data-design="v3"] .env3-win #myReqs { color: #2a1a1c; }
 html[data-design="v3"] .env3-win .myreqs li { border-color: rgba(var(--w-5a2a30),.45); }
 html[data-design="v3"] .env3-win .myreqs .lnk { color: rgb(var(--w-6f1223)); font-family: var(--serif); }
 #subTg p { margin: 10px 0 2px; } #subTg small { display: block; }
+
+/* ---- сайт внутри Telegram: отступы под его кнопки и вырез экрана, кнопка «На весь экран» (только на компьютере) ---- */
+html[data-tg] { --tgt: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)); --tgb: calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px)); overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+html[data-tg] body { padding-top: var(--tgt); padding-bottom: var(--tgb); }
+html[data-tg] #toast { bottom: calc(22px + var(--tgb)); }
+html[data-tg][data-design="v3"] .wrap > .tgfull { position: absolute; z-index: 61; top: 14px; right: 176px; }
+@media (max-width: 900px) { html[data-tg][data-design="v3"] .wrap > .tgfull { right: 166px; } }

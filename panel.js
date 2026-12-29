@@ -180,7 +180,7 @@
   async function loadTg() {
     const box = $("#tgBox"); if (!box) return;
     let s; try { s = await A.tgStatus(); } catch (e) { box.innerHTML = `<p class="dim">Не удалось проверить: ${esc((e && e.message) || e)}</p>`; return; }
-    if (s.connected) box.innerHTML = `<p>✓ Включены, пишет бот @${esc(s.bot || "")}. Получатель: ${esc(s.name || "")}.</p>
+    if (s.connected) box.innerHTML = `<p>✓ Включены, пишет бот @${esc(s.bot || "")}. Получатель: ${esc(s.name || "")}.</p><p>Сайт в Telegram открывается кнопкой меню в боте. Ссылка, которой можно делиться: <a href="https://t.me/${encodeURIComponent(s.bot || "")}" target="_blank" rel="noopener noreferrer">t.me/${esc(s.bot || "")}</a></p>
       <div class="row"><button type="button" class="lnk bad" data-tg="off">Отключить</button><button type="button" class="btn" data-tg="test">Отправить проверочное</button></div>`;
     else if (s.token && s.bot) box.innerHTML = `<p>Шаг 2 из 2. Открой бота и нажми «Запустить», потом вернись сюда и нажми «Готово».</p>
       <div class="row"><button type="button" class="lnk bad" data-tg="off">Начать заново</button><a class="btn" href="https://t.me/${encodeURIComponent(s.bot)}?start=${encodeURIComponent(s.code)}" target="_blank" rel="noopener noreferrer">Открыть @${esc(s.bot)} ↗</a><button type="button" class="btn red" data-tg="find">Готово</button></div>`;
