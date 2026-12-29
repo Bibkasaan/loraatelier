@@ -809,11 +809,13 @@
   const arrows = (i, n) => `<span class="mv"><button type="button" data-a="up" title="Выше" aria-label="Выше" ${i ? "" : "disabled"}>↑</button><button type="button" data-a="down" title="Ниже" aria-label="Ниже" ${i < n - 1 ? "" : "disabled"}>↓</button></span>`;
 
   // ---------------- ПОЛЕЗНЫЕ ССЫЛКИ ----------------
-  let linkRows = [];
-  async function loadLinksAdmin() { linkRows = await api.links(); drawLinks(); }
-  function drawLinks() {
-    $("#linkRows").innerHTML = linkRows.length ? linkRows.map((l, i) => `
-      <div class="fr" data-id="${esc(l.id)}">${arrows(i, linkRows.length)}<details><summary><b>${esc(l.title)}</b><small>${esc(l.author_name || l.site_url || "")}</small></summary>
+  let linkRows = [], topicRows = [];
+  const linksOf = (tid) => linkRows.filter((l) => (topicRows.some((t) => t.id === l.topic_id) ? l.topic_id : "") === tid);
+  const topicOpts = (cur) => [{ id: "", title: "Без темы" }, ...topicRows].map((t) => `<option value="${esc(t.id)}"${t.id === (cur || "") ? " selected" : ""}>${esc(t.title)}</option>`).join("");
+  async function loadLinksAdmin() { [linkRows, topicRows] = await Promise.all([api.links(), api.linkTopics()]); drawLinks(); }
+  const linkRow = (l, i, n) => `
+      <div class="fr" data-id="${esc(l.id)}">${arrows(i, n)}<details><summary><b>${esc(l.title)}</b><small>${esc(l.author_name || l.site_url || "")}</small></summary>
+        <label>Тема</label><select class="ltp" aria-label="Тема">${topicOpts(l.topic_id)}</select>
         <div class="g2">
           <div><label>Заголовок</label><input class="lt" value="${esc(l.title)}" maxlength="120"></div>
           <div><label>Оригинальный автор</label><input class="lan" value="${esc(l.author_name || "")}" maxlength="80"></div>
@@ -821,28 +823,70 @@
           <div><label>Кнопка «Перейти на сайт»</label><input class="lsu" value="${esc(l.site_url || "")}" placeholder="https://…"></div>
         </div>
         <label>Пояснение</label><textarea class="lbody" maxlength="4000" data-fmt>${esc(l.body || "")}</textarea>
-        <div class="row"><button class="lnk bad" data-a="del" type="button">Удалить</button><button class="btn small red" data-a="save" type="button">Сохранить</button></div></details></div>`).join("") : `<p class="none">Ссылок пока нет</p>`;
+        <div class="row"><button class="lnk bad" data-a="del" type="button">Удалить</button><button class="btn small red" data-a="save" type="button">Сохранить</button></div></details></div>`;
+  function drawLinks() {
+    const sel = $("#fkTopic"), rest = linksOf(""), body = (rows, none) => rows.length ? rows.map((l, i) => linkRow(l, i, rows.length)).join("") : `<p class="none">${none}</p>`;
+    sel.innerHTML = topicOpts(sel.value);
+    $("#linkRows").innerHTML = topicRows.map((t, i) => `
+      <div class="panel ltp-box" data-topic="${esc(t.id)}">
+        <div class="ltp-h">${arrows(i, topicRows.length)}<h3>${esc(t.title)}</h3><button class="btn small" data-t="add" type="button">＋ Ссылка в тему</button></div>
+        <details class="inner"><summary>Изменить тему</summary>
+          <label>Название</label><input class="tt" value="${esc(t.title)}" maxlength="80">
+          <label>Короткое описание</label><input class="tb" value="${esc(t.body || "")}" maxlength="300">
+          <div class="row"><button class="lnk bad" data-t="del" type="button">Удалить тему</button><button class="btn small red" data-t="save" type="button">Сохранить</button></div>
+        </details>
+        ${body(linksOf(t.id), "В этой теме пока нет ссылок")}
+      </div>`).join("")
+      + (rest.length || !topicRows.length ? `<div class="panel ltp-box">${topicRows.length ? `<div class="ltp-h"><h3>Без темы</h3></div>` : ""}${body(rest, "Ссылок пока нет")}</div>` : "");
     F.attachAll($("#linkRows")); F.attachAll($("#fLink"));
   }
   function readLink(box) {
     const au = httpUrl(box.au), su = httpUrl(box.su);
     if (au === null || su === null) throw new Error("ссылки должны начинаться с http:// или https://");
     if (!box.title) throw new Error("нужен заголовок");
-    return { title: box.title, body: box.body || null, author_name: box.an || null, author_url: au || null, site_url: su || null, position: box.pos || 0 };
+    return { title: box.title, body: box.body || null, author_name: box.an || null, author_url: au || null, site_url: su || null, topic_id: box.topic || null, position: box.pos || 0 };
   }
   on("#fLink", "submit", async (e) => {
     e.preventDefault(); const f = e.target;
     try {
-      await A.linkSave(readLink({ title: f.title.value.trim(), body: f.body.value.trim(), an: f.author_name.value.trim(), au: f.author_url.value, su: f.site_url.value }));
+      await A.linkSave(readLink({ topic: f.topic_id.value, title: f.title.value.trim(), body: f.body.value.trim(), an: f.author_name.value.trim(), au: f.author_url.value, su: f.site_url.value }));
       f.reset(); $("#linkMsg").innerHTML = ""; $("#linkAdd").open = false; await loadLinksAdmin(); toast("Ссылка добавлена");
     } catch (err) { say($("#linkMsg"), "err", errText(err)); }
   });
-  on("#linkRows", "click", async (e) => {
-    const box = e.target.closest(".fr"), b = e.target.closest("[data-a]"); if (!box || !b) return;
-    const id = box.dataset.id, l = linkRows.find((x) => String(x.id) === id), v = (c) => box.querySelector(c).value.trim(), a = b.dataset.a;
+  on("#fTopic", "submit", async (e) => {
+    e.preventDefault(); const f = e.target, title = f.title.value.trim();
     try {
-      if (a === "up" || a === "down") { b.disabled = true; await moveRow(linkRows, id, a === "up" ? -1 : 1, A.linkSave); await loadLinksAdmin(); }
-      else if (a === "save") { await A.linkSave({ id, ...readLink({ title: v(".lt"), body: v(".lbody"), an: v(".lan"), au: v(".lau"), su: v(".lsu"), pos: l.position }) }); await loadLinksAdmin(); toast("Ссылка сохранена"); }
+      if (!title) throw new Error("нужно название темы");
+      await A.linkTopicSave({ title, body: f.body.value.trim(), position: topicRows.reduce((m, t) => Math.max(m, t.position + 1), 0) });
+      f.reset(); $("#topicMsg").innerHTML = ""; $("#topicAdd").open = false; await loadLinksAdmin(); toast("Тема создана");
+    } catch (err) { say($("#topicMsg"), "err", errText(err)); }
+  });
+  async function topicClick(b) {
+    const box = b.closest("[data-topic]"), id = box.dataset.topic, t = topicRows.find((x) => x.id === id), a = b.dataset.t || b.dataset.a;
+    if (a === "add") {
+      $("#linkAdd").open = true; $("#fkTopic").value = id;
+      $("#linkAdd").scrollIntoView({ block: "start" }); $("#fkT").focus({ preventScroll: true });
+    } else if (a === "up" || a === "down") {
+      b.disabled = true; await moveRow(topicRows, id, a === "up" ? -1 : 1, A.linkTopicSave); await loadLinksAdmin();
+    } else if (a === "save") {
+      const title = box.querySelector(".tt").value.trim(); if (!title) throw new Error("нужно название темы");
+      await A.linkTopicSave({ ...t, title, body: box.querySelector(".tb").value.trim() }); await loadLinksAdmin(); toast("Тема сохранена");
+    } else if (a === "del") {
+      const n = linksOf(id).length;
+      if (!confirm("Удалить тему «" + t.title + "»?" + (n ? " Ссылки из неё не удалятся, они окажутся без темы." : ""))) return;
+      await A.linkTopicDelete(id); await loadLinksAdmin(); toast("Тема удалена");
+    }
+  }
+  on("#linkRows", "click", async (e) => {
+    const b = e.target.closest("[data-a], [data-t]"), box = e.target.closest(".fr"); if (!b) return;
+    try {
+      if (!box) return await topicClick(b);
+      const id = box.dataset.id, l = linkRows.find((x) => String(x.id) === id), v = (c) => box.querySelector(c).value.trim(), a = b.dataset.a;
+      if (a === "up" || a === "down") { b.disabled = true; await moveRow(linksOf(b.closest("[data-topic]") ? b.closest("[data-topic]").dataset.topic : ""), id, a === "up" ? -1 : 1, A.linkSave); await loadLinksAdmin(); }
+      else if (a === "save") {
+        const topic = v(".ltp"), same = topic === (l.topic_id || "");   // в новой теме ссылка встаёт первой
+        await A.linkSave({ id, ...readLink({ topic, title: v(".lt"), body: v(".lbody"), an: v(".lan"), au: v(".lau"), su: v(".lsu"), pos: same ? l.position : 0 }) }); await loadLinksAdmin(); toast("Ссылка сохранена");
+      }
       else if (a === "del") { if (!confirm("Удалить ссылку «" + l.title + "»?")) return; await A.linkDelete(id); await loadLinksAdmin(); toast("Ссылка удалена"); }
     } catch (err) { fail(err); }
   });

@@ -159,9 +159,13 @@
         { user_id: "demo-mod", role: "mod", name: "Буба", email: "buba@example.com", tag: "Создано Бубой" }
       ],
       qaHeartsBy: {},
+      link_topics: [
+        { id: "lt1", title: "Обучение LoRA", body: "С чего начать и что почитать.", position: 0, created_at: t(70) },
+        { id: "lt2", title: "Словари и справочники", body: null, position: 1, created_at: t(65) }
+      ],
       links: [
-        { id: "l1", title: "Гайд по обучению LoRA", body: "Подробный разбор настроек: **rank**, `alpha`, learning rate.\n> читать с начала, потом возвращаться к настройкам", author_name: "Оригинальный автор", author_url: "https://example.com/author", site_url: "https://example.com/guide", image_url: null, position: 0, created_at: t(60) },
-        { id: "l2", title: "Словарь терминов", body: "Короткие пояснения: чекпойнт, VAE, сэмплер.", author_name: "", author_url: "", site_url: "https://example.com/dict", image_url: null, position: 1, created_at: t(40) }
+        { id: "l1", topic_id: "lt1", title: "Гайд по обучению LoRA", body: "Подробный разбор настроек: **rank**, `alpha`, learning rate.\n> читать с начала, потом возвращаться к настройкам", author_name: "Оригинальный автор", author_url: "https://example.com/author", site_url: "https://example.com/guide", image_url: null, position: 0, created_at: t(60) },
+        { id: "l2", topic_id: "lt2", title: "Словарь терминов", body: "Короткие пояснения: чекпойнт, VAE, сэмплер.", author_name: "", author_url: "", site_url: "https://example.com/dict", image_url: null, position: 1, created_at: t(40) }
       ],
       articles: (() => {
         const blk = (img, cap, note, div) => ({ image: placeholder(img, "#46506b", "#1c2236"), caption: cap, note, divider: !!div });
@@ -727,6 +731,14 @@
       return (data || []).map((l) => ({ ...l, image_url: l.image_path ? artUrl(l.image_path) : null }));
     },
 
+    // темы для ссылок: у ссылки topic_id, null = без темы
+    async linkTopics() {
+      if (!live) return (demoDb().link_topics || []).slice().sort((a, b) => (a.position - b.position) || byCreated(b, a)).map((t) => ({ ...t }));
+      const { data, error } = await sb.from("link_topics").select("*").order("position", { ascending: true }).order("created_at", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+
     // ---------- Статьи ----------
     async articles() {
       if (!live) return demoDb().articles.filter((a) => a.status === "published").map((a) => resolveArt({ ...a, hearts: (demoDb().artHeartsBy[a.id] || []).length + (a.hearts || 0) })).sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
@@ -1247,7 +1259,7 @@
 
       // ---------- Полезные ссылки ----------
       async linkSave(l) {
-        const row = { title: l.title, body: l.body || null, author_name: l.author_name || null, author_url: l.author_url || null, site_url: l.site_url || null, position: l.position || 0 };
+        const row = { title: l.title, body: l.body || null, author_name: l.author_name || null, author_url: l.author_url || null, site_url: l.site_url || null, topic_id: l.topic_id || null, position: l.position || 0 };
         if (!live) {
           const d = demoDb();
           if (l.id) Object.assign(d.links.find((x) => x.id === l.id), row);
@@ -1261,6 +1273,28 @@
       async linkDelete(id) {
         if (!live) { const d = demoDb(); d.links = d.links.filter((x) => x.id !== id); return demoSave(d); }
         const { error } = await sb.from("links").delete().eq("id", id);
+        if (error) throw error;
+      },
+
+      async linkTopicSave(t) {
+        const row = { title: t.title, body: t.body || null, position: t.position || 0 };
+        if (!live) {
+          const d = demoDb(), list = (d.link_topics = d.link_topics || []);
+          if (t.id) Object.assign(list.find((x) => x.id === t.id), row);
+          else list.push({ id: uuid(), created_at: new Date().toISOString(), ...row });
+          return demoSave(d);
+        }
+        const { error } = await (t.id ? sb.from("link_topics").update(row).eq("id", t.id) : sb.from("link_topics").insert(row));
+        if (error) throw error;
+      },
+      // ссылки удалённой темы остаются без темы (в базе это делает on delete set null)
+      async linkTopicDelete(id) {
+        if (!live) {
+          const d = demoDb(); d.link_topics = (d.link_topics || []).filter((x) => x.id !== id);
+          d.links.forEach((l) => { if (l.topic_id === id) l.topic_id = null; });
+          return demoSave(d);
+        }
+        const { error } = await sb.from("link_topics").delete().eq("id", id);
         if (error) throw error;
       },
 

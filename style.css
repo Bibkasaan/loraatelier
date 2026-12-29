@@ -1620,3 +1620,24 @@ html[data-design="v3"] .env3-win #orderInfo summary { color: rgb(var(--w-6f1223)
 /* Разделители в статьях: на светлой бумаге кружево цвета фона не видно */
 html[data-design="v3"] .art-div { background: rgb(var(--w-7a1428)); opacity: 1; }
 @media (max-width: 640px) { html[data-design="v3"] .art-div { -webkit-mask-size: auto 26px; mask-size: auto 26px; } }
+
+/* ===== ссылки по темам: закрытая тема на рваной бумаге, открытая на бордовой ===== */
+.ltopic { margin: 0 0 12px; }
+.ltopic > summary { --pi: var(--i-t_ash); --ps: 180; --ink: rgb(var(--w-7a1428)); --dim: #5d4542; position: relative; isolation: isolate; display: flex; align-items: center; gap: 18px; min-height: 104px; padding: 24px 40px; cursor: pointer; list-style: none; color: var(--ink); transition: transform .25s; }
+.ltopic > summary::-webkit-details-marker { display: none; }
+.ltopic > summary::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 1px solid transparent; border-image: var(--pi) var(--ps) fill / 44px / 0 round; filter: drop-shadow(0 6px 8px rgba(0,0,0,.55)); pointer-events: none; }
+.ltopic > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin-top: -6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .25s; }
+.ltopic[open] > summary { --pi: var(--i-t_wine); --ink: #f6ebe4; --dim: rgb(var(--w-dcc3bd)); }
+.ltopic[open] > summary::after { margin-top: 6px; transform: rotate(225deg); }
+.ltopic > summary:focus-visible { outline: 2px solid var(--red2); outline-offset: 3px; }
+@media (hover: hover) { .ltopic > summary:hover { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .ltopic > summary, .ltopic > summary::after { transition: none; } .ltopic > summary:hover { transform: none; } }
+html[data-lite]:not([data-skin]) .ltopic > summary { --ps: 90; }
+html[data-lite] .ltopic > summary::before { filter: none; }
+.ltopic .lt-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ltopic .lt-t b { display: block; font: 600 1.75rem/1.15 var(--serif); }
+.ltopic .lt-d { display: block; margin-top: 4px; color: var(--dim); }
+.ltopic .lt-n { flex: none; font: 600 1.25rem/1 var(--serif); color: var(--dim); }
+.ltopic .lt-list { padding: 12px 0 10px; }
+@media (max-width: 900px) { .ltopic > summary { min-height: 88px; padding: 22px 28px; gap: 14px; } .ltopic .lt-t b { font-size: 1.45rem; } }
+[dir="rtl"] .ltopic :is(.lt-t b, .lt-d) { unicode-bidi: plaintext; text-align: right; }
