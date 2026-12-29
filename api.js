@@ -733,10 +733,10 @@
 
     // темы для ссылок: у ссылки topic_id, null = без темы
     async linkTopics() {
-      if (!live) return (demoDb().link_topics || []).slice().sort((a, b) => (a.position - b.position) || byCreated(b, a)).map((t) => ({ ...t }));
+      if (!live) return (demoDb().link_topics || []).slice().sort((a, b) => (a.position - b.position) || byCreated(b, a)).map((t) => ({ ...t, cover_url: t.cover_path || "" }));
       const { data, error } = await sb.from("link_topics").select("*").order("position", { ascending: true }).order("created_at", { ascending: true });
       if (error) throw error;
-      return data || [];
+      return (data || []).map((t) => ({ ...t, cover_url: artUrl(t.cover_path) }));
     },
 
     // ---------- Статьи ----------
@@ -1277,7 +1277,7 @@
       },
 
       async linkTopicSave(t) {
-        const row = { title: t.title, body: t.body || null, position: t.position || 0 };
+        const row = { title: t.title, body: t.body || null, cover_path: t.cover_path || null, position: t.position || 0 };
         if (!live) {
           const d = demoDb(), list = (d.link_topics = d.link_topics || []);
           if (t.id) Object.assign(list.find((x) => x.id === t.id), row);
@@ -1287,6 +1287,16 @@
         const { error } = await (t.id ? sb.from("link_topics").update(row).eq("id", t.id) : sb.from("link_topics").insert(row));
         if (error) throw error;
       },
+      // обложка темы: на сайте она маленькая, поэтому хватает 900 px; возвращает путь (в демо-режиме: сама картинка)
+      async linkCoverUpload(file) {
+        const blob = await prepareImage(file, live ? 900 : 500, 0.86);
+        if (!live) return fileToDataUrl(blob);
+        const path = "topic-" + uuid() + ".jpg";
+        const up = await sb.storage.from("articles").upload(path, blob, { contentType: "image/jpeg" });
+        if (up.error) throw up.error;
+        return path;
+      },
+      async linkCoverRemove(path) { if (live && /^topic-/.test(path || "")) await sb.storage.from("articles").remove([path]); },
       // ссылки удалённой темы остаются без темы (в базе это делает on delete set null)
       async linkTopicDelete(id) {
         if (!live) {
