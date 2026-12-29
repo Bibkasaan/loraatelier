@@ -11,11 +11,13 @@
 <script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}document.documentElement.dataset.theme='dark';document.documentElement.dataset.design='v3';try{var d=localStorage.getItem('lora_design');if(d&&d!=='v3')document.documentElement.dataset.lite='';if(!d&&(localStorage.getItem('lora_ask')||!Object.keys(localStorage).some(function(k){return k.indexOf('lora_')===0;}))){localStorage.setItem('lora_ask','1');document.documentElement.dataset.ask='';document.documentElement.dataset.lite='';}}catch(e){}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}try{if(sessionStorage.getItem('lora_o')||localStorage.getItem('lora_o')){var o=document.documentElement;o.dataset.skin='own';var s=document.createElement('style');s.id='ownCss';s.textContent=localStorage.getItem('lora_oc')||'';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(s);});}}catch(e){}</script>
 <script>/* новогоднее оформление: с 1 декабря по 14 января включено, пока в меню ☾ не выбрано «Базовое» */
 (function(){var n=new Date(),m=n.getMonth(),r=document.documentElement;if(m!==11&&!(m===0&&n.getDate()<15))return;r.dataset.season='ny';try{if(localStorage.getItem('lora_ny')==='0')return;}catch(e){}r.dataset.ny='';})();</script>
-<script src="i18n.js?v=6"></script>
+<script>/* открыто внутри Telegram: только тогда подключаем его скрипт и tg.js, обычный сайт их не грузит */
+(function(){var t=/tgWebApp(Data|Version|Platform)=/.test(location.hash);try{t=t||/tgWebAppVersion/.test(sessionStorage.getItem('__telegram__initParams')||'');}catch(e){}if(!t)return;document.documentElement.dataset.tg='';document.write('<script src="telegram-web-app.js?v=8.0.2"><\/script><script src="tg.js?v=1"><\/script>');})();</script>
+<script src="i18n.js?v=7"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 <script src="supabase.js?v=2.121.0"></script>
 
 
@@ -879,7 +881,7 @@
     try { await navigator.clipboard.writeText(text); toast(okMsg, true); return true; } catch (e) {}
     try {
       const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0";
-      document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove();
+      ($$("dialog[open]").pop() || document.body).appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove();
       if (ok) { toast(okMsg, true); return true; }
     } catch (e) {}
     window.prompt(askMsg || T("Скопируй:"), text); return false;
@@ -1579,7 +1581,7 @@
     if (!Array.isArray(l)) { const last = store.get("lora_last_code"); l = last ? [{ c: last, s: "" }] : []; }   // код, сохранённый до появления списка
     return l.filter((x) => x && typeof x.c === "string");
   }
-  const putCodes = (l) => store.set("lora_codes", JSON.stringify(l.slice(0, 50)));
+  const putCodes = (l) => { store.set("lora_codes", JSON.stringify(l.slice(0, 50))); if (window.LoraTg) LoraTg.saveCodes(); };
   function saveCode(c, s) {
     const l = myCodes(), x = l.find((y) => y.c === c);
     if (x) x.s = s; else l.unshift({ c, s });
@@ -1599,7 +1601,7 @@
       ${r ? `<small>${T("Подана: {a} · обновлена: {b}", { a: fmt(r.created_at), b: fmt(r.updated_at) })}</small>` : ""}
       ${r && r.note ? `<small class="fmt">⚠ ${F.line(r.note)}</small>` : ""}
       <div class="mr-a"><button type="button" class="lnk" data-mr="copy" title="${T("Скопировать код")}">${esc(x.c)} ⧉</button>${tgOf(x.c)}${r && r.status === "requested" ? `<button type="button" class="lnk" data-mr="cancel">${T("Отменить")}</button>` : ""}<button type="button" class="lnk" data-mr="forget">${T("Убрать из списка")}</button></div></li>`).join("")
-      + `</ul><p class="dim">${T("Список хранится в этом браузере. На другом устройстве понадобится код.")}</p>`;
+      + `</ul><p class="dim">${window.LoraTg && LoraTg.cloud ? T("Список хранится в твоём Telegram и виден на всех твоих устройствах, где он открыт.") : T("Список хранится в этом браузере. На другом устройстве понадобится код.")}</p>`;
     // открыли список = новости по заявкам прочитаны
     const cur = myCodes(); rows.forEach(({ x, r }) => { const y = r && cur.find((z) => z.c === x.c); if (y) y.s = r.status; }); putCodes(cur);
   }
@@ -1631,6 +1633,8 @@
   });
   // при заходе: если заявку взяли в работу или она готова, скажем об этом один раз
   (async () => {
+    // в Telegram сначала забираем список из его облака
+    if (window.LoraTg) await LoraTg.start({ T, myCodes, setCodes: (l) => store.set("lora_codes", JSON.stringify(l.slice(0, 50))), hush: () => { SND.stop(); if (SND.ctx) SND.ctx.suspend(); }, hangUp, boardView });
     if (api.offline) return;
     const wait = myCodes().filter((x) => x.s && x.s !== "done" && x.s !== "cancelled" && x.s !== "rejected").slice(0, 10), news = [];
     for (const x of wait) {
