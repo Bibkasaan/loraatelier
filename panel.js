@@ -88,7 +88,7 @@
       flagsState = await api.flags(); drawFlags();
       gallery = await A.galleryList(); drawGallery();
       await loadQa();
-      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadOwnState(); loadLimit(); loadStats(); loadPhone(); loadTg(); loadBackup(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
+      if (IS_ADMIN) { rows = await A.list(); drawList(); loadPwState(); loadOwnState(); loadLimit(); loadStats(); loadPhone(); loadTg(); loadBackup(); loadOrder(); await loadStaff(); await loadBanner(); await loadArticlesAdmin(); await loadLinksAdmin(); }
     } catch (err) { toast("Ошибка загрузки: " + ((err && err.message) || err), "err"); }
   }
   const opt = (v, cur, t) => `<option value="${v}" ${v === cur ? "selected" : ""}>${t}</option>`;
@@ -255,6 +255,18 @@
   }
   on("#bkData", "click", () => makeBackup(false)); on("#bkAll", "click", () => makeBackup(true));
 
+  // ---------------- УСЛОВИЯ У ФОРМЫ ----------------
+  async function loadOrder() {
+    const f = $("#fOrder"); if (!f) return;
+    try { const o = (await api.orderInfo()) || {}; f.notice.value = o.notice || ""; f.until.value = o.until || ""; f.elements.text.value = o.text || ""; F.attachAll(f); }
+    catch (e) { say($("#orderMsg"), "err", "Не удалось загрузить текст. Обнови страницу, прежде чем менять его."); f.querySelector("button.red").disabled = true; }
+  }
+  on("#fOrder", "submit", async (e) => {
+    e.preventDefault(); const f = e.target;
+    try { await A.orderInfoSet({ notice: f.notice.value.trim(), until: f.until.value, text: f.elements.text.value.trim() }); say($("#orderMsg"), "ok", "Сохранено, на сайте уже новый текст."); }
+    catch (err) { say($("#orderMsg"), "err", errText(err)); }
+  });
+
   // ---------------- ПОСТЫ: СПИСОК ----------------
   const kindOf = (p) => p.kind || "lora";
   const canEdit = (p) => IS_ADMIN || (ME && p.created_by === ME.id);
@@ -301,6 +313,7 @@
   function resetEditor() {
     imgs.forEach(drop); imgs = [];
     const f = $("#fPost"); f.reset(); $("#imgMsg").innerHTML = ""; $("#altBox").open = false;
+    $("#lcMsg").innerHTML = ""; $("#lcList").hidden = true;
     Object.keys(fv).forEach((k) => delete fv[k]);
     dirty = { desc: false, alt: false, tags: false, altTags: false, labels: false };
     tagsEd.set([]); altTagsEd.set([]); labelsEd.set([]);
@@ -313,10 +326,10 @@
     $("#pVariant").innerHTML = `<option value="">Нет, самостоятельный пост</option>` + mains.map((m) => `<option value="${esc(m.id)}">${esc(m.title)}, ${esc(m.author_name || "Тоня")}${kindOf(m) === "mix" ? ", микс" : ""}</option>`).join("");
     $("#postHead").textContent = "Новый пост"; $("#postSave").textContent = "Опубликовать";
     $("#tplBox").hidden = false; $("#newOnly").hidden = false; $("#postDel").hidden = true;
-    drawFormTpl(true); setLinkLabel(); F.attachAll($("#fPost")); showEditor(true); postStatus(); $("#fPost").title.focus();
+    drawFormTpl(true); setLinkLabel(); F.attachAll($("#fPost")); showEditor(true); postStatus(); drawLink(); $("#fPost").title.focus();
   }
   function openPost(p) {
-    const f = resetEditor(); ED = { id: p.id, orig: new Set(p.images.map((i) => i.id)), dirty: false };
+    const f = resetEditor(); ED = { id: p.id, orig: new Set(p.images.map((i) => i.id)), dirty: false, variant: !!p.variant_of, link: p.link_image ? { url: p.link_image } : null };
     f.title.value = p.title; f.lora_type.value = p.lora_type; f.civitai_url.value = p.civitai_url || ""; f.audience.value = p.audience === "alt" ? "alt" : "all";
     f.draft.checked = !!p.draft; f.publish_at.value = toLocalInput(p.publish_at); if (f.pinned) f.pinned.checked = !!p.pinned;
     f.description.value = p.description || ""; f.alt_note.value = p.alt_note || "";
@@ -328,6 +341,45 @@
     $("#lLink").textContent = kindOf(p) === "mix" ? "Ссылка на пост в Telegram" : "Ссылка на Civitai";
     drawImgs(); F.attachAll(f); showEditor(true); postStatus();
   }
+  // ----- карточка ссылки: ED.link = { url, file }, пусто = обложка -----
+  function drawLink() {
+    if (!ED) return;
+    const f = $("#fPost"), l = ED.link, c = imgs.find((i) => hasPic(i) && i.audience !== "alt"), src = l ? l.url : c ? c.url : "";
+    $("#linkPanel").hidden = !!f.elements.variant_of.value || !!ED.variant;   // у вариантов своей ссылки нет
+    $("#lcPic").innerHTML = src ? `<img src="${esc(src)}" alt="">` : `<p class="hint">Картинки пока нет.</p>`;
+    $("#lcT").textContent = f.title.value || "Название поста"; $("#lcD").textContent = "LoRA Atelier";
+    $("#lcReset").hidden = !l; $("#lcPick").hidden = !imgs.some(hasPic);
+  }
+  // копия до 1200 px: Telegram не берёт слишком тяжёлые картинки, а удаление картинки из поста карточку не сломает
+  async function setLink(blob) {
+    const ed = ED;
+    try {
+      const bmp = await createImageBitmap(blob), k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
+      cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height);
+      const out = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.88));
+      if (ED !== ed || !ed || ed.busy) return;
+      const file = new File([out], "link.jpg", { type: "image/jpeg" });
+      ed.link = { file, url: URL.createObjectURL(file) }; $("#lcMsg").innerHTML = ""; $("#lcList").hidden = true; touch(); drawLink();
+    } catch (e) { say($("#lcMsg"), "err", "Не получилось открыть эту картинку. Попробуй другую."); }
+  }
+  on("#lcFile", "change", (e) => { const file = e.target.files[0]; e.target.value = ""; if (file) setLink(file); });
+  on("#lcReset", "click", () => { if (!ED || ED.busy) return; ED.link = null; touch(); drawLink(); });
+  on("#lcPick", "click", () => {
+    const b = $("#lcList"); b.hidden = !b.hidden;
+    b.innerHTML = imgs.filter(hasPic).map((i) => `<button type="button" data-k="${i.k}" aria-label="Взять эту картинку"><img src="${esc(i.url)}" alt="" loading="lazy"></button>`).join("");
+  });
+  on("#lcList", "click", async (e) => {
+    const b = e.target.closest("[data-k]"), i = b && imgs.find((x) => x.k === +b.dataset.k); if (!i) return;
+    try { setLink(i.file || await (await fetch(i.url)).blob()); } catch (x) { say($("#lcMsg"), "err", "Картинка не загрузилась. Проверь интернет."); }
+  });
+  on("#fPost", "input", (e) => { if (e.target.name === "title" || e.target.name === "variant_of") drawLink(); });
+  // перед сохранением поста: загрузить новую картинку
+  async function sendLink(ed) {
+    if (ed.link && ed.link.file) ed.link = { url: await A.linkImageUpload(ed.link.file) };
+    return ed.link ? ed.link.url : null;
+  }
+
   function closeEditor() { ED = null; imgs.forEach(drop); imgs = []; showEditor(false); drawPosts(); }
   on("#postBack", "click", () => { if (ED && ED.busy) return; if (ED && ED.dirty && !confirm("Есть несохранённые изменения. Закрыть без сохранения?")) return; closeEditor(); });
   on("#postDel", "click", async () => {
@@ -339,6 +391,7 @@
   // ----- картинки: сетка, порядок, выбор -----
   function drawImgs() {
     const first = imgs.find(hasPic);
+    drawLink();
     $("#imgGrid").innerHTML = imgs.map((i, n) => `
       <div class="ic${i.sel ? " sel" : ""}${hasPic(i) ? "" : " slot"}" data-k="${i.k}">
         <div class="ic-p">${hasPic(i) ? `<img src="${esc(i.url)}" alt="" draggable="false" decoding="async"><label class="ic-c" title="Выбрать для коллажа"><input type="checkbox" ${i.sel ? "checked" : ""} aria-label="Выбрать картинку ${n + 1} для коллажа"></label>` : `<label class="ic-f"><input type="file" accept="image/*" multiple aria-label="Выбрать файлы"><span>Выбрать файлы<small>несколько сразу станут коллажем</small></span></label>`}
@@ -514,12 +567,16 @@
     try {
       const list = imgs.filter(hasPic);
       for (const i of list) if (i.file && !i.id) i.file = await C.shrink(i.file);
+      const oldLink = ed.id ? (posts.find((x) => x.id === ed.id) || {}).link_image || null : null;
+      if (ed.link && ed.link.file) postStatus("Загружаю картинку для ссылки…");
+      row.link_image = await sendLink(ed);
       if (!ed.id) {
         const variantId = f.elements.variant_of.value || null;
         postStatus(list.length ? "Загружаю картинки…" : "Сохраняю…");
         await A.postCreate({ ...row, kind: formKind(), variant_of: variantId }, list.map((i) => ({ file: i.file, caption: i.caption.trim(), audience: i.audience })));
       } else {
         await A.postUpdate(ed.id, row);
+        if (oldLink && oldLink !== row.link_image) { try { await A.linkImageRemove(oldLink); } catch (x) {} }
         // сначала новые, потом порядок и подписи, удаление последним: при обрыве связи картинки не пропадут
         let n = 0; const fresh = list.filter((i) => !i.id).length;
         for (let k = 0; k < list.length; k++) {
