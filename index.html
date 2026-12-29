@@ -11,12 +11,12 @@
 <script>try{var lk='e';document.documentElement.dataset.look=lk;}catch(e){document.documentElement.dataset.look='e';}document.documentElement.dataset.theme='dark';document.documentElement.dataset.design='v3';try{var d=localStorage.getItem('lora_design');if(d&&d!=='v3')document.documentElement.dataset.lite='';if(!d&&(localStorage.getItem('lora_ask')||!Object.keys(localStorage).some(function(k){return k.indexOf('lora_')===0;}))){localStorage.setItem('lora_ask','1');document.documentElement.dataset.ask='';document.documentElement.dataset.lite='';}}catch(e){}try{if(sessionStorage.getItem('lora_k')||localStorage.getItem('lora_k'))document.documentElement.dataset.skin='alt';}catch(e){}try{if(sessionStorage.getItem('lora_o')||localStorage.getItem('lora_o')){var o=document.documentElement;o.dataset.skin='own';var s=document.createElement('style');s.id='ownCss';s.textContent=localStorage.getItem('lora_oc')||'';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(s);});}}catch(e){}</script>
 <script>/* новогоднее оформление: с 1 декабря по 14 января включено, пока в меню ☾ не выбрано «Базовое» */
 (function(){var n=new Date(),m=n.getMonth(),r=document.documentElement;if(m!==11&&!(m===0&&n.getDate()<15))return;r.dataset.season='ny';try{if(localStorage.getItem('lora_ny')==='0')return;}catch(e){}r.dataset.ny='';})();</script>
-<script src="i18n.js?v=4"></script>
+<script src="i18n.js?v=5"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="style.css?v=21">
+<script src="supabase.js?v=2.121.0"></script>
 
 
 
@@ -132,6 +132,7 @@
   <div class="frame3"><div class="views" id="views">
 
   <!-- Главная (только «Ателье») -->
+  <div id="netNote" class="msg err netnote" role="alert" hidden><span>Нет связи с сайтом: заявки и работы не загрузились. Отправить заявку сейчас не получится.</span> <button type="button" class="btn small" id="netRetry">Обновить страницу</button></div>
   <section id="home" hidden class="v3only">
     <div class="at7">
       <div class="at-news">
@@ -359,8 +360,9 @@
 <!-- Проверить статус -->
 <dialog id="dlgCheck">
   <h2>Статус заявки</h2>
+  <div id="myReqs" hidden></div>
   <form id="fCheck" autocomplete="off">
-    <label>Код заявки</label>
+    <label id="checkLbl">Код заявки</label>
     <input name="code" required placeholder="LORA-XXXXXXXX">
     <div id="checkMsg"></div>
     <div class="row">
@@ -448,7 +450,7 @@
 
 <script>LoraLang.apply(document.body)</script>
 <script src="config.js"></script>
-<script src="api.js?v=13"></script>
+<script src="api.js?v=14"></script>
 <script>
 (function () {
   const C = window.SITE_CONFIG, api = window.LoraApi;
@@ -1411,13 +1413,14 @@
   async function load() {
     api.myRequestVotes().then((v) => { myVotes = new Set(v); renderBoard(); }).catch(() => {});
     try { boardRows = await loadBoard(); renderBoard(); }
-    catch (e) { $("#c-requested").innerHTML = `<p class="empty">${T("Не удалось загрузить данные. Обнови страницу.")}</p>`; }
+    catch (e) { $("#netNote").hidden = false; $("#c-requested").innerHTML = `<p class="empty">${T("Не удалось загрузить данные. Обнови страницу.")}</p>`; }
     api.flags().then((f) => { flags = f; renderGallery(); }).catch(() => {});
     try {
       const [p, m] = await Promise.all([loadPosts(), api.myHearts().catch(() => [])]);
       posts = p; mine = new Set(m); renderGallery();
     } catch (e) { $("#grid").innerHTML = `<p class="empty" style="grid-column:1/-1">${T("Не удалось загрузить посты.")}</p>`; }
   }
+  $("#netRetry").addEventListener("click", () => location.reload());
   renderChips();
   showTab("home", true);
   try {   // после смены языка возвращаемся на ту же вкладку
@@ -1533,11 +1536,11 @@
       const secret = !!(alt && f.elements.secret && f.elements.secret.checked);
       const code = await api.submit(f.type.value, f.character.value.trim(), f.source.value.trim(), f.requester.value.trim(), secret ? altPw : "");
       if (!code) { msg(out, "err", T("Не узнаю тебя. Войди заново, нажав на логотип.")); return; }
-      store.set("lora_last_code", code);
+      store.set("lora_last_code", code); saveCode(code, "requested");
       msg(out, "ok", `${T("Заявка принята! Сохрани код:")}<span class="code">${esc(code)}</span>${T("Он нужен, чтобы проверить статус или отменить заявку.")}${secret ? `<br>${T("🔒 Реквест секретный: его увидят только пользователи {who}.", { who: WHO })}` : ""}`);
       f.reset(); applyType(); dupList = []; dupAck = false; renderDupes(); load(); updateQuota();
     } catch (err) {
-      msg(out, "err", esc(err.message || T("Не удалось отправить заявку")));
+      msg(out, "err", esc(api.netErr(err).message || T("Не удалось отправить заявку")));
     } finally { btn.disabled = false; }
   });
 
@@ -1547,7 +1550,8 @@
     try {
       const r = await api.check(e.target.code.value);
       if (!r) return msg(out, "err", T("Заявка с таким кодом не найдена."));
-      store.set("lora_last_code", e.target.code.value.trim().toUpperCase());
+      const okCode = e.target.code.value.trim().toUpperCase();
+      store.set("lora_last_code", okCode); saveCode(okCode, r.status); drawMyReqs();
       msg(out, "ok",
         `${esc(TYPES[r.lora_type] || "")} · <b>${esc(r.character_name)}</b>${r.source ? `<br><i class="fmt">${F.line(r.source)}</i>` : ""}<br>` +
         `${T("Статус:")} <span class="pill ${esc(r.status)}">${esc(ST[r.status] || r.status)}</span><br>` +
@@ -1561,11 +1565,62 @@
     const out = $("#cancelMsg");
     try {
       const res = await api.cancel(e.target.code.value);
-      if (res === "ok") { msg(out, "ok", T("Заявка отменена.")); load(); }
+      if (res === "ok") { msg(out, "ok", T("Заявка отменена.")); load(); const cc = e.target.code.value.trim().toUpperCase(); if (myCodes().some((x) => x.c === cc)) saveCode(cc, "cancelled"); }
       else if (res === "not_cancellable") msg(out, "err", T("Эту заявку уже взяли в работу или выполнили — отменить нельзя. Напиши автору в ТГ."));
       else msg(out, "err", T("Заявка с таким кодом не найдена."));
     } catch (err) { msg(out, "err", T("Не удалось отменить заявку. Попробуй позже.")); }
   });
+
+  // ---- «Мои заявки»: коды лежат только в этом браузере ----
+  // [{ c: код, s: последний увиденный статус }], новые сверху
+  function myCodes() {
+    let l = null; try { l = JSON.parse(store.get("lora_codes")); } catch (e) {}
+    if (!Array.isArray(l)) { const last = store.get("lora_last_code"); l = last ? [{ c: last, s: "" }] : []; }   // код, сохранённый до появления списка
+    return l.filter((x) => x && typeof x.c === "string");
+  }
+  const putCodes = (l) => store.set("lora_codes", JSON.stringify(l.slice(0, 50)));
+  function saveCode(c, s) {
+    const l = myCodes(), x = l.find((y) => y.c === c);
+    if (x) x.s = s; else l.unshift({ c, s });
+    putCodes(l);
+  }
+  let mySeq = 0;
+  async function drawMyReqs() {
+    const box = $("#myReqs"), l = myCodes(), my = ++mySeq;
+    $("#checkLbl").textContent = l.length ? T("Другая заявка: код") : T("Код заявки");
+    box.hidden = !l.length; if (!l.length) { box.innerHTML = ""; return; }
+    if (!box.innerHTML) box.innerHTML = `<p class="dim">${T("Загружаю…")}</p>`;
+    const rows = await Promise.all(l.map((x) => api.check(x.c).then((r) => ({ x, r }), () => ({ x, bad: true }))));
+    if (my !== mySeq) return;
+    box.innerHTML = `<h3>${T("Мои заявки")}</h3><ul class="myreqs">` + rows.map(({ x, r, bad }) => `<li data-mc="${esc(x.c)}">
+      <div><b>${r ? esc(r.character_name) : bad ? T("Не удалось проверить") : T("Заявка не найдена")}</b>${r ? ` <span class="pill ${esc(r.status)}">${esc(ST[r.status] || r.status)}</span>` : ""}</div>
+      ${r ? `<small>${T("Подана: {a} · обновлена: {b}", { a: fmt(r.created_at), b: fmt(r.updated_at) })}</small>` : ""}
+      ${r && r.note ? `<small class="fmt">⚠ ${F.line(r.note)}</small>` : ""}
+      <div class="mr-a"><button type="button" class="lnk" data-mr="copy" title="${T("Скопировать код")}">${esc(x.c)} ⧉</button>${r && r.status === "requested" ? `<button type="button" class="lnk" data-mr="cancel">${T("Отменить")}</button>` : ""}<button type="button" class="lnk" data-mr="forget">${T("Убрать из списка")}</button></div></li>`).join("")
+      + `</ul><p class="dim">${T("Список хранится в этом браузере. На другом устройстве понадобится код.")}</p>`;
+    // открыли список = новости по заявкам прочитаны
+    const cur = myCodes(); rows.forEach(({ x, r }) => { const y = r && cur.find((z) => z.c === x.c); if (y) y.s = r.status; }); putCodes(cur);
+  }
+  $("#myReqs").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-mr]"); if (!b) return;
+    const c = b.closest("[data-mc]").dataset.mc;
+    if (b.dataset.mr === "copy") return copyText(c, T("Код скопирован"), T("Скопируй:"));
+    if (b.dataset.mr === "cancel") { $("#dlgCheck").close(); $("#fCancel").code.value = c; $("#cancelMsg").innerHTML = ""; $("#dlgCancel").showModal(); return; }
+    if (b.dataset.again !== "1") { b.dataset.again = "1"; b.textContent = T("Точно убрать? Сохрани код"); return; }
+    putCodes(myCodes().filter((x) => x.c !== c));
+    if (store.get("lora_last_code") === c) store.set("lora_last_code", "");
+    $("#fCheck").code.value = ""; drawMyReqs();
+  });
+  $$('[data-open="dlgCheck"]').forEach((b) => b.addEventListener("click", () => { $("#checkMsg").innerHTML = ""; if (myCodes().length) $("#fCheck").code.value = ""; drawMyReqs(); }));
+  // при заходе: если заявку взяли в работу или она готова, скажем об этом один раз
+  (async () => {
+    if (api.offline) return;
+    const wait = myCodes().filter((x) => x.s && x.s !== "done" && x.s !== "cancelled" && x.s !== "rejected").slice(0, 10), news = [];
+    for (const x of wait) {
+      try { const r = await api.check(x.c); if (r && r.status !== x.s) { news.push(r); saveCode(x.c, r.status); } } catch (e) { return; }
+    }
+    if (news.length) toast(news.map((r) => T("Твоя заявка «{name}»: {status}", { name: r.character_name, status: (ST[r.status] || r.status).toLowerCase() })).join(" · "));
+  })();
 
   // ---- недельный лимит заявок ----
   async function updateQuota() {

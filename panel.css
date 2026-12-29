@@ -203,3 +203,5 @@
   #pn .tools > input { flex-basis: 100%; } #pn .seg button { padding: 8px 11px; } #pn .savebar { margin-inline: -12px; padding: 10px 14px; } #pn dialog { padding: 18px 14px; } #pn .colstage { padding: 8px; } #pn #dlgCol > .row { bottom: -19px; gap: 8px; } #pn #colSize { display: none; } #pn #dlgCol > .row .btn { flex: 1 1 auto; padding-inline: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { #pn * { transition: none !important; } }
+
+#pn #tgBox p a { color: rgb(var(--w-6f1223)); }
