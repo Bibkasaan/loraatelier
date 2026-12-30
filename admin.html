@@ -210,9 +210,9 @@
       </details>
       <details class="panel fold"><summary>Лимит заявок</summary>
         <form id="fLimit">
-          <label for="flL">Заявок с одного устройства в неделю</label>
+          <label for="flL">Заявок от одного человека в неделю</label>
           <div class="oneline"><input id="flL" type="number" name="limit" min="0" max="1000"><button class="btn" type="submit">Сохранить</button><span id="limitMsg"></span></div>
-          <p class="hint">Неделя начинается в понедельник в 00:00 UTC. Отменённые заявки тоже считаются, чтобы их нельзя было отправлять заново.</p>
+          <p class="hint">Неделя начинается в понедельник в 00:00 UTC. Отменённые заявки тоже считаются, чтобы их нельзя было отправлять заново. Лимит общий для устройства и домашней сети, поэтому режим инкогнито его не обходит.</p>
         </form>
       </details>
     </section>
@@ -467,7 +467,7 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="api.js?v=19"></script>
+<script src="api.js?v=20"></script>
 <script src="collage.js?v=2"></script>
 <script src="panel.js?v=20"></script>
 </body>
