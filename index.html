@@ -23,11 +23,11 @@
 (function(){var n=new Date(),m=n.getMonth(),r=document.documentElement;if(m!==11&&!(m===0&&n.getDate()<15))return;r.dataset.season='ny';try{if(localStorage.getItem('lora_ny')==='0')return;}catch(e){}r.dataset.ny='';})();</script>
 <script>/* открыто внутри Telegram: только тогда подключаем его скрипт и tg.js, обычный сайт их не грузит */
 (function(){var t=/tgWebApp(Data|Version|Platform)=/.test(location.hash);try{t=t||/tgWebAppVersion/.test(sessionStorage.getItem('__telegram__initParams')||'');}catch(e){}if(!t)return;document.documentElement.dataset.tg='';document.write('<script src="telegram-web-app.js?v=8.0.2"><\/script><script src="tg.js?v=1"><\/script>');})();</script>
-<script src="i18n.js?v=10"></script>
+<script src="i18n.js?v=11"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 <script src="supabase.js?v=2.121.0"></script>
 
 
@@ -1871,7 +1871,7 @@
   }, true);
 
   // ---- Статьи ----
-  let arts = [], artMine = new Set(), artTag = "", artFavOnly = false, artOpen = null, artTabIdx = 0, artLoaded = false, artNav = [];
+  let arts = [], artMine = new Set(), artTag = "", artFavOnly = false, artOpen = null, artTabIdx = 0, artLoaded = false;
   const AFAV_KEY = "lora_art_favs";
   let artFavs = new Set();
   try { artFavs = new Set(JSON.parse(localStorage.getItem(AFAV_KEY) || "[]")); } catch (e) {}
@@ -1895,7 +1895,6 @@
     $("#aFav").textContent = (artFavOnly ? "★" : "☆") + " " + T("Избранное") + (favCount ? " (" + favCount + ")" : "");
     $("#aFav").classList.toggle("on", artFavOnly);
     const list = arts.filter((a) => (!artTag || a.tags.includes(artTag)) && (!q || a.title.toLowerCase().includes(q)) && (!artFavOnly || artFavs.has(a.id)));
-    artNav = list.map((a) => a.id);
     $("#artList").innerHTML = list.length ? list.map((a) => `<article class="artcard" data-art="${esc(a.id)}"><i class="nyd" aria-hidden="true"></i>
         <div class="cv" style="${a.cover_url ? `background-image:url('${esc(a.cover_url)}')` : ""}">${a.cover_url ? "" : "✝"}</div>
         <div class="tx">
@@ -1909,7 +1908,7 @@
   $("#aFav").addEventListener("click", () => { artFavOnly = !artFavOnly; renderArticles(); });
   $("#aTags").addEventListener("click", (e) => { const b = e.target.closest("[data-atag]"); if (b) { artTag = b.dataset.atag; renderArticles(); } });
 
-  function renderReader() {
+  function renderReader(toTabs) { // toTabs: листали стрелкой, показываем раздел с начала, а не шапку статьи
     const a = arts.find((x) => x.id === artOpen);
     if (!a) { artOpen = null; $("#artListView").hidden = false; $("#artReader").hidden = true; return; }
     const tabs = a.content.tabs;
@@ -1918,12 +1917,12 @@
     $("#artListView").hidden = true;
     const r = $("#artReader"); r.hidden = false; setHash("article=" + a.id);
     r.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn" id="artBack">${T("← ко всем статьям")}</button><span style="display:flex;gap:8px"><button class="linkbtn" type="button" data-copylink="article:${esc(a.id)}" title="${T("Скопировать ссылку на эту статью")}">${T("🔗 Ссылка")}</button>${aHeart(a)}${aFavBtn(a)}</span></div>
-      <div class="preader">${artNav.length > 1 && artNav.includes(a.id) ? `<div class="pseals"><button type="button" class="pseal p" data-astep="-1" aria-label="${T("Предыдущая статья")}" title="${T("Предыдущая статья")}"><span>‹</span></button><button type="button" class="pseal n" data-astep="1" aria-label="${T("Следующая статья")}" title="${T("Следующая статья")}"><span>›</span></button></div>` : ""}
+      <div class="preader">${tabs.length > 1 ? `<div class="pseals"><button type="button" class="pseal p" data-astep="-1" aria-label="${T("Предыдущий раздел")}" title="${T("Предыдущий раздел")}"${artTabIdx ? "" : " hidden"}><span>‹</span></button><button type="button" class="pseal n" data-astep="1" aria-label="${T("Следующий раздел")}" title="${T("Следующий раздел")}"${artTabIdx < tabs.length - 1 ? "" : " hidden"}><span>›</span></button></div>` : ""}
       <div class="pp ppost artview"><span class="ptape" aria-hidden="true"></span><span class="pgap" aria-hidden="true"></span><div class="phead">
         <h2>${esc(a.title)}</h2>
         ${a.description ? `<p class="dim">${F.inline(a.description)}</p>` : ""}
         ${a.tags.length ? `<p>${a.tags.map((x) => `<span class="tg badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-        ${artNav.length > 1 && artNav.includes(a.id) ? `<p class="pcount">${T("{a} из {b}", { a: artNav.indexOf(a.id) + 1, b: artNav.length })}</p>` : ""}</div><div class="aclr"></div>
+        ${tabs.length > 1 ? `<p class="pcount">${T("{a} из {b}", { a: artTabIdx + 1, b: tabs.length })}</p>` : ""}</div><div class="aclr"></div>
         ${tabs.length > 1 ? `<div class="ptabs">${tabs.map((x, i) => `<button type="button" data-atab="${i}" class="${i === artTabIdx ? "on" : ""}">${esc(x.title || T("Вкладка {n}", { n: i + 1 }))}</button>`).join("")}</div>` : ""}
         ${t ? t.blocks.map((b) => `<div class="art-block">
             ${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.caption || "")}" loading="lazy" data-azoom>` : ""}
@@ -1931,14 +1930,15 @@
             ${b.note ? `<div class="nt fmt">${F.block(b.note)}</div>` : ""}
           </div>${b.divider ? `<div class="art-div"></div>` : ""}`).join("") || `<p class="empty">${T("В этой вкладке пока пусто.")}</p>` : `<p class="empty">${T("В статье пока нет содержимого.")}</p>`}
       </div></div>`;
-    toTop();
+    const tb = toTabs && r.querySelector(".ptabs");
+    if (tb) tb.scrollIntoView({ block: "start", behavior: "instant" }); else toTop();
   }
   $("#articles").addEventListener("click", (e) => {
     const t = e.target;
     const card = t.closest("[data-art]");
     if (card && !t.closest("[data-aheart], [data-afav]")) { artOpen = card.dataset.art; artTabIdx = 0; renderReader(); return; }
     const sb = t.closest("[data-astep]");
-    if (sb) { artOpen = artNav[(artNav.indexOf(artOpen) + +sb.dataset.astep + artNav.length) % artNav.length]; artTabIdx = 0; renderReader(); return; }
+    if (sb) { artTabIdx += +sb.dataset.astep; renderReader(true); return; }
     if (t.id === "artBack") { artOpen = null; setHash(""); $("#artReader").hidden = true; $("#artListView").hidden = false; renderArticles(); return; }
     const tb = t.closest("[data-atab]");
     if (tb) { artTabIdx = +tb.dataset.atab; renderReader(); return; }
