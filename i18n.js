@@ -162,6 +162,7 @@
     ["🔒 Секретный реквест: увидят только пользователи {who}", "🔒 Secret request: only {who} users will see it", "🔒 בקשה סודית: רק משתמשי {who} יראו אותה"],
     ["🔒 Реквест секретный: его увидят только пользователи {who}.", "🔒 This request is secret: only {who} users will see it.", "🔒 הבקשה סודית: רק משתמשי {who} יראו אותה."],
     ["На этой неделе осталось заявок: {left} из {limit} (лимит обновляется по понедельникам).", "Requests left this week: {left} of {limit} (the limit resets on Mondays).", "בקשות שנותרו השבוע: {left} מתוך {limit} (המכסה מתחדשת בימי שני)."],
+    ["Из твоей сети на этой неделе уже отправляли заявку, а лимит один на всех, кто в ней. Он сбросится: {when}.", "Someone on your network has already sent a request this week, and the limit is shared by everyone on it. It resets on {when}.", "כבר נשלחה בקשה מהרשת שלך השבוע, והמכסה משותפת לכל מי שמחובר אליה. היא תתחדש ב{when}."],
     ["Лимит заявок на этой неделе исчерпан. Он сбросится: {when}.", "This week’s request limit has been reached. It resets on {when}.", "מכסת הבקשות לשבוע הזה נוצלה. היא תתחדש ב{when}."],
     ["то же название", "same name", "אותו שם"],
     ["похожее название", "similar name", "שם דומה"],

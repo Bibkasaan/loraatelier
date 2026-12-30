@@ -612,8 +612,8 @@
         ? await sb.rpc("submit_request_alt", { p_password: altPassword, p_type: type, p_character: character, p_source: source, p_requester: requester, p_voter: voterId() })
         : await sb.rpc("submit_request", { p_type: type, p_character: character, p_source: source, p_requester: requester, p_voter: voterId() });
       if (error) {
-        const wl = String(error.message || "").match(/weekly_limit\|(\S+)/);
-        if (wl) throw new Error(T("Лимит заявок на этой неделе исчерпан. Он сбросится: {when}.", { when: fmtWhen(wl[1]) }));
+        const wl = String(error.message || "").match(/weekly_limit\|(\S+)( net)?/);
+        if (wl) throw new Error(T(wl[2] ? "Из твоей сети на этой неделе уже отправляли заявку, а лимит один на всех, кто в ней. Он сбросится: {when}." : "Лимит заявок на этой неделе исчерпан. Он сбросится: {when}.", { when: fmtWhen(wl[1]) }));
         if (/rate_limit/.test(error.message)) throw new Error(T("Слишком много заявок за последний час. Попробуй позже."));
         if (/locked/.test(error.message)) throw new Error(T("Слишком много неверных попыток. Подожди 10 минут."));
         throw error;
