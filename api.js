@@ -21,7 +21,7 @@
   const onMirror = /\.netlify\.app$/.test(location.hostname);
   const MIRROR = onMirror ? location.origin : String(C.MIRROR_URL || "").replace(/\/+$/, "");
   const PANEL = /\/(admin|mod)(\.html)?$/.test(location.pathname);   // в панелях адреса картинок не трогаем: они сохраняются в базу
-  const NET_KEY = "lora_net", NET_WAIT = 8000, NET_DAY = 864e5;
+  const NET_KEY = "lora_net", NET_WAIT = 6000, NET_DAY = 864e5;
   const PUB = SB_URL + "/storage/v1/object/public/";
   const netSaved = () => { try { const n = JSON.parse(localStorage.getItem(NET_KEY)); return n && Date.now() - n.t < NET_DAY ? n.v : ""; } catch (e) { return ""; } };
   const netSave = (v) => { try { localStorage.setItem(NET_KEY, JSON.stringify({ v, t: Date.now() })); } catch (e) {} };
@@ -30,33 +30,52 @@
   const viaImg = (u) => (via && !PANEL && String(u).startsWith(PUB) ? MIRROR + "/.netlify/images?fm=webp&url=" + encodeURIComponent(u) : u);
   const viaText = (t) => (PANEL || !t.includes(PUB) ? t : t.replace(/https:\/\/[^"\\\s<>()]+/g, viaImg));
 
-  async function mirrorFetch(url, init) {
-    const r = await fetch(MIRROR + "/sb" + url.slice(SB_URL.length), init);
+  async function mirrorFetch(url, init, read) {
+    // чтение не ждём вечно: пусть лучше страница покажет ошибку, чем зависнет
+    const signal = read && !(init && init.signal) ? AbortSignal.timeout(25000) : init && init.signal;
+    const r = await fetch(MIRROR + "/sb" + url.slice(SB_URL.length), { ...init, signal });
     if (PANEL || !/json/.test(r.headers.get("content-type") || "")) return r;
     return new Response(viaText(await r.text()), { status: r.status, statusText: r.statusText, headers: r.headers });
   }
   const mirrorAlive = () => fetch(MIRROR + "/sb/auth/v1/health", { headers: { apikey: SB_KEY }, signal: AbortSignal.timeout(NET_WAIT) }).then((r) => r.ok, () => false);
 
+  // эти функции только читают, хотя и вызываются через POST: их можно спокойно спросить второй раз
+  const READ_RPC = /\/rpc\/(my_[a-z_]+|request_vote_counts|request_quota|request_dupes|site_flags|site_banner|order_info|qa_status|alt_password_is_set|own_code_is_set)$/;
+  const running = new Set();   // чтения, которые сейчас идут напрямую
+  let routeOk = !!netSaved(), checking = null;
+  // одно чтение сорвалось: переводим на зеркало сразу все, а не ждём каждое по отдельности
+  let switching = null;
+  const toMirror = () => switching || (switching = mirrorAlive().then((ok) => {
+    if (ok) { via = true; probed = true; netSave("mirror"); running.forEach((c) => c.abort()); }
+    switching = null; return ok;
+  }));
+
   async function netFetch(input, init) {
     const url = String((input && input.url) || input);
-    if (via) return mirrorFetch(url, init);
-    const read = !init || !init.method || init.method === "GET";
-    // запись не повторяем: она могла дойти, и заявка задвоилась бы
-    if (!MIRROR || PANEL || !read) return fetch(input, init);
+    const read = !init || !init.method || init.method === "GET" || READ_RPC.test(url);
+    if (via) return mirrorFetch(url, init, read);
+    if (!MIRROR || PANEL) return fetch(input, init);
+    if (!read) {
+      // запись не повторяем: она могла дойти, и заявка задвоилась бы. Поэтому сначала узнаём, какая дорога работает
+      if (!routeOk) await (checking || (checking = netFetch(SB_URL + "/auth/v1/health", { headers: { apikey: SB_KEY } }).catch(() => {}).then(() => { checking = null; })));
+      if (via) return mirrorFetch(url, init);
+      try { return await fetch(url, init); } catch (e) { toMirror(); throw e; }   // следующая попытка пойдёт уже через зеркало
+    }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), NET_WAIT);
     const outer = init && init.signal;
     if (outer) { if (outer.aborted) stop.abort(); else outer.addEventListener("abort", () => stop.abort(), { once: true }); }
+    running.add(stop);
     try {
       const r = await fetch(url, { ...init, signal: stop.signal });
       const text = await r.text();   // ждём ответ целиком: обрыв бывает и посередине
+      routeOk = true;
       if (!probed) { const m = text.match(/https:\/\/[^"\\\s]+/g), pic = m && m.find((u) => u.startsWith(PUB)); if (pic) { probed = true; probe(pic); } }
       return new Response([101, 204, 205, 304].includes(r.status) ? null : text, { status: r.status, statusText: r.statusText, headers: r.headers });
     } catch (e) {
       if (outer && outer.aborted) throw e;
-      if (!via && !(await mirrorAlive())) throw e;   // нет интернета совсем
-      via = true; probed = true; netSave("mirror");
-      return mirrorFetch(url, init);
-    } finally { clearTimeout(timer); }
+      if (!via && !(await toMirror())) throw e;   // нет интернета совсем
+      return mirrorFetch(url, init, read);
+    } finally { clearTimeout(timer); running.delete(stop); }
   }
   // короткие ответы проходят, а картинки обрываются: раз в день пробуем скачать первые 64 КБ одной картинки
   async function probe(pic) {
