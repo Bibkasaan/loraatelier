@@ -282,6 +282,12 @@ body::before, body::after { display: none; }
 .ptabs button { font: 600 1.05rem var(--serif); letter-spacing: .06em; text-transform: uppercase; background: none; color: var(--dim); border: 0; border-bottom: 2px solid transparent; padding: 6px 14px; cursor: pointer; margin-bottom: -1px; }
 .ptabs button.on { color: var(--ink); border-bottom-color: var(--red2); }
 .ptabs button:hover { color: var(--ink); }
+/* разделы статьи переносятся на новую строку, а не вылезают за бумагу; на широком экране всё по-прежнему */
+@media (max-width: 1279px) {
+  .artview .ptabs { flex-wrap: wrap; gap: 4px 2px; }
+  .artview .ptabs button { padding: 6px 9px; font-size: 1rem; letter-spacing: .03em; margin-bottom: 0; max-width: 100%; overflow-wrap: anywhere; }
+}
+@media (max-width: 520px) { .artview .ptabs { gap: 2px 0; } .artview .ptabs button { padding: 6px 7px; font-size: .88rem; letter-spacing: .01em; } }
 .gal-up { margin: 0 0 14px; }
 .gal-up summary { cursor: pointer; list-style: none; display: inline-block; }
 .gal-up summary::-webkit-details-marker { display: none; }
