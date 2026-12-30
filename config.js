@@ -3,8 +3,8 @@
 window.SITE_CONFIG = {
   SUPABASE_URL: "https://arsybbuzqfvbsjemwmbr.supabase.co",       // например: https://abcdxyz.supabase.co
   SUPABASE_ANON_KEY: "sb_publishable_bRgEYM0TGxtVd3E0WSfM_w_d0h6lqwK",  // публичный ключ "anon public" (НЕ service_role!)
-  // Зеркало для тех, у кого база не открывается без VPN. Пусто = выключено. Например: https://loraatelier.netlify.app
-  MIRROR_URL: "",
+  // Зеркало для тех, у кого база не открывается без VPN. Пусто = выключено.
+  MIRROR_URL: "https://loraatelier.netlify.app",
   TELEGRAM_URL: "https://t.me/CatatonicPsychosis",
   AUTHOR: "CatatonicPsychosis",
 

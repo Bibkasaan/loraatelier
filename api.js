@@ -27,7 +27,7 @@
   const netSave = (v) => { try { localStorage.setItem(NET_KEY, JSON.stringify({ v, t: Date.now() })); } catch (e) {} };
   let via = onMirror || (!!MIRROR && !PANEL && netSaved() === "mirror");
   let probed = !MIRROR || onMirror || PANEL || !!netSaved();
-  const viaImg = (u) => (via && !PANEL && String(u).startsWith(PUB) ? MIRROR + "/.netlify/images?url=" + encodeURIComponent(u) : u);
+  const viaImg = (u) => (via && !PANEL && String(u).startsWith(PUB) ? MIRROR + "/.netlify/images?fm=webp&url=" + encodeURIComponent(u) : u);
   const viaText = (t) => (PANEL || !t.includes(PUB) ? t : t.replace(/https:\/\/[^"\\\s<>()]+/g, viaImg));
 
   async function mirrorFetch(url, init) {
