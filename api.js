@@ -13,11 +13,73 @@
   const SB_URL = cleanUrl(C.SUPABASE_URL);
   const SB_KEY = String(C.SUPABASE_ANON_KEY || "").trim();
   const live = !!(SB_URL && SB_KEY);
+
+  // ---------- запасная дорога: зеркало ----------
+  // У части операторов в России supabase.co не отвечает или обрывается после первых килобайт.
+  // Зеркало (netlify.toml) пересылает запросы в ту же базу: /sb/... = supabase.co/..., /.netlify/images = картинки в сжатом виде.
+  // MIRROR_URL в config.js пустой: всё работает напрямую, как раньше.
+  const onMirror = /\.netlify\.app$/.test(location.hostname);
+  const MIRROR = onMirror ? location.origin : String(C.MIRROR_URL || "").replace(/\/+$/, "");
+  const PANEL = /\/(admin|mod)(\.html)?$/.test(location.pathname);   // в панелях адреса картинок не трогаем: они сохраняются в базу
+  const NET_KEY = "lora_net", NET_WAIT = 8000, NET_DAY = 864e5;
+  const PUB = SB_URL + "/storage/v1/object/public/";
+  const netSaved = () => { try { const n = JSON.parse(localStorage.getItem(NET_KEY)); return n && Date.now() - n.t < NET_DAY ? n.v : ""; } catch (e) { return ""; } };
+  const netSave = (v) => { try { localStorage.setItem(NET_KEY, JSON.stringify({ v, t: Date.now() })); } catch (e) {} };
+  let via = onMirror || (!!MIRROR && !PANEL && netSaved() === "mirror");
+  let probed = !MIRROR || onMirror || PANEL || !!netSaved();
+  const viaImg = (u) => (via && !PANEL && String(u).startsWith(PUB) ? MIRROR + "/.netlify/images?url=" + encodeURIComponent(u) : u);
+  const viaText = (t) => (PANEL || !t.includes(PUB) ? t : t.replace(/https:\/\/[^"\\\s<>()]+/g, viaImg));
+
+  async function mirrorFetch(url, init) {
+    const r = await fetch(MIRROR + "/sb" + url.slice(SB_URL.length), init);
+    if (PANEL || !/json/.test(r.headers.get("content-type") || "")) return r;
+    return new Response(viaText(await r.text()), { status: r.status, statusText: r.statusText, headers: r.headers });
+  }
+  const mirrorAlive = () => fetch(MIRROR + "/sb/auth/v1/health", { headers: { apikey: SB_KEY }, signal: AbortSignal.timeout(NET_WAIT) }).then((r) => r.ok, () => false);
+
+  async function netFetch(input, init) {
+    const url = String((input && input.url) || input);
+    if (via) return mirrorFetch(url, init);
+    const read = !init || !init.method || init.method === "GET";
+    // запись не повторяем: она могла дойти, и заявка задвоилась бы
+    if (!MIRROR || PANEL || !read) return fetch(input, init);
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), NET_WAIT);
+    const outer = init && init.signal;
+    if (outer) { if (outer.aborted) stop.abort(); else outer.addEventListener("abort", () => stop.abort(), { once: true }); }
+    try {
+      const r = await fetch(url, { ...init, signal: stop.signal });
+      const text = await r.text();   // ждём ответ целиком: обрыв бывает и посередине
+      if (!probed) { const m = text.match(/https:\/\/[^"\\\s]+/g), pic = m && m.find((u) => u.startsWith(PUB)); if (pic) { probed = true; probe(pic); } }
+      return new Response([101, 204, 205, 304].includes(r.status) ? null : text, { status: r.status, statusText: r.statusText, headers: r.headers });
+    } catch (e) {
+      if (outer && outer.aborted) throw e;
+      if (!via && !(await mirrorAlive())) throw e;   // нет интернета совсем
+      via = true; probed = true; netSave("mirror");
+      return mirrorFetch(url, init);
+    } finally { clearTimeout(timer); }
+  }
+  // короткие ответы проходят, а картинки обрываются: раз в день пробуем скачать первые 64 КБ одной картинки
+  async function probe(pic) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), NET_WAIT);
+    try {
+      const r = await fetch(pic, { signal: stop.signal });
+      const rd = r.body.getReader(); let n = 0;
+      while (n < 65536) { const x = await rd.read(); if (x.done) break; n += x.value.length; }
+      rd.cancel().catch(() => {});
+      netSave("direct");
+    } catch (e) {
+      if (via || !(await mirrorAlive())) return;
+      netSave("mirror");
+      if (netSaved() !== "mirror") return;   // память браузера закрыта, перезагрузка не поможет
+      const typed = [...document.querySelectorAll("textarea, input:not([type=checkbox]):not([type=radio]):not([type=file])")].some((el) => el.value !== el.defaultValue);
+      if (!typed) location.reload();
+    } finally { clearTimeout(timer); }
+  }
   const NO_NET = "Нет связи с сайтом. Проверь интернет и обнови страницу.";
   // библиотека не загрузилась: демо НЕ включаем (иначе заявка «примется», но никуда не дойдёт), каждый запрос честно вернёт ошибку
   const offline = live && !window.supabase;
   const deadDb = () => { const p = new Proxy(function () {}, { get: (t, k) => (k === "then" ? (ok, no) => Promise.resolve({ data: null, error: new Error(T(NO_NET)) }).then(ok, no) : p), apply: () => p }); return p; };
-  const sb = !live ? null : offline ? deadDb() : window.supabase.createClient(SB_URL, SB_KEY);
+  const sb = !live ? null : offline ? deadDb() : window.supabase.createClient(SB_URL, SB_KEY, { global: { fetch: netFetch } });
   // «Failed to fetch» и похожее показываем человеческими словами
   const netErr = (e) => (/failed to fetch|networkerror|load failed|network request failed/i.test(String((e && e.message) || e)) ? new Error(T(NO_NET)) : e);
 
@@ -247,9 +309,9 @@
     if (!blob || blob.size > 2.9 * 1024 * 1024) throw new Error(T("Картинка слишком тяжёлая, уменьши её"));
     return blob;
   }
-  const galUrl = (path) => sb.storage.from("gallery").getPublicUrl(path).data.publicUrl;
+  const galUrl = (path) => viaImg(sb.storage.from("gallery").getPublicUrl(path).data.publicUrl);
   const mapGal = (g) => ({ ...g, image_url: g.image_url || galUrl(g.image_path), hearts: g.hearts || 0 });
-  const artUrl = (path) => (!path ? "" : /^(data:|https?:)/.test(path) ? path : sb.storage.from("articles").getPublicUrl(path).data.publicUrl);
+  const artUrl = (path) => (!path ? "" : /^(data:|https?:)/.test(path) ? path : viaImg(sb.storage.from("articles").getPublicUrl(path).data.publicUrl));
   function resolveArt(a) {
     const c = a.content && Array.isArray(a.content.tabs) ? a.content : { tabs: [] };
     return { ...a, tags: a.tags || [], hearts: a.hearts || 0,
@@ -261,7 +323,7 @@
     const role = lsGet("lora_demo_role") === "mod" ? "mod" : "admin";
     return (d.staff || []).find((x) => x.role === role) || { user_id: "demo-admin", role: "admin", name: "Тоня", tag: null };
   };
-  const qaUrl = (path) => sb.storage.from("qa").getPublicUrl(path).data.publicUrl;
+  const qaUrl = (path) => viaImg(sb.storage.from("qa").getPublicUrl(path).data.publicUrl);
   const mapQa = (p) => ({ ...p, image_url: p.image_path ? qaUrl(p.image_path) : null });
   const qaPublic = (p) => ({ id: p.id, num: p.num, thread_id: p.thread_id, name: p.name, subject: p.subject, body: p.body, image_url: p.image_url || null,
     poster_id: p.poster_id, is_admin: p.is_admin, staff_role: p.staff_role || null, pinned: !!p.pinned, hearts: p.hearts || 0, created_at: p.created_at, bumped_at: p.bumped_at, audience: p.audience === "alt" ? "alt" : "all" });

@@ -1,0 +1,29 @@
+# Зеркало сайта для тех, у кого он не открывается без VPN.
+# Своих файлов у зеркала нет: страницы берутся с GitHub Pages, данные из Supabase, поэтому обновляется оно само.
+
+[build]
+  publish = "mirror"
+  # бесплатный тариф считает каждую выкладку, поэтому собираем заново, только если поменялись эти правила
+  ignore = "test \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify.toml mirror"
+
+# картинки сжимаются по дороге (PNG на 2 МБ превращается в WebP)
+[images]
+  remote_images = ['https://arsybbuzqfvbsjemwmbr\.supabase\.co/storage/v1/object/public/.*']
+
+[[redirects]]
+  from = "/sb/*"
+  to = "https://arsybbuzqfvbsjemwmbr.supabase.co/:splat"
+  status = 200
+  force = true
+
+# 404.html и старые ссылки ведут на /loraatelier/
+[[redirects]]
+  from = "/loraatelier/*"
+  to = "/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "https://bibkasaan.github.io/loraatelier/:splat"
+  status = 200
