@@ -27,12 +27,30 @@
   const netSave = (v) => { try { localStorage.setItem(NET_KEY, JSON.stringify({ v, t: Date.now() })); } catch (e) {} };
   let via = onMirror || (!!MIRROR && !PANEL && netSaved() === "mirror");
   let probed = !MIRROR || onMirror || PANEL || !!netSaved();
-  const viaImg = (u) => (via && !PANEL && String(u).startsWith(PUB) ? MIRROR + "/.netlify/images?fm=webp&url=" + encodeURIComponent(u) : u);
+  // Копия публичных данных лежит рядом с сайтом (copy/, собирает .github/copy.mjs): длинные ответы Netlify у части операторов тоже обрываются
+  const COPY = /\/rest\/v1\/(?:rpc\/)?(board|posts_public|post_images_public|articles_public|links|link_topics|gallery_public|request_vote_counts|site_flags|site_banner|order_info)(?:\?|$)/;
+  let copyImg = null, copyLoad = null;
+  const copyJson = (n) => fetch("copy/" + n + ".json", { cache: "no-cache", signal: AbortSignal.timeout(20000) }).then((r) => { if (!r.ok) throw new Error("нет копии " + n); return r.json(); });
+  const copyReady = () => copyLoad || (copyLoad = copyJson("images").then((m) => { copyImg = m; return true; }, () => { copyLoad = null; return false; }));
+  async function copyFetch(url) {
+    const name = url.match(COPY)[1];
+    if (!(await copyReady())) throw new Error("нет копии");
+    let d = await copyJson(name);
+    const post = name === "gallery_public" && new URL(url).searchParams.get("post_id");
+    if (post) d = d.filter((x) => "eq." + x.post_id === post);
+    return new Response(viaText(JSON.stringify(d)), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  const viaImg = (u) => {
+    if (!via || PANEL || !String(u).startsWith(PUB)) return u;
+    const f = copyImg && copyImg[u.slice(PUB.length)];
+    return f ? new URL("copy/img/" + f, document.baseURI).href : MIRROR + "/.netlify/images?fm=webp&url=" + encodeURIComponent(u);
+  };
   const viaText = (t) => (PANEL || !t.includes(PUB) ? t : t.replace(/https:\/\/[^"\\\s<>()]+/g, viaImg));
 
   async function mirrorFetch(url, init, read) {
-    // чтение не ждём вечно: пусть лучше страница покажет ошибку, чем зависнет
-    const signal = read && !(init && init.signal) ? AbortSignal.timeout(25000) : init && init.signal;
+    if (read && !onMirror && COPY.test(url)) { try { return await copyFetch(url); } catch (e) { /* копии нет: спросим зеркало */ } }
+    // чтение не ждём вечно: сердечки и голоса не должны задерживать страницу, остальное пусть лучше покажет ошибку, чем зависнет
+    const signal = read && !(init && init.signal) ? AbortSignal.timeout(/\/rpc\/my_/.test(url) ? 4000 : 25000) : init && init.signal;
     const r = await fetch(MIRROR + "/sb" + url.slice(SB_URL.length), { ...init, signal });
     if (PANEL || !/json/.test(r.headers.get("content-type") || "")) return r;
     return new Response(viaText(await r.text()), { status: r.status, statusText: r.statusText, headers: r.headers });
@@ -45,7 +63,7 @@
   let routeOk = !!netSaved(), checking = null;
   // одно чтение сорвалось: переводим на зеркало сразу все, а не ждём каждое по отдельности
   let switching = null;
-  const toMirror = () => switching || (switching = mirrorAlive().then((ok) => {
+  const toMirror = () => switching || (switching = copyReady().then((ok) => ok || mirrorAlive()).then((ok) => {
     if (ok) { via = true; probed = true; netSave("mirror"); running.forEach((c) => c.abort()); }
     switching = null; return ok;
   }));
@@ -87,7 +105,7 @@
       rd.cancel().catch(() => {});
       netSave("direct");
     } catch (e) {
-      if (via || !(await mirrorAlive())) return;
+      if (via || !((await copyReady()) || (await mirrorAlive()))) return;
       netSave("mirror");
       if (netSaved() !== "mirror") return;   // память браузера закрыта, перезагрузка не поможет
       const typed = [...document.querySelectorAll("textarea, input:not([type=checkbox]):not([type=radio]):not([type=file])")].some((el) => el.value !== el.defaultValue);
